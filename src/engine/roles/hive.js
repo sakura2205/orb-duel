@@ -1,5 +1,5 @@
 // 蜂群女王（hive）引擎插件：孵化追击蜂、蜂刺与蜂蜜减速。
-// 等价基线 src/skills/expansion/hive.js：480 tick 冷却在本体位置孵出 3 只工蜂
+// 每 480 tick 孵出 3 只工蜂；存活敌人至少 3 名时孵出 4 只并获得 5 盾（上限 12）
 //（初速纵向散射 ±115，780 tick 寿命）；工蜂追踪最近的存活球（含友军，等价基线
 // enemies = 全部其他存活球），每 tick 衰减 0.94 并向目标加速，36 距离内蜇出 4 伤
 // 后化为蜂蜜（300 tick）；目标处于击退/踏浪/半血狂战加成且与蜂相向时改判撞散
@@ -10,7 +10,7 @@
 // entities.honey（非可摧毁部署物，消亡无事件）。冷却冻结/咬合暂停（ctx.ready）。
 // 契约：纯插件钩子（碰撞/投射管线无需本模块导出 helper）。
 import { DT } from '../../config/constants.js';
-import { othersOf } from '../rules/targeting.js';
+import { othersOf, nearestEnemies } from '../rules/targeting.js';
 
 const HATCH_PERIOD_TICKS = 480;
 const BEE_LIFE_TICKS = 780;
@@ -76,11 +76,14 @@ export const hivePlugin = {
   onTick(ball, ctx) {
     const { state } = ctx;
     const tick = state.tick;
-    // ① 孵化：冷却就绪即在本体处孵出 3 只工蜂（等价基线 ready(480)，冻结/咬合暂停）
+    // ① 孵化：按孵化时的存活敌人数判定加成，冻结或咬合时冷却暂停。
     if (ctx.ready(ball, HATCH_PERIOD_TICKS)) {
       ctx.cast(ball);
       const beeEids = [];
-      for (const vy of HATCH_SPREAD_VY) {
+      const crowded = nearestEnemies(ball, state).length >= 3;
+      const spread = crowded ? [-150, -50, 50, 150] : HATCH_SPREAD_VY;
+      if (crowded) ball.shield = Math.min(12, ball.shield + 5);
+      for (const vy of spread) {
         const bee = ctx.spawnEntity('missiles', {
           kind: 'bee',
           ownerId: ball.id,

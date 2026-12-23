@@ -1,6 +1,6 @@
 // 裂变（split）引擎插件：射胞、阈值裂变与子球接替。
 // 等价基线 src/skills/expansion/split.js + defense.js 的 v20 接替分支：
-// ① 每 480 tick 对最近的其他存活球（含友军，等价基线 nearest）发射飞胞——本体 7 伤、
+// ① 每 480 tick 对最近的其他存活球（含友军，等价基线 nearest）发射飞胞——本体 7 伤（至少 3 名存活敌人时双发）、
 //   每枚子球 3 伤（kind 'cell'，速 710、寿 230 tick，经引擎 shards 管线推进）；
 // ② 裂变为每 tick 检测（等价基线 split() 内联判断，非受击触发）：hp > 4 且
 //   hp ≤ maxHp × [0.75, 0.4][phase] 时本体直接扣除 2 × min(9, floor(hp/4))（不经伤害
@@ -8,9 +8,10 @@
 //   位移按基线 bounceAt 的 /120 除法推进）；
 // ③ 子球自管理：720 tick 生命，自然到期融回本体（回复剩余 hp 并发 split_merge）；
 //   末 70 tick 归巢（朝本体 min(900, 距离×10) 速）；半径 15 场地弹跳；触任意其他存活球
-//   （含友军）43 像素内反弹、自损 2 hp、锁 48 tick，并对目标结算 5 伤（kind split_orb）；
+//   （含友军）43 像素内反弹、自损 1 hp、锁 48 tick，并对目标结算 5 伤（kind split_orb）；
 // ④ 本体濒死时子球接替（onEliminated）：弹出最后一枚子球改写本体 x/y/hp/vx/vy 并清空
 //   轨迹，本体在钩子返回后因 hp > 0 免于真死，并发 split_succeed。
+import { nearestEnemies } from '../rules/targeting.js';
 import { BASE_SPEED } from '../../config/constants.js';
 
 const SPLIT_SHOOT_COOLDOWN_TICKS = 480;
@@ -28,7 +29,7 @@ const SUB_ORB_HOMING_SPEED_CAP = 900;
 const SUB_ORB_RADIUS = 15;
 const SUB_ORB_TRIGGER_RANGE = 43;
 const SUB_ORB_CONTACT_DAMAGE = 5;
-const SUB_ORB_HP_LOSS_PER_HIT = 2;
+const SUB_ORB_HP_LOSS_PER_HIT = 1;
 const SUB_ORB_LOCK_TICKS = 48;
 
 /** 本体的全部存活子球记录（按生成序，等价基线 k.units）。 */
@@ -58,15 +59,16 @@ export const splitPlugin = {
     if (ctx.ready(ball, SPLIT_SHOOT_COOLDOWN_TICKS)) {
       const target = nearestOther(ball, state);
       if (target) {
-        const units = ownedSubOrbs(ctx, ball);
+        const units = [ball, ...ownedSubOrbs(ctx, ball)];
+        if (nearestEnemies(ball, state).length >= 3) units.push(ball);
         ctx.cast(ball);
         ctx.emit('split_shoot', {
           ballId: ball.id,
           x: ball.x,
           y: ball.y,
-          missileCount: units.length + 1,
+          missileCount: units.length,
         });
-        for (const u of [ball, ...units]) {
+        for (const u of units) {
           ctx.launchShard(ball, u, Math.atan2(target.y - u.y, target.x - u.x), {
             kind: 'cell',
             n: u === ball ? CELL_DAMAGE_PRIMARY : CELL_DAMAGE_SECONDARY,

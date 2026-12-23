@@ -127,10 +127,42 @@ const ORIGINAL_13_SPECIALTY = Object.freeze([
   ['时印回溯', '回溯治疗', '2 秒回溯'],
 ]);
 
-test('原 13 角色与黄金基线逐字逐值零偏差', () => {
+// 保留原版基线，只为明确调整的字段列出差异。
+function currentBalance(source) {
+  const changes = [
+    [
+      '后续目标受到 3 点，撞墙再受 2 点',
+      '后续目标受到 2 点，撞墙再受 2 点'
+    ],
+    [
+      '每 4 秒孵出 3 只追击蜂。',
+      '每 4 秒孵出 3 只追击蜂。孵化时若有至少 3 名存活敌人，改为 4 只并获得 5 点护盾（上限 12 点）。'
+    ],
+    [
+      '敌人被浪头扫中受到 9 点伤害，改变方向并加速 1 秒。',
+      '每波对首个敌人造成 9 点伤害，后续敌人各受 4 点伤害。命中后改变方向并加速 1 秒。'
+    ],
+    [
+      '分别造成 7 和 3 点伤害。',
+      '分别造成 7 和 3 点伤害。发射时若有至少 3 名存活敌人，本体额外发射 1 枚飞胞。'
+    ],
+    [
+      '撞敌扣 5 血并损失 2 血',
+      '撞敌扣 5 血并损失 1 血'
+    ],
+    [
+      '穿过敌人造成 8 点伤害',
+      '每轮穿过首个敌人造成 6 点伤害，后续敌人各受 5 点伤害'
+    ]
+  ];
+  const description = changes.reduce((text, [before, after]) => text.replace(before, after), source.description);
+  return { ...source, description, hp: source.key === 'hive' ? 88 : source.hp };
+}
+
+test('原 13 角色符合基线及平衡调整', () => {
   assert.equal(ROLE_CATALOG.length, 25);
   for (let id = 0; id < 13; id++) {
-    const source = ORIGINAL_13_BASELINE[id];
+    const source = currentBalance(ORIGINAL_13_BASELINE[id]);
     const meta = ROLE_CATALOG[id];
     assert.equal(meta.key, source.key, `role ${id} key`);
     assert.equal(meta.name, source.name, `role ${id} name`);
@@ -140,8 +172,9 @@ test('原 13 角色与黄金基线逐字逐值零偏差', () => {
   }
 });
 
-test('扩展 12 角色与黄金基线逐字逐值零偏差', () => {
-  EXPANSION_12_BASELINE.forEach((source, offset) => {
+test('扩展 12 角色符合基线及平衡调整', () => {
+  EXPANSION_12_BASELINE.forEach((original, offset) => {
+    const source = currentBalance(original);
     const id = 13 + offset;
     const meta = ROLE_CATALOG[id];
     assert.equal(meta.key, source.key, `role ${id} key`);
