@@ -692,7 +692,7 @@ export class ClientVfxStore {
             ownerId: e.ballId,
             polygon: Array.isArray(e.polygon) ? e.polygon : [],
             t: 0,
-            duration: 0.45,
+            duration: 0.85,
           });
           this.emitParticles(e.x, e.y, accentOf('ember'), 16, 2);
           this.emitText(anchorOf(e, caster), '焚环', accentOf('ember'), snapshot);

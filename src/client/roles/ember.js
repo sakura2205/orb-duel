@@ -1,8 +1,41 @@
 import { ROLE_PALETTE } from '../design/palette.js';
-import { linePt, poly } from '../render/primitives.js';
+import { circle, linePt, poly } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
 
 const BASE_HZ = 185;
+
+// 沿实际命中多边形采样，火舌上窜后逐渐熄灭，余烬继续升空。
+function drawFireLoop(ctx, coords, flash) {
+  const progress = Math.min(1, (flash.t ?? 0) / (flash.duration ?? 0.85));
+  const intensity = Math.min(1, 0.4 + progress * 5) * (1 - progress ** 2);
+  ctx.save();
+  ctx.globalAlpha *= 1 - progress ** 2;
+  poly(ctx, '#ff511e88', ...coords);
+  let sample = 0;
+  for (let i = 0; i < coords.length; i += 2) {
+    const j = (i + 2) % coords.length;
+    const a = { x: coords[i], y: coords[i + 1] };
+    const b = { x: coords[j], y: coords[j + 1] };
+    const count = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 10);
+    if (!count) continue;
+    linePt(ctx, a, b, '#ff390070', 22 * intensity);
+    linePt(ctx, a, b, '#ffb52b', 7 * intensity);
+    for (let k = 0; k < count; k++, sample++) {
+      const x = a.x + (b.x - a.x) * k / count;
+      const y = a.y + (b.y - a.y) * k / count;
+      const phase = sample * 2.4 + progress * 19;
+      const h = (30 + 12 * Math.sin(phase)) * intensity;
+      const sway = 8 * Math.cos(phase * 0.7);
+      poly(ctx, '#ff540d', x - 8, y, x - 5, y - h * 0.55, x + sway, y - h,
+        x + 5, y - h * 0.48, x + 8, y);
+      poly(ctx, '#fff19b', x - 5, y, x + sway * 0.42, y - h * 0.65, x + 5, y);
+      if (sample % 3 === 0) {
+        circle(ctx, x + sway, y - 10 - progress * (45 + sample % 29), 2, '#ffdb62');
+      }
+    }
+  }
+  ctx.restore();
+}
 
 export const plugin = Object.freeze({
   roleKey: 'ember',
@@ -63,7 +96,7 @@ export const plugin = Object.freeze({
           coords.push(p.x, p.y);
         }
       }
-      if (coords.length >= 6) poly(ctx, '#ff511e88', ...coords);
+      if (coords.length >= 6) drawFireLoop(ctx, coords, f);
     }
 
     const flames = (snapshot?.entities?.flames ?? []).filter((f) => f.ownerId === ball.id);

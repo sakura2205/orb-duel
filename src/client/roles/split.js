@@ -68,13 +68,17 @@ export const plugin = Object.freeze({
       const shards = snapshot?.entities?.shards ?? [];
       const missiles = snapshot?.entities?.missiles ?? [];
       for (const list of [shards, missiles]) {
-        for (const s of list) {
-          if (s.ownerId !== ball.id || s.kind !== 'cell') continue;
+        const cells = list.filter((s) => s.ownerId === ball.id && s.kind === 'cell');
+        for (const s of cells) {
           const vx = s.vx ?? s.dx ?? 1;
           const vy = s.vy ?? s.dy ?? 0;
           ctx.save();
           ctx.translate(s.x, s.y);
           ctx.rotate(Math.atan2(vy, vx));
+          // 群战双发共用弹道，在飞行方向两侧分开绘制，保持判定中心不变。
+          const twin = cells.find((other) => other !== s && other.born === s.born
+            && other.x === s.x && other.y === s.y && other.vx === vx && other.vy === vy);
+          if (twin) ctx.translate(0, s.eid < twin.eid ? -10 : 10);
           poly(ctx, accent, -30, 0, 0, -8, 0, 8);
           circle(ctx, 0, 0, 8, accent);
           circle(ctx, 1, 0, 4, '#fff');

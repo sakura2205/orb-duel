@@ -1,6 +1,6 @@
 // 8 层确定性 Canvas 2D 渲染管线（L0–L7，零 DOM 读取、零 canvas.style 写入、零快照修改）。
 import { BALL_RADIUS, TICK_HZ } from '../../config/constants.js';
-import { ROLE_BY_KEY } from '../../config/catalog.js';
+import { ROLE_BY_KEY, TRAINING_DUMMY } from '../../config/catalog.js';
 import { TRAIL_LENGTH } from '../../config/balance.js';
 import { ROLE_PALETTE, getRolePalette } from '../design/palette.js';
 import { DEFAULT_VISUAL_FLAGS } from '../design/visual-flags.js';
@@ -167,6 +167,15 @@ export class ArenaRenderer {
 
     // ── L1: 地面持续区域与预警标记 ──────────────────────────────────────
     for (const ball of balls) {
+      // 场景预置的场地物仍由原视觉插件绘制，木桩自身没有角色外观。
+      if (ball.roleKey === TRAINING_DUMMY.key) {
+        for (const [collection, key] of [['portals', 'portal'], ['thorns', 'garden'], ['wells', 'gravity']]) {
+          if (snapshot.entities?.[collection]?.some((item) => item.ownerId === ball.id)) {
+            this.registry?.get?.(key)?.drawUnderlay?.(ctx, makeFrame(ball, { layer: 'L1' }));
+          }
+        }
+        continue;
+      }
       // 已投出的落岩在施法者阵亡后仍会落地。
       if ((!ball.alive || ball.hp <= 0) && ball.roleKey !== 'rock') continue;
       const plugin = this.registry?.get?.(ball.roleKey);
@@ -202,7 +211,9 @@ export class ArenaRenderer {
           : (ball.facingAngle ?? 0);
         ctx.save();
         ctx.translate(ball.x, ball.y);
-        if (plugin?.drawBody) {
+        if (ball.roleKey === TRAINING_DUMMY.key) {
+          circle(ctx, 0, 0, ball.radius || BALL_RADIUS, TRAINING_DUMMY.color);
+        } else if (plugin?.drawBody) {
           plugin.drawBody(ctx, makeFrame(ball, { angle, layer: 'L3b' }));
         } else {
           const rp = getRolePalette(ball.roleKey);
@@ -252,6 +263,7 @@ export class ArenaRenderer {
     // 24 点球体拖尾
     for (const ball of aliveBalls) {
       const st = ball.status ?? {};
+      if (ball.roleKey === TRAINING_DUMMY.key) continue;
       if (st.grappleTargetId != null || st.grappledById != null || st.frozenTicks > 0) continue;
       const col = this.palette?.[ball.roleKey]?.accent ?? getRolePalette(ball.roleKey).accent;
       const trail = vfxStore?.trails?.get?.(ball.id);

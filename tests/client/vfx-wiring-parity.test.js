@@ -198,8 +198,7 @@ test('four sword tiers preserve the pre-reset blade, crescent, pitch and shake',
     if (tier === 1) {
       assert.ok(texts(frame).includes('破甲'));
       assert.ok(texts(frame).includes('挡 10'));
-      assert.ok(paint(frame, 'fillText', '#ff943a').some((d) => d.args[0].startsWith('−')));
-      assert.ok(g.shakes.includes(6));
+      assert.ok(!g.events.some((e) => e.kind === 'shield_counter'));
     }
   }
 });
@@ -345,9 +344,11 @@ test('shield wall pulse, parry, flash, directional bash and counter endpoint', (
   assert.ok(transformed(frame, 'rotate', bash.angle));
   assert.ok(transformed(frame, 'translate', 24 + 15 * Math.sin(Math.PI * 15 / 31.2), 0));
   const counter = play('shield:0');
+  const target = counter.step(94).balls[1];
   const broken = counter.until('shield_break');
-  const slash = counter.events.find((e) => e.type === 'sword_slash');
-  assert.deepEqual([broken.targetX, broken.targetY], [slash.x, slash.y]);
+  assert.deepEqual([broken.targetX, broken.targetY], [target.x, target.y]);
+  assert.ok(counter.shakes.includes(6));
+  assert.ok(paint(counter.draw(), 'fillText', '#ff943a').some((d) => d.args[0].startsWith('−')));
 });
 
 test('brew reactions consume a real pool and paint exactly one mix callout with the correct blast', () => {
@@ -709,4 +710,28 @@ test('frozen brew keeps its flight fraction and the dice overlay stays below the
     assert.ok(!transformed(frame, 'translate', actor.x, actor.y - 53));
     dice.step();
   }
+});
+
+test('分裂者群战双发在共用弹道两侧分别可见', () => {
+  const g = play('split:0');
+  g.step(55);
+  const frame = g.draw();
+  assert.ok(transformed(frame, 'translate', 0, -10));
+  assert.ok(transformed(frame, 'translate', 0, 10));
+});
+
+test('演示木桩只画纯白球体，焚环沿命中区域起火、上升并熄灭', () => {
+  const g = play('ember:1');
+  const initial = g.draw();
+  assert.equal(paint(initial, 'fill', '#ffffff').filter((c) => isArc(c, 28)).length, 1);
+  assert.ok(!texts(initial).includes('100'));
+  const loop = g.until('ember_loop_detonate');
+  assert.deepEqual(loop.affectedIds, [2]);
+  const tongues = () => paint(g.draw(), 'fill', '#fff19b');
+  const first = tongues();
+  assert.ok(first.length > loop.polygon.length);
+  g.step(22);
+  assert.notDeepEqual(tongues()[0].path, first[0].path);
+  g.step(90);
+  assert.equal(tongues().length, 0);
 });
