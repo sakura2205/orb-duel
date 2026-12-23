@@ -127,6 +127,8 @@ function warpGates(ball, ctx) {
 function processBeams(ctx) {
   const beams = ctx.state.entities.beams;
   for (let i = beams.length - 1; i >= 0; i--) {
+    // 光束命中反伤盾后，最后一位施法者可能阵亡并同步清空全部光束。
+    if (!beams.length) break;
     const beam = beams[i];
     const owner = ctx.ballById(beam.ownerId);
     // 主人阵亡：光束消散（等价基线 ray.left = 0）
@@ -137,6 +139,7 @@ function processBeams(ctx) {
     const dx = beam.zx - beam.ax;
     const dy = beam.zy - beam.ay;
     for (const target of ctx.state.balls) {
+      if (!isLiving(owner)) break;
       if (!isLiving(target) || target === owner || beam.hitIds[target.id]) continue;
       // 球心到门间线段的投影参数（等价基线 clamp01 点积投影）
       const k = Math.max(
