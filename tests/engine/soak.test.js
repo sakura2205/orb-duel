@@ -31,6 +31,13 @@ function assertFiniteEnd(snapshot, label) {
   }
 }
 
+test('传送门施法者在光束结算中阵亡时，可安全清空光束并完成对战', () => {
+  const seats = ['dice', 'sword', 'shield', 'portal', 'puppet', 'wind'].map((roleKey) => ({ roleKey }));
+  const engine = new MatchEngine({ seats, seed: 90140 });
+  engine.dispatch({ type: 'start' });
+  assertFiniteEnd(runToFinish(engine), '光束反伤');
+});
+
 test('固定种子跑完 25 角色全部单挑与同角色轮换三球混战', () => {
   const n = ROLE_KEYS.length;
   for (let i = 0; i < n; i++) {

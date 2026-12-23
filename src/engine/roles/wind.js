@@ -1,7 +1,7 @@
 // 御风（wind）引擎插件：风轨阵风与猛击。
 // 等价基线 src/skills/wind.js：每 9 tick 记录风轨点（cap 24）；充能 540 后，
 // 风轨后段点贴近任意存活球（44²）即在其位置施放阵风（无交叉时 960 强制在自身施放）；
-// 阵风为扩张风环（半径 +9/tick），环带命中主目标 9 + floor(shield×0.8)、后续 3 +
+// 阵风为扩张风环（半径 +9/tick），环带命中主目标 9 + floor(shield×0.8)、后续 2 +
 // floor(shield×0.25)，未冻结/未咬合者被击退 2.5 倍速 60 tick（撞墙结算猛击）。
 // 契约 helper：模块级导出 processGusts（全局相位 91）与 applySlam（移动管线调用）。
 import { BALL_RADIUS } from '../../config/constants.js';
@@ -16,7 +16,7 @@ const WIND_FORCE_TICKS = 960;
 const WAKE_CROSS_RANGE_SQ = 44 * 44;
 const GUST_EXPAND_PER_TICK = 9;
 const GUST_PRIMARY_DAMAGE = 9;
-const GUST_SECONDARY_DAMAGE = 3;
+const GUST_SECONDARY_DAMAGE = 2;
 const SLAM_PRIMARY_DAMAGE = 9;
 const SLAM_SECONDARY_DAMAGE = 2;
 const KNOCKBACK_TICKS = 60;

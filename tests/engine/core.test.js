@@ -25,6 +25,47 @@ function faceOff(balls, gap = 20, midX = 500, y = 260) {
   balls[1].vx = balls[1].vy = 0;
 }
 
+function castOnce(roleKey, xs, age, ticks) {
+  const seats = xs.map((_, i) => ({ roleKey: i === 0 ? roleKey : 'time' }));
+  const engine = new MatchEngine({ seats, seed: 31 });
+  engine.dispatch({ type: 'start' });
+  place(engine, (balls) => {
+    balls.forEach((b, i) => Object.assign(b, { x: xs[i], y: 100 + i * 90, vx: 0, vy: 0 }));
+    balls[0].roleState.age = age;
+  });
+  return engine.step(ticks);
+}
+
+test('敌人从两名增加到三名时，蜂群和飞胞获得混战加成', () => {
+  for (const count of [2, 3]) {
+    const xs = [100, 400, 600, 800].slice(0, count + 1);
+    const hive = castOnce('hive', xs, 479, 1);
+    const split = castOnce('split', xs, 479, 1);
+    const spawn = hive.events.find((e) => e.type === 'hive_spawn');
+    const shot = split.events.find((e) => e.type === 'split_shoot');
+    assert.equal(spawn.beeEids.length, count === 3 ? 4 : 3);
+    assert.equal(hive.snapshot.balls[0].shield, count === 3 ? 5 : 0);
+    assert.equal(shot.missileCount, count === 3 ? 2 : 1);
+  }
+});
+
+test('浪头先扫过施法者时，首个敌人仍受完整伤害', () => {
+  const { snapshot } = castOnce('tide', [70, 210, 450], 479, 100);
+  assert.deepEqual(snapshot.balls.map((b) => b.maxHp - b.hp), [0, 9, 4]);
+});
+
+test('虚化穿人区分首个与后续目标，持续重叠不重复伤害', () => {
+  const seats = ['ghost', 'time', 'time'].map((roleKey) => ({ roleKey }));
+  const engine = new MatchEngine({ seats, seed: 31 });
+  engine.dispatch({ type: 'start' });
+  place(engine, (balls) => {
+    balls[0].phaseUntil = 120;
+    balls.forEach((b, i) => Object.assign(b, { x: [300, 250, 350][i], y: 240, vx: 0, vy: 0 }));
+  });
+  const { snapshot } = engine.step(10);
+  assert.deepEqual(snapshot.balls.map((b) => b.maxHp - b.hp), [0, 6, 5]);
+});
+
 test('同一阵风首个目标承受完整伤害，后续目标仍会被吹飞但伤害降低', () => {
   // 场地缩到 520×520：60 tick 击退（320px/s × 0.5s = 160px）可把两球都推上墙，
   // 等价基线 slam(a)/slam(b) 的撞墙结算（primary 9 / secondary 2）。
@@ -52,14 +93,14 @@ test('同一阵风首个目标承受完整伤害，后续目标仍会被吹飞�
     '风爆发必须发出 wind_gust_burst 事件',
   );
   assert.equal(snap.balls[1].hp, snap.balls[1].maxHp - 9, '首个目标承受完整风伤 9');
-  assert.equal(snap.balls[2].hp, snap.balls[2].maxHp - 3, '后续目标伤害降为 3');
-  const { events: slamWindow } = engine.step(80); // 击退撞墙：primary +9 / secondary +2（等价基线 slam 断言 -18/-5）
+  assert.equal(snap.balls[2].hp, snap.balls[2].maxHp - 2, '后续目标伤害降为 2');
+  const { events: slamWindow } = engine.step(80); // 击退撞墙：primary +9 / secondary +2（累计 18/4）
   const slams = slamWindow.filter((e) => e.type === 'wind_wall_slam'); // step 返回值携带本窗口事件
   snap = engine.snapshot();
   // 击退撞墙后球体弹回与 AI 跑位可能带来额外 1 点穿盾削伤（黑盒行为级差异），
-  // 最终 hp 断言取下界；风伤 9/3 与撞墙 9/2 的精确数值由前段快照与事件承载。
+  // 最终 hp 断言取下界；风伤 9/2 与撞墙 9/2 的精确数值由前段快照与事件承载。
   assert.ok(snap.balls[1].hp <= snap.balls[1].maxHp - 18, 'primary 撞墙结算累计至少 18');
-  assert.ok(snap.balls[2].hp <= snap.balls[2].maxHp - 5, 'secondary 撞墙结算累计至少 5');
+  assert.ok(snap.balls[2].hp <= snap.balls[2].maxHp - 4, 'secondary 撞墙结算累计至少 4');
   assert.equal(slams.length, 2, '两球撞墙各结算一次');
   const primarySlam = slams.find((e) => e.isPrimary === true);
   const secondarySlam = slams.find((e) => e.isPrimary !== true);
