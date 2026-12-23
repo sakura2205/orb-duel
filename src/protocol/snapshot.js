@@ -97,7 +97,7 @@ export const LINK_SNAPSHOT_FIELDS = Object.freeze([
 ]);
 
 /**
- * 25 角色 telemetry 字段契约：roleKey → { 字段: 类型标注 }（frozen）。
+ * 27 角色 telemetry 字段契约：roleKey → { 字段: 类型标注 }（frozen）。
  * 类型标注同 events 约定；kind 字段恒等于 roleKey（字符串枚举）。
  * 字段清单逐项对齐原版 ui/hud.js statusText / extraStatus 与 ui/picker.js #demo-state
  * 的全部读数需求，引擎必须为每球提供完整字段：
@@ -152,6 +152,8 @@ export const ROLE_TELEMETRY_FIELDS = Object.freeze({
   rage: Object.freeze({ kind: 'string', bloodthirsting: 'boolean', dashTicksRemaining: 'number', undyingTicksRemaining: 'number' }),
   brew: Object.freeze({ kind: 'string', reagentIndex: 'number', throwTicksRemaining: 'number' }),
   builder: Object.freeze({ kind: 'string', wallCount: 'number', siegeCollapsing: 'boolean', buildTicksRemaining: 'number' }),
+  hunter: Object.freeze({ kind: 'string', diveTicks: 'number', castTicksRemaining: 'number' }),
+  amber: Object.freeze({ kind: 'string', crystals: 'number', stored: 'number', castTicksRemaining: 'number' }),
   ghost: Object.freeze({ kind: 'string', phaseTicksRemaining: 'number', castTicksRemaining: 'number' }),
 });
 

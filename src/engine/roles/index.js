@@ -1,5 +1,5 @@
 // 角色插件注册表（阶段 2.1 引擎内核）。
-// 聚合全部 25 角色插件：注册前逐个通过 validateEngineRolePlugin、校验 roleKey 一致性
+// 聚合全部 27 角色插件：注册前逐个通过 validateEngineRolePlugin、校验 roleKey 一致性
 // 与 catalog 完整性（缺一即抛）。同时聚合「模块级全局阶段」调度表
 //（getGlobalPhases）：魅惑/火花/吸血结算、冻结倒计时、风环推进、傀儡牵线结算——
 // 这些是引擎级子系统（等价基线 step() 内联调用），先于/穿插于插件 per-ball 相位执行。
@@ -30,6 +30,8 @@ import { splitPlugin } from './split.js';
 import { ragePlugin } from './rage.js';
 import { brewPlugin } from './brew.js';
 import { builderPlugin } from './builder.js';
+import { hunterPlugin } from './hunter.js';
+import { amberPlugin } from './amber.js';
 import { ghostPlugin } from './ghost.js';
 
 const REGISTRY_ENTRIES = [
@@ -58,6 +60,8 @@ const REGISTRY_ENTRIES = [
   ['brew', brewPlugin],
   ['builder', builderPlugin],
   ['ghost', ghostPlugin],
+  ['hunter', hunterPlugin],
+  ['amber', amberPlugin],
 ];
 
 /** 模块级全局阶段表（order 升序；与 pipeline/step.js 的内置管线统一排序）。 */

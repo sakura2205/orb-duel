@@ -95,11 +95,12 @@ export function applySetup(ctx, spec) {
     if (ballSpec.charmerId != null) ball.charmerId = ballSpec.charmerId;
     if (ballSpec.charmUntil != null) ball.charmUntil = ballSpec.charmUntil;
     if (ballSpec.surfUntil != null) ball.surfUntil = ballSpec.surfUntil;
-    Object.assign(ball.roleState, ballSpec.roleState ?? {});
+    // 嵌套列表会在战斗中被消费，重播时不能与预设或其他引擎共享。
+    if (ballSpec.roleState) Object.assign(ball.roleState, structuredClone(ballSpec.roleState));
   });
   for (const [collection, list] of Object.entries(spec?.entities ?? {})) {
     for (const fields of list ?? []) {
-      ctx.spawnEntity(collection, { kind: collection.slice(0, -1), ...fields });
+      ctx.spawnEntity(collection, { kind: collection.slice(0, -1), ...structuredClone(fields) });
     }
   }
 }

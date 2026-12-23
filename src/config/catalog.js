@@ -1,4 +1,4 @@
-// 25 角色唯一静态元数据表（Stage 2.0 冻结契约）。
+// 27 角色唯一静态元数据表（Stage 2.0 冻结契约）。
 // 初始数据取自原版实现，后续平衡调整同步更新本表、技能插件及测试。
 // - key / name / hp / description：原 13 角色取自 src/config/roster.js（数组下标即 legacyId），
 //   扩展 12 角色取自 src/config/expansion.js（ID 13～24）。
@@ -293,6 +293,26 @@ const ROLE_LIST = [
     description:
       '每 6 秒虚化 2.5 秒，可穿过敌人和边界，从对侧现身。每轮穿过首个敌人造成 6 点伤害，后续敌人各受 5 点伤害，每个目标每轮一次。现形时向最近敌人射出造成 13 点伤害的灵火。',
   },
+  {
+    key: 'hunter',
+    legacyId: 25,
+    name: '深渊猎手',
+    hp: 103,
+    color: '#104e95',
+    mirrorTag: 'restore',
+    specialty: ['潜水追猎', '破浪撕咬', '血腥盛宴'],
+    description: '每 6 秒潜水 2 秒，避开直接碰撞，加速追踪生命比例最低的敌人。跃出时撕咬近处的猎物造成 8 点伤害，随后 3 秒每秒流血 3 点。低于 25% 生命时咬伤翻倍，猎杀成功立即再次潜水。',
+  },
+  {
+    key: 'amber',
+    legacyId: 26,
+    name: '琥珀收藏家',
+    hp: 210,
+    color: '#dc8718',
+    mirrorTag: 'glass',
+    specialty: ['万物收藏', '活体标本', '典藏共鸣'],
+    description: '每 5 秒生成一块琥珀，空晶向敌人漂移，捕获敌方飞行道具后飘回。自身撞碎后向最近敌人释放藏品或 6 点伤害的碎片。空晶触敌会封住目标 1.2 秒，破裂造成 6 点伤害。集齐 3 块依次引爆。',
+  },
 ];
 // 深冻结：条目与其 specialty 数组均不可变。
 for (const meta of ROLE_LIST) {
@@ -301,7 +321,7 @@ for (const meta of ROLE_LIST) {
 }
 const ROLE_CATALOG = Object.freeze(ROLE_LIST);
 
-/** 按 legacyId（原版数组下标 0..24）排序的 25 角色唯一静态元数据表。 */
+/** 按 legacyId（原版数组下标 0..26）排序的 27 角色唯一静态元数据表。 */
 export { ROLE_CATALOG };
 
 const ROLE_BY_KEY = Object.freeze(
@@ -314,7 +334,7 @@ const ROLE_BY_LEGACY_ID = Object.freeze(
 
 /**
  * 按 key 或 legacyId 查询角色元数据。
- * @param {string|number} keyOrLegacyId 角色 key（如 'sword'）或原版数组下标（0..24）。
+ * @param {string|number} keyOrLegacyId 角色 key（如 'sword'）或原版数组下标（0..26）。
  * @returns {object|undefined} 角色元数据；未知输入返回 undefined。
  */
 function getRoleMeta(keyOrLegacyId) {

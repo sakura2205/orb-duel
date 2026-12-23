@@ -98,7 +98,7 @@ export function moveBalls(ctx) {
     ball.trail.length = Math.min(TRAIL_LENGTH, ball.trail.length);
 
     // 幽灵相位：出界则环形回绕并清空轨迹（等价基线 phased 分支）
-    if (isPhased(ball, tick)) {
+    if (isPhased(ball, tick) && ball.roleKey !== 'hunter') {
       if (ball.x < 0 || ball.y < 0 || ball.x > state.width || ball.y > state.height) {
         ball.x = (ball.x + state.width) % state.width;
         ball.y = (ball.y + state.height) % state.height;

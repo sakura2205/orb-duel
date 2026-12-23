@@ -1,5 +1,5 @@
 // 角色插件接口契约（Stage 2.0 冻结契约）。
-// 25 个角色在引擎侧与客户端侧各有一个统一插件模块：
+// 27 个角色在引擎侧与客户端侧各有一个统一插件模块：
 // - EngineRolePlugin：src/engine/roles/<roleKey>.js，确定性模拟，严禁 DOM/Canvas/随机数
 //   （随机一律走注入的确定性 RNG）。
 // - ClientRoleVisualPlugin：src/client/roles/<roleKey>.js，纯展示：把引擎的纯数值 telemetry

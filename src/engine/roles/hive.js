@@ -98,44 +98,7 @@ export const hivePlugin = {
       }
       ctx.emit('hive_spawn', { ballId: ball.id, beeEids });
     }
-    // ② 工蜂推进（含当 tick 新孵的蜂，等价基线 push 后紧跟 filter 的处理次序）
-    for (const bee of beesOf(ctx, ball)) {
-      if (!ball.alive) break;
-      // 寿命到限：工蜂静默消散。
-      if (tick >= bee.endTick) {
-        ctx.destroyEntity(bee, { silent: true });
-        continue;
-      }
-      const target = othersOf(ball, state)
-        .sort((a, c) => Math.hypot(a.x - bee.x, a.y - bee.y) - Math.hypot(c.x - bee.x, c.y - bee.y))[0]
-        ?? null;
-      // 无存活目标：工蜂直接消散（等价基线 return false）
-      if (!target) {
-        ctx.destroyEntity(bee, { silent: true });
-        continue;
-      }
-      const angle = Math.atan2(target.y - bee.y, target.x - bee.x);
-      bee.vx = bee.vx * BEE_HOMING_DECAY + Math.cos(angle) * BEE_HOMING_ACCEL;
-      bee.vy = bee.vy * BEE_HOMING_DECAY + Math.sin(angle) * BEE_HOMING_ACCEL;
-      bee.x += bee.vx * DT;
-      bee.y += bee.vy * DT;
-      if (Math.hypot(target.x - bee.x, target.y - bee.y) < BEE_STING_RADIUS) {
-        stingIntoHoney(ctx, ball, bee, target);
-      }
-    }
-    // ③ 蜂蜜推进：到期移除；每 tick 刷新 65 内非施法者的减速（等价基线 honey 分支，
-    //    含阵亡球，与基线一致；slowUntil 直接覆盖刷新）
-    for (const pool of honeyPoolsOf(ctx, ball)) {
-      if (tick >= pool.endTick) {
-        ctx.destroyEntity(pool);
-        continue;
-      }
-      for (const t of state.balls) {
-        if (t !== ball && Math.hypot(t.x - pool.x, t.y - pool.y) < HONEY_SLOW_RADIUS) {
-          t.slowUntil = tick + HONEY_SLOW_TICKS;
-        }
-      }
-    }
+    advanceBees(ball, ctx);
   },
   onWallBounce() {
     return 0;
@@ -155,3 +118,45 @@ export const hivePlugin = {
   },
   tickOrder: 140,
 };
+
+export function advanceBees(ball, ctx) {
+  const { state, tick } = ctx;
+  // ② 工蜂推进（含当 tick 新孵的蜂，等价基线 push 后紧跟 filter 的处理次序）
+  for (const bee of beesOf(ctx, ball)) {
+    if (!ball.alive) break;
+    // 寿命到限：工蜂静默消散。
+    if (tick >= bee.endTick) {
+      ctx.destroyEntity(bee, { silent: true });
+      continue;
+    }
+    const target = othersOf(ball, state)
+      .sort((a, c) => Math.hypot(a.x - bee.x, a.y - bee.y) - Math.hypot(c.x - bee.x, c.y - bee.y))[0]
+      ?? null;
+    // 无存活目标：工蜂直接消散（等价基线 return false）
+    if (!target) {
+      ctx.destroyEntity(bee, { silent: true });
+      continue;
+    }
+    const angle = Math.atan2(target.y - bee.y, target.x - bee.x);
+    bee.vx = bee.vx * BEE_HOMING_DECAY + Math.cos(angle) * BEE_HOMING_ACCEL;
+    bee.vy = bee.vy * BEE_HOMING_DECAY + Math.sin(angle) * BEE_HOMING_ACCEL;
+    bee.x += bee.vx * DT;
+    bee.y += bee.vy * DT;
+    if (Math.hypot(target.x - bee.x, target.y - bee.y) < BEE_STING_RADIUS) {
+      stingIntoHoney(ctx, ball, bee, target);
+    }
+  }
+  // ③ 蜂蜜推进：到期移除；每 tick 刷新 65 内非施法者的减速（等价基线 honey 分支，
+  //    含阵亡球，与基线一致；slowUntil 直接覆盖刷新）
+  for (const pool of honeyPoolsOf(ctx, ball)) {
+    if (tick >= pool.endTick) {
+      ctx.destroyEntity(pool);
+      continue;
+    }
+    for (const t of state.balls) {
+      if (t !== ball && Math.hypot(t.x - pool.x, t.y - pool.y) < HONEY_SLOW_RADIUS) {
+        t.slowUntil = tick + HONEY_SLOW_TICKS;
+      }
+    }
+  }
+}

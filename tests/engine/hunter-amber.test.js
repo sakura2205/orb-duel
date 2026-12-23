@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { MatchEngine } from '../../src/engine/MatchEngine.js';
+
+const demo = (id) => MatchEngine.createScenarioEngine(id);
+const hits = (events, kind) => events.filter((e) => e.type === 'damage' && e.kind === kind);
+
+test('猎手潜水穿过近处木桩，选择生命比例最低的远处目标', () => {
+  const engine = demo('hunter:0');
+  const diving = engine.step(250);
+  assert.equal(diving.snapshot.balls[0].roleState.targetId, 3);
+  assert.ok(diving.snapshot.balls[0].x > 237);
+  assert.equal(hits(diving.events, 'contact').length, 0);
+  const surfaced = engine.step(50);
+  assert.equal(hits(surfaced.events, 'hunter_bite')[0].targetId, 3);
+  assert.equal(surfaced.snapshot.balls[0].telemetry.diveTicks, 0);
+});
+
+test('猎手三段流血，严格低于四分之一时伤害翻倍，击杀刷新', () => {
+  const normal = demo('hunter:2').step(702);
+  assert.deepEqual(hits(normal.events, 'hunter_bleed').map((e) => e.amount), [3, 3, 3]);
+  for (const [hp, expected] of [[25, 8], [24, 16]]) {
+    const engine = demo('hunter:3');
+    const saved = engine.exportState();
+    saved.balls[1].hp = hp;
+    engine.importState(saved);
+    assert.equal(hits(engine.step(270).events, 'hunter_bite')[0].amount, expected);
+  }
+  const feast = demo('hunter:3').step(271);
+  assert.equal(feast.snapshot.balls[1].alive, false);
+  assert.equal(feast.snapshot.balls[0].roleState.targetId, 3);
+  assert.equal(feast.events.filter((e) => e.action === 'dive').length, 2);
+});
+
+test('琥珀捕获后移除原弹体，存档恢复后以新主人身份结算伤害', () => {
+  for (const kind of ['wisp', 'cell', 'glass', 'die', 'crown', 'lance', 'bee', 'disc', 'bottle']) {
+    const engine = demo('amber:1');
+    const saved = engine.exportState();
+    const shot = saved.entities.shards.pop();
+    const missiles = ['bee', 'disc', 'bottle'].includes(kind);
+    saved.entities[missiles ? 'missiles' : 'shards'].push({ ...shot, kind, x: 299, targetId: 1 });
+    engine.importState(saved);
+    const stored = engine.step(1).snapshot;
+    assert.equal(stored.entities.shards.length + stored.entities.missiles.length, 0, kind);
+    assert.equal(stored.balls[0].roleState.crystals[0].item.kind, kind);
+    const copy = demo('amber:1');
+    copy.drainEvents();
+    copy.importState(JSON.parse(JSON.stringify(engine.exportState())));
+    const result = engine.step(420);
+    assert.deepEqual(copy.step(420), result);
+    assert.equal(result.events.filter((e) => e.action === 'break').length, 1);
+    if (kind === 'lance') {
+      assert.ok(result.events.some((e) => e.type === 'frost_chill' && e.ballId === 1));
+    } else {
+      const damage = result.events.filter((e) => e.type === 'damage' && e.kind !== 'contact');
+      assert.equal(damage.length, kind === 'disc' ? 2 : 1, kind);
+      assert.ok(damage.every((e) => e.sourceId === 1 && e.targetId === 2), kind);
+    }
+  }
+});
+
+test('琥珀演示重播与并行实例互不消耗预设结晶', () => {
+  for (const id of ['amber:1', 'amber:2', 'amber:3']) {
+    const first = demo(id);
+    const parallel = demo(id);
+    const expected = first.step(430);
+    assert.ok(expected.events.some((e) => e.action === 'break'));
+    assert.deepEqual(parallel.step(430), expected);
+    assert.deepEqual(demo(id).step(430), expected);
+  }
+});
+
+test('活体标本封存 144 tick，三晶共鸣每隔 36 tick 破裂一次', () => {
+  const { events } = demo('amber:2').step(420);
+  const seal = events.find((e) => e.action === 'seal');
+  const hit = hits(events, 'amber_shatter')[0];
+  assert.equal(hit.tick - seal.tick, 144);
+  assert.equal(hit.amount, 6);
+  const chain = demo('amber:3').step(450);
+  const start = chain.events.find((e) => e.action === 'resonate').tick;
+  assert.deepEqual(chain.events.filter((e) => e.action === 'break').map((e) => e.tick - start), [36, 72, 108]);
+  assert.equal(chain.snapshot.balls[0].telemetry.crystals, 0);
+  for (const kind of ['magnet_outbound', 'magnet_return', 'hive_sting', 'amber_shot']) {
+    assert.equal(hits(chain.events, kind).length, 1);
+  }
+});
