@@ -26,6 +26,10 @@ export const thresholds = THRESHOLDS;
 export const tier = tierOf;
 export const attack = attackValue;
 
+export function slashDamage(a, b, damage, tick) {
+  return a.charmUntil > tick && a.charmerId === b.id ? Math.ceil(damage * 0.65) : damage;
+}
+
 /**
  * 先手斩击（等价基线 strike(a, b)；由碰撞管线在穿盾削伤前调用）。
  * 顺序严格等价：破甲 → 剑气 AOE → 主目标伤害 → 叠层清零。
@@ -54,8 +58,7 @@ export function strike(ctx, a, b) {
     }
   }
   // 主目标：攻击者正被目标魅惑着 → 刀伤 ×0.65 向上取整（hurt 通道，护盾可挡）
-  const charmedByTarget = a.charmUntil > ctx.tick && a.charmerId === b.id;
-  applyDamage(ctx, b, charmedByTarget ? Math.ceil(damage * 0.65) : damage, {
+  applyDamage(ctx, b, slashDamage(a, b, damage, ctx.tick), {
     source: a,
     kind: 'sword_slash',
   });

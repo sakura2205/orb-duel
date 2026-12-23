@@ -15,7 +15,7 @@ import {
   SPAWN_PAD_EXTRA,
 } from '../config/balance.js';
 import { ENTITY_COLLECTIONS } from '../protocol/snapshot.js';
-import { ROLE_BY_KEY } from '../config/catalog.js';
+import { ROLE_BY_KEY, TRAINING_DUMMY } from '../config/catalog.js';
 
 /** 场地实体集合骨架：全部为纯记录数组（与 protocol ENTITY_COLLECTIONS 一一对应）。 */
 export function createEntityCollections() {
@@ -62,7 +62,7 @@ export function randomLaunch(state) {
 
 /** 内部球体工厂：状态 untilTick 用绝对 tick 表达，快照时映射为剩余计数。 */
 function createBall(seat, slotIndex, id, position, plugin) {
-  const meta = ROLE_BY_KEY[seat.roleKey];
+  const meta = seat.roleKey === TRAINING_DUMMY.key ? TRAINING_DUMMY : ROLE_BY_KEY[seat.roleKey];
   return {
     id,
     slotIndex,

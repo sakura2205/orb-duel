@@ -60,6 +60,11 @@ test('89 场景全量：createScenarioEngine 直启 running、全程推进、快
       `${label}: 预览场地 600×220`,
     );
     assert.equal(snap.balls.length, 1 + def.opponents.length, `${label}: 座位数`);
+    for (const target of snap.balls.slice(1)) {
+      assert.equal(target.roleKey, 'dummy', label);
+      assert.deepEqual(target.roleState, {}, label);
+      assert.deepEqual(target.telemetry, { kind: 'dummy' }, label);
+    }
     assert.equal(snap.balls[0].roleKey, def.roleKey, `${label}: 主角角色`);
     assert.doesNotThrow(() => assertSerializableSnapshot(snap), `${label}: 初始快照可序列化`);
     // 全程推进（durationSec × 120 tick + 20 余量）；终局提前停
@@ -134,7 +139,7 @@ test('场景语义：大奖 37 盾、退潮 flow=-1、断弦清链、镜像召�
     assert.equal(snap.balls[0].roleKey, 'mirror');
     assert.ok(events.some((e) => e.type === 'mirror_summon'), '召唤镜像');
     assert.equal(snap.entities.mirrors.length, 1, '场上有 1 面镜像');
-    assert.equal(snap.balls[0].roleState.memory.sourceRoleKey, 'brew', '记忆记录对手角色');
+    assert.equal(snap.balls[0].roleState.memory.sourceRoleKey, 'dummy', '换位记录模拟伤害来源');
   }
 
   // builder:0 筑墙（基线：落成短墙实体，归属筑墙师）
@@ -153,4 +158,35 @@ test('场景语义：大奖 37 盾、退潮 flow=-1、断弦清链、镜像召�
     const victimId = String(snap.balls[1].id);
     assert.ok(hits[victimId] != null, 'hits 按对手球 id 记账');
   }
+});
+
+test('演示木桩不能加入正式对局，群战演示实际命中多个目标', () => {
+  assert.throws(() => new MatchEngine({ seats: [{ roleKey: 'sword' }, { roleKey: 'dummy' }] }), /unknown roleKey/);
+  const play = (id) => MatchEngine.createScenarioEngine(id).step(420);
+  const hive = play('hive:0');
+  assert.equal(hive.events.find((e) => e.type === 'hive_spawn').beeEids.length, 4);
+  assert.equal(hive.snapshot.balls[0].shield, 5);
+  assert.equal(play('split:0').events.find((e) => e.type === 'split_shoot').missileCount, 4);
+  for (const [id, kind, amounts] of [
+    ['tide:0', 'tide_wave', [9, 4]], ['ghost:0', 'ghost_phase', [6, 5]],
+    ['wind:2', 'wind_gust', [9, 2]], ['wind:2', 'wind_slam', [9, 2]],
+  ]) {
+    const hits = play(id).events.filter((e) => e.type === 'damage' && e.kind === kind);
+    assert.equal(new Set(hits.map((e) => e.targetId)).size, 2);
+    assert.deepEqual(hits.map((e) => e.amount), amounts);
+  }
+});
+
+test('场景续跑保留预设束缚，时印解控前木桩不吸血', () => {
+  const engine = MatchEngine.createScenarioEngine('time:2');
+  engine.step(100);
+  const resumed = MatchEngine.createScenarioEngine('time:2');
+  resumed.importState(JSON.parse(JSON.stringify(engine.exportState())));
+  const held = resumed.step(120);
+  assert.equal(held.snapshot.balls[0].status.grappledById, 2);
+  const released = resumed.step(80);
+  assert.equal(released.snapshot.balls[0].status.grappledById, null);
+  assert.ok(released.events.some((e) => e.type === 'time_rewind'));
+  assert.ok(![...held.events, ...released.events].some((e) => e.type.startsWith('vampire_')));
+  assert.deepEqual(released.snapshot, engine.step(200).snapshot);
 });

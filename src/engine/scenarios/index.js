@@ -5,8 +5,39 @@
 // - createScenarioEngine 由 MatchEngine 静态方法承载（见 MatchEngine.createScenarioEngine）。
 // 场景引擎口径：PREVIEW_ARENA 600×220、预置站位/冷却/实体、ScriptedRng（脚本耗尽后
 // 回退确定性 PRNG）、mode 直接 running（跳过 ready）；引擎内无 preview 标记。
-import { ROLE_CATALOG } from '../../config/catalog.js';
+import { slashDamage } from '../roles/sword.js';
+import { ROLE_CATALOG, TRAINING_DUMMY } from '../../config/catalog.js';
 import { SCENARIOS, SCENARIO_ARENA } from './presets.js';
+
+// 木桩仅参与通用物理与受击结算，没有任何技能钩子。
+export const dummyPlugin = Object.freeze({
+  roleKey: TRAINING_DUMMY.key,
+  initRoleState: () => ({}),
+  onBeforeDamage() {},
+  onAfterDamage() {},
+  onEliminated() {},
+  getTelemetry: () => ({ kind: TRAINING_DUMMY.key }),
+});
+
+// 场景在指定 tick 施加外部条件，反伤、换位、回溯等仍走正式对战逻辑。
+export function applyCue(ctx, cue) {
+  const [actor, dummy] = ctx.state.balls;
+  if (cue.type === 'portal') {
+    ctx.spawnEntity('portals', {
+      kind: 'portal', ownerId: dummy.id, x: dummy.x, y: dummy.y, inside: true, charged: false,
+    });
+  } else if (cue.type === 'hold') {
+    dummy.grappleTargetId = actor.id;
+    actor.grappledById = dummy.id;
+    // 回溯前只模拟束缚，不产生吸血伤害。
+    Object.assign(dummy.roleState, { drainTicksLeft: 110, drainTickCount: 0 });
+  } else if (cue.type === 'damage') {
+    const source = ctx.state.balls[cue.source ?? 1];
+    const target = ctx.state.balls[cue.target ?? 0];
+    const amount = cue.slash ? slashDamage(source, target, cue.amount, ctx.tick) : cue.amount;
+    ctx.applyDamage(target, amount, { source, kind: 'training', reportHit: true });
+  }
+}
 
 /** 场景定义（presets.js 的转录条目）。 */
 function assertKnownRole(roleKey) {
@@ -48,6 +79,7 @@ export function getScenario(scenarioId) {
  */
 export function applySetup(ctx, spec) {
   const { state } = ctx;
+  if (spec?.cues) state.cues = structuredClone(spec.cues);
   state.balls.forEach((ball, index) => {
     const ballSpec = spec?.balls?.[index] ?? {};
     ball.x = ballSpec.x ?? [112, 435][index] ?? ball.x;

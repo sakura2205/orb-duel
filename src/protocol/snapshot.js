@@ -9,7 +9,7 @@ import {
   MATCH_MODES,
   NULLABLE_BALL_STATUS_FIELDS,
 } from '../config/constants.js';
-import { ROLE_BY_KEY } from '../config/catalog.js';
+import { ROLE_BY_KEY, TRAINING_DUMMY } from '../config/catalog.js';
 
 /** 快照 schema 版本。结构变更必须递增并同步校验器。 */
 export const SNAPSHOT_SCHEMA_VERSION = 1;
@@ -267,7 +267,7 @@ export function createLinkRecord({ eid, ownerId, ownerSlotIndex, progress, aId, 
  * @returns {string[]} 违规描述数组，空数组表示通过。
  */
 export function validateBallTelemetry(ball) {
-  const spec = ROLE_TELEMETRY_FIELDS[ball.roleKey];
+  const spec = ball.roleKey === TRAINING_DUMMY.key ? { kind: 'string' } : ROLE_TELEMETRY_FIELDS[ball.roleKey];
   if (!spec) return [`unknown roleKey "${ball.roleKey}" in telemetry contract`];
   const telemetry = ball.telemetry;
   const errors = [];
@@ -411,7 +411,7 @@ function validateBallSnapshot(ball) {
       errors.push(`ball.${key} must be a non-negative integer`);
     }
   }
-  if (typeof ball.roleKey !== 'string' || !ROLE_BY_KEY[ball.roleKey]) {
+  if (typeof ball.roleKey !== 'string' || (!ROLE_BY_KEY[ball.roleKey] && ball.roleKey !== TRAINING_DUMMY.key)) {
     errors.push(`ball.roleKey must be a ROLE_CATALOG key, got ${JSON.stringify(ball.roleKey)}`);
   }
   if (typeof ball.factionId !== 'string' || ball.factionId.length === 0) {
