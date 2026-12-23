@@ -322,4 +322,7 @@ function getRoleMeta(keyOrLegacyId) {
   return ROLE_BY_KEY[keyOrLegacyId];
 }
 
+// 仅供场景使用，不加入可选角色或对战座位白名单。
+export const TRAINING_DUMMY = Object.freeze({ key: 'dummy', hp: 100, name: '木桩', color: '#ffffff' });
+
 export { ROLE_BY_KEY, ROLE_BY_LEGACY_ID, getRoleMeta };

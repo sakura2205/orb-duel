@@ -30,7 +30,7 @@ import { createMatchState, randomLaunch, spawnBalls } from './state.js';
 import { stepOnce } from './pipeline/step.js';
 import { createRng, createScriptedRng } from './rng.js';
 import { ROLE_PLUGINS, validateRegistryCompleteness } from './roles/index.js';
-import { buildScenarioPlan } from './scenarios/index.js';
+import { buildScenarioPlan, dummyPlugin, applyCue } from './scenarios/index.js';
 
 const EXPORT_FORMAT_VERSION = 1;
 
@@ -131,7 +131,7 @@ export class MatchEngine {
     if (registryErrors.length) {
       throw new TypeError(`invalid roleRegistry: ${registryErrors.join('; ')}`);
     }
-    this.#registry = registry;
+    this.#registry = { ...registry, dummy: dummyPlugin };
     this.#config = {
       width,
       height,
@@ -256,7 +256,7 @@ export class MatchEngine {
         const ticks = command.ticks ?? 1;
         for (let i = 0; i < ticks; i++) {
           if (this.#ctx.state.mode !== 'running') break;
-          stepOnce(this.#ctx);
+          this.#advance();
         }
         break;
       }
@@ -266,6 +266,12 @@ export class MatchEngine {
     return { snapshot: this.snapshot(), events: this.drainEvents() };
   }
 
+  #advance() {
+    const { state } = this.#ctx;
+    while (state.cues?.[0]?.tick === state.tick) applyCue(this.#ctx, state.cues.shift());
+    stepOnce(this.#ctx);
+  }
+
   /** 推进固定步（120Hz）；已终局则提前停止。返回 { snapshot, events }。 */
   step(ticks = 1) {
     if (!Number.isInteger(ticks) || ticks <= 0) {
@@ -273,7 +279,7 @@ export class MatchEngine {
     }
     for (let i = 0; i < ticks; i++) {
       if (this.#ctx.state.mode !== 'running') break;
-      stepOnce(this.#ctx);
+      this.#advance();
     }
     return { snapshot: this.snapshot(), events: this.drainEvents() };
   }
@@ -323,6 +329,7 @@ export class MatchEngine {
       balls: structuredClone(state.balls),
       entities: structuredClone(state.entities),
       transfers: structuredClone(state.transfers),
+      ...(state.cues ? { cues: structuredClone(state.cues) } : {}),
     };
   }
 
@@ -335,6 +342,7 @@ export class MatchEngine {
       throw new TypeError(`importState: unsupported formatVersion ${saved.formatVersion}`);
     }
     const { state } = this.#ctx;
+    state.cues = structuredClone(saved.cues);
     state.tick = saved.tick;
     state.mode = MATCH_MODES.includes(saved.mode) ? saved.mode : 'ready';
     state.width = saved.width;
