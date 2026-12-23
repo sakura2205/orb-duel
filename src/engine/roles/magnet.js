@@ -84,86 +84,7 @@ export const magnetPlugin = {
         returnDamage: RETURN_DAMAGE,
       });
     }
-    // ③ 磁盘推进（施放当帧即推进，等价基线）
-    disc.tail ??= [];
-    disc.tail.unshift([disc.x, disc.y]);
-    if (disc.tail.length > 10) disc.tail.pop();
-    const goal = disc.back ? ball : ctx.ballById(disc.targetId);
-    if (!disc.glideTicks || disc.back) {
-      disc.angle = Math.atan2(goal.y - disc.y, goal.x - disc.x);
-    }
-    const slowed = state.entities.wells.some(
-      (well) => wellActive(well) && Math.hypot(disc.x - well.x, disc.y - well.y) < WELL_HORIZON,
-    );
-    // 去程进入黑洞核心：立即折返并清空命中表（当帧不位移不结算，等价基线 continue）
-    if (!disc.back
-      && state.entities.wells.some(
-        (well) => wellActive(well) && Math.hypot(disc.x - well.x, disc.y - well.y) < WELL_CORE_RANGE,
-      )) {
-      disc.back = true;
-      disc.hitIds = {};
-      return;
-    }
-    const speed = (disc.back ? RETURN_SPEED : OUTBOUND_SPEED) * (slowed ? SLOW_FACTOR : 1);
-    disc.x += speed * Math.cos(disc.angle);
-    disc.y += speed * Math.sin(disc.angle);
-    // ④ 割荆棘：48 内存活园丁的荆棘（等价基线 v === 4 分支，先于命中判定）
-    for (const thorn of [...state.entities.thorns]) {
-      const gardener = thorn.ownerId != null ? ctx.ballById(thorn.ownerId) : null;
-      if (!gardener || !isAlive(gardener) || gardener.roleKey !== 'garden') continue;
-      if ((thorn.x - disc.x) ** 2 + (thorn.y - disc.y) ** 2 <= THORN_CUT_RANGE_SQ) {
-        ctx.destroyEntity(thorn, { destroyerId: ball.id });
-      }
-    }
-    // ⑤ 磁盘命中（基线无阵营过滤；命中过的不重复结算）
-    for (const target of state.balls) {
-      if (target === ball || !isAlive(target) || disc.hitIds[target.id]) continue;
-      if (Math.hypot(disc.x - target.x, disc.y - target.y) > BALL_RADIUS + DISC_HIT_PADDING) continue;
-      disc.hitIds[target.id] = true;
-      if (!disc.back) disc.tagId = target.id;
-      const combo = disc.back && disc.tagId === target.id;
-      if (combo) {
-        // 磁锁：回程补中去程末球 → 充能 +120
-        rs.flux = Math.min(MAGNET_COOLDOWN_TICKS, rs.flux + LOCK_BONUS_TICKS);
-        ctx.emit('magnet_lock', {
-          ballId: ball.id,
-          targetId: target.id,
-          cooldownReductionTicks: LOCK_BONUS_TICKS,
-        });
-      }
-      if (target.id === disc.targetId && !disc.back) disc.glideTicks = GLIDE_TICKS;
-      applyDamage(ctx, target, (disc.back ? RETURN_DAMAGE : OUTBOUND_DAMAGE) + Math.floor(target.shield * 0.95), {
-        source: ball,
-        reportHit: true, kind: disc.back ? 'magnet_return' : 'magnet_outbound',
-      });
-      releaseDeadGrapples(ctx, [ball, target]);
-      // 主人阵亡（破盾反伤）即停止本帧命中结算（等价基线 break）
-      if (!isAlive(ball)) break;
-    }
-    if (!ball.alive) return;
-    // ⑥ 回收 / 折返判定
-    if (disc.back) {
-      if (Math.hypot(disc.x - ball.x, disc.y - ball.y) <= BALL_RADIUS) {
-        ctx.emit('magnet_catch', { ballId: ball.id, eid: disc.eid });
-        ctx.destroyEntity(disc);
-      }
-    } else {
-      let flip = false;
-      if (disc.glideTicks > 0) {
-        disc.glideTicks -= 1;
-        if (disc.glideTicks === 0) flip = true;
-      }
-      const target = ctx.ballById(disc.targetId);
-      if (!flip && (!target || !isAlive(target))) flip = true;
-      if (!flip && (disc.x <= 0 || disc.x >= state.width || disc.y <= 0 || disc.y >= state.height)) {
-        flip = true;
-      }
-      if (flip) {
-        ctx.emit('magnet_turnaround', { ballId: ball.id, eid: disc.eid });
-        disc.back = true;
-        disc.hitIds = {};
-      }
-    }
+    advanceDisc(ball, ctx, disc);
   },
   onWallBounce() {
     return 0;
@@ -186,3 +107,88 @@ export const magnetPlugin = {
   },
   tickOrder: 110,
 };
+
+export function advanceDisc(ball, ctx, disc) {
+  const { state } = ctx;
+  const rs = ball.roleState;
+  // ③ 磁盘推进（施放当帧即推进，等价基线）
+  disc.tail ??= [];
+  disc.tail.unshift([disc.x, disc.y]);
+  if (disc.tail.length > 10) disc.tail.pop();
+  const goal = disc.back ? ball : ctx.ballById(disc.targetId);
+  if (!disc.glideTicks || disc.back) {
+    disc.angle = Math.atan2(goal.y - disc.y, goal.x - disc.x);
+  }
+  const slowed = state.entities.wells.some(
+    (well) => wellActive(well) && Math.hypot(disc.x - well.x, disc.y - well.y) < WELL_HORIZON,
+  );
+  // 去程进入黑洞核心：立即折返并清空命中表（当帧不位移不结算，等价基线 continue）
+  if (!disc.back
+    && state.entities.wells.some(
+      (well) => wellActive(well) && Math.hypot(disc.x - well.x, disc.y - well.y) < WELL_CORE_RANGE,
+    )) {
+    disc.back = true;
+    disc.hitIds = {};
+    return;
+  }
+  const speed = (disc.back ? RETURN_SPEED : OUTBOUND_SPEED) * (slowed ? SLOW_FACTOR : 1);
+  disc.x += speed * Math.cos(disc.angle);
+  disc.y += speed * Math.sin(disc.angle);
+  // ④ 割荆棘：48 内存活园丁的荆棘（等价基线 v === 4 分支，先于命中判定）
+  for (const thorn of [...state.entities.thorns]) {
+    const gardener = thorn.ownerId != null ? ctx.ballById(thorn.ownerId) : null;
+    if (!gardener || !isAlive(gardener) || gardener.roleKey !== 'garden') continue;
+    if ((thorn.x - disc.x) ** 2 + (thorn.y - disc.y) ** 2 <= THORN_CUT_RANGE_SQ) {
+      ctx.destroyEntity(thorn, { destroyerId: ball.id });
+    }
+  }
+  // ⑤ 磁盘命中（基线无阵营过滤；命中过的不重复结算）
+  for (const target of state.balls) {
+    if (target === ball || !isAlive(target) || disc.hitIds[target.id]) continue;
+    if (Math.hypot(disc.x - target.x, disc.y - target.y) > BALL_RADIUS + DISC_HIT_PADDING) continue;
+    disc.hitIds[target.id] = true;
+    if (!disc.back) disc.tagId = target.id;
+    const combo = disc.back && disc.tagId === target.id;
+    if (combo && ball.roleKey === 'magnet') {
+      // 磁锁：回程补中去程末球 → 充能 +120
+      rs.flux = Math.min(MAGNET_COOLDOWN_TICKS, rs.flux + LOCK_BONUS_TICKS);
+      ctx.emit('magnet_lock', {
+        ballId: ball.id,
+        targetId: target.id,
+        cooldownReductionTicks: LOCK_BONUS_TICKS,
+      });
+    }
+    if (target.id === disc.targetId && !disc.back) disc.glideTicks = GLIDE_TICKS;
+    applyDamage(ctx, target, (disc.back ? RETURN_DAMAGE : OUTBOUND_DAMAGE) + Math.floor(target.shield * 0.95), {
+      source: ball,
+      reportHit: true, kind: disc.back ? 'magnet_return' : 'magnet_outbound',
+    });
+    releaseDeadGrapples(ctx, [ball, target]);
+    // 主人阵亡（破盾反伤）即停止本帧命中结算（等价基线 break）
+    if (!isAlive(ball)) break;
+  }
+  if (!ball.alive) return;
+  // ⑥ 回收 / 折返判定
+  if (disc.back) {
+    if (Math.hypot(disc.x - ball.x, disc.y - ball.y) <= BALL_RADIUS) {
+      ctx.emit('magnet_catch', { ballId: ball.id, eid: disc.eid });
+      ctx.destroyEntity(disc);
+    }
+  } else {
+    let flip = false;
+    if (disc.glideTicks > 0) {
+      disc.glideTicks -= 1;
+      if (disc.glideTicks === 0) flip = true;
+    }
+    const target = ctx.ballById(disc.targetId);
+    if (!flip && (!target || !isAlive(target))) flip = true;
+    if (!flip && (disc.x <= 0 || disc.x >= state.width || disc.y <= 0 || disc.y >= state.height)) {
+      flip = true;
+    }
+    if (flip) {
+      ctx.emit('magnet_turnaround', { ballId: ball.id, eid: disc.eid });
+      disc.back = true;
+      disc.hitIds = {};
+    }
+  }
+}

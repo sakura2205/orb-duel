@@ -196,7 +196,7 @@ export class ArenaRenderer {
       }
     }
 
-    // ── L3b: 25 角色本体（普通球体 → topPassWhen 置顶球体如吸血鬼）────────
+    // ── L3b: 27 角色本体（普通球体 → topPassWhen 置顶球体如吸血鬼）────────
     const normalPass = [];
     const topPass = [];
     for (const ball of aliveBalls) {
@@ -227,6 +227,11 @@ export class ArenaRenderer {
     // ── L4: 空中投射物、近战弧光、主动技能与爆炸环 ──────────────────────
     for (const ball of balls) {
       const plugin = this.registry?.get?.(ball.roleKey);
+      if (ball.roleKey === TRAINING_DUMMY.key && snapshot.entities?.shards?.some(
+        (s) => s.ownerId === ball.id && s.kind === 'wisp')) {
+        // 收藏演示中的来袭灵火是场景预置物，木桩没有施法或角色外观。
+        this.registry?.get?.('ghost')?.drawEntity?.(ctx, makeFrame(ball, { layer: 'L4' }));
+      }
       if (!plugin) continue;
       const frame = makeFrame(ball, { layer: 'L4' });
       if (plugin.drawEntity) {
@@ -263,7 +268,7 @@ export class ArenaRenderer {
     // 24 点球体拖尾
     for (const ball of aliveBalls) {
       const st = ball.status ?? {};
-      if (ball.roleKey === TRAINING_DUMMY.key) continue;
+      if (ball.roleKey === TRAINING_DUMMY.key || ball.telemetry?.diveTicks > 0) continue;
       if (st.grappleTargetId != null || st.grappledById != null || st.frozenTicks > 0) continue;
       const col = this.palette?.[ball.roleKey]?.accent ?? getRolePalette(ball.roleKey).accent;
       const trail = vfxStore?.trails?.get?.(ball.id);

@@ -4,6 +4,7 @@
 // tick 相位驱动，此处一律跳过。基线的 rings 环属于纯视觉层，引擎不建模。
 import { BALL_RADIUS } from '../../config/constants.js';
 import { othersOf } from '../rules/targeting.js';
+import { applyChill } from '../roles/frost.js';
 import { applyImpact } from '../rules/damage.js';
 
 /** 投射物命中判定外延（等价基线 R + 7）。 */
@@ -37,7 +38,16 @@ export function fly(ctx) {
       continue;
     }
     // 灵火/飞胞：每 pass 追踪距主人最近的存活球（基线 nearest(s.p)：无阵营过滤，含友军）
-    if (shard.kind === 'wisp' || shard.kind === 'cell') {
+    if (shard.released) {
+      const target = ctx.ballById(shard.targetId);
+      if (!target?.alive) {
+        shards.splice(i, 1);
+        continue;
+      }
+      const angle = Math.atan2(target.y - shard.y, target.x - shard.x);
+      shard.vx = 6 * Math.cos(angle);
+      shard.vy = 6 * Math.sin(angle);
+    } else if (shard.kind === 'wisp' || shard.kind === 'cell') {
       let target = null;
       let best = Infinity;
       for (const candidate of othersOf(owner, state)) {
@@ -86,7 +96,12 @@ export function fly(ctx) {
           }
           glassHits[ball.id] = shard.born;
         }
-        applyImpact(ctx, ball, shard.n, owner, { kind: SHARD_DAMAGE_KIND[shard.kind] });
+        if (shard.kind === 'stored_ice') applyChill(ctx, owner, ball);
+        else if (shard.kind === 'bottle') {
+          ctx.blast(owner, ball, 55, 4, { kind: 'brew_splash', variant: ['red', 'blue', 'gold'][shard.type] });
+        } else {
+          applyImpact(ctx, ball, shard.n, owner, { kind: shard.released ? 'amber_shot' : SHARD_DAMAGE_KIND[shard.kind] });
+        }
         shards.splice(i, 1);
         break;
       }

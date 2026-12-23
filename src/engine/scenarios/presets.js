@@ -1,5 +1,5 @@
 // 演示场景预设（阶段 2.1 引擎内核）。
-// 25 个角色共 89 个场景。对手统一为无技能木桩。
+// 25 个角色共 97 个场景。对手统一为无技能木桩。
 // cues 在指定绝对 tick 结束后注入受击、束缚或场地物，供被动技能演示使用。
 // scenarioId 约定 = `${roleKey}:${index}`（index 为该角色场景序号，0 起）。
 // 场地固定 PREVIEW_ARENA 600×220；RNG 为注入的 ScriptedRng（rngScript 可选脚本关键 roll）。
@@ -106,7 +106,15 @@ const SCENARIO_DEFS = [
 {"id":"builder:2","roleKey":"builder","index":2,"label":"围城","tip":"第四面墙落成，四墙向中心收缩。","durationSec":3.5,"opponents":["dummy"],"initialTick":0,"rngScript":[],"setup":{"balls":[{"x":80,"y":110,"vx":50,"roleState":{"age":558}},{"x":313,"y":110,"vx":0}],"entities":{"walls":[{"x":300,"y":42,"hp":3,"axis":"y","lockIds":{},"ownerId":1},{"x":300,"y":178,"hp":3,"axis":"y","lockIds":{},"ownerId":1},{"x":520,"y":110,"hp":3,"axis":"x","lockIds":{},"ownerId":1}]}}},
 {"id":"ghost:0","roleKey":"ghost","index":0,"label":"穿透","tip":"同一次虚化穿过首个目标造成 6 点伤害，后续目标各受 5 点。","durationSec":3.6,"opponents":["dummy","dummy"],"initialTick":0,"rngScript":[],"setup":{"balls":[{"x":115,"y":110,"vx":185,"roleState":{"age":678}},{"x":238,"y":110,"vx":0},{"x":397,"y":110,"vx":0}],"entities":{}}},
 {"id":"ghost:1","roleKey":"ghost","index":1,"label":"穿墙","tip":"从场地一侧穿到另一侧。","durationSec":3.5,"opponents":["dummy"],"initialTick":0,"rngScript":[],"setup":{"balls":[{"x":115,"y":110,"vx":-190,"roleState":{"age":678}},{"x":443,"y":110,"vx":0}],"entities":{}}},
-{"id":"ghost:2","roleKey":"ghost","index":2,"label":"灵火","tip":"现形时发射追踪灵火。","durationSec":3.8,"opponents":["dummy"],"initialTick":0,"rngScript":[],"setup":{"balls":[{"x":112,"y":110,"vx":58,"phaseUntil":110},{"x":501,"y":110,"vx":-20}],"entities":{}}}
+{"id":"ghost:2","roleKey":"ghost","index":2,"label":"灵火","tip":"现形时发射追踪灵火。","durationSec":3.8,"opponents":["dummy"],"initialTick":0,"rngScript":[],"setup":{"balls":[{"x":112,"y":110,"vx":58,"phaseUntil":110},{"x":501,"y":110,"vx":-20}],"entities":{}}},
+{"id":"hunter:0","roleKey":"hunter","index":0,"label":"潜水","tip":"潜入水下 2 秒，背鳍穿过前方木桩，避开直接碰撞。","durationSec":3.3,"opponents":["dummy","dummy"],"initialTick":0,"rngScript":[],"setup":{"balls":[{"x":78,"y":110,"vx":38,"roleState":{"age":660}},{"x":237,"y":110,"vx":0,"hp":100},{"x":495,"y":110,"vx":0,"hp":70}],"entities":{}}},
+{"id":"hunter:1","roleKey":"hunter","index":1,"label":"追猎","tip":"优先追踪生命比例最低的木桩，越游越快。","durationSec":3.4,"opponents":["dummy","dummy"],"initialTick":0,"rngScript":[],"setup":{"balls":[{"x":78,"y":110,"vx":38,"roleState":{"age":660}},{"x":220,"y":54,"vx":0,"hp":100},{"x":500,"y":167,"vx":-60,"hp":40,"vy":-30}],"entities":{}}},
+{"id":"hunter:2","roleKey":"hunter","index":2,"label":"撕咬","tip":"破浪撕咬造成 8 点伤害，随后每秒流血 3 点，共 3 次。","durationSec":5.9,"opponents":["dummy"],"initialTick":0,"rngScript":[],"setup":{"balls":[{"x":78,"y":110,"vx":38,"roleState":{"age":684}},{"x":400,"y":110,"vx":0,"hp":100}],"entities":{}}},
+{"id":"hunter:3","roleKey":"hunter","index":3,"label":"盛宴","tip":"低于 25% 生命的猎物受到双倍咬伤，击杀后立即追猎下一个目标。","durationSec":5.3,"opponents":["dummy","dummy"],"initialTick":0,"rngScript":[],"setup":{"balls":[{"x":78,"y":110,"vx":38,"roleState":{"age":690}},{"x":424,"y":145,"vx":0,"hp":14},{"x":230,"y":49,"vx":0,"hp":100}],"entities":{}}},
+{"id":"amber:0","roleKey":"amber","index":0,"label":"凝晶","tip":"每 5 秒凝结一块琥珀，最多保留 3 块。","durationSec":2.7,"opponents":["dummy"],"initialTick":0,"rngScript":[],"setup":{"balls":[{"x":85,"y":110,"vx":0,"roleState":{"age":530,"crystals":[]}},{"x":488,"y":110,"vx":0,"hp":100}],"entities":{}}},
+{"id":"amber:1","roleKey":"amber","index":1,"label":"封存","tip":"截住灵火，撞碎琥珀后将它射向最近的敌人。","durationSec":3.6,"opponents":["dummy"],"initialTick":0,"rngScript":[],"setup":{"balls":[{"x":85,"y":110,"vx":85,"roleState":{"age":0,"crystals":[{"x":299,"y":110,"born":0,"item":null,"victimId":null}]}},{"x":513,"y":110,"vx":0,"hp":100}],"entities":{"shards":[{"kind":"wisp","ownerId":2,"x":524,"y":110,"vx":-5,"vy":0,"n":13,"lifeTicks":300,"life":300}]}}},
+{"id":"amber:2","roleKey":"amber","index":2,"label":"标本","tip":"空晶接触敌人会封住它 1.2 秒，碎裂造成 6 点伤害。","durationSec":3.7,"opponents":["dummy"],"initialTick":0,"rngScript":[],"setup":{"balls":[{"x":85,"y":110,"vx":0,"roleState":{"age":0,"crystals":[{"x":298,"y":110,"born":0,"item":null,"victimId":null}]}},{"x":478,"y":110,"vx":-112,"hp":100}],"entities":{}}},
+{"id":"amber:3","roleKey":"amber","index":3,"label":"共鸣","tip":"三块结晶共鸣，依次释放蜜蜂、磁刃和琥珀碎片。","durationSec":4,"opponents":["dummy"],"initialTick":0,"rngScript":[],"setup":{"balls":[{"x":85,"y":110,"vx":0,"roleState":{"age":537,"crystals":[{"x":316,"y":51,"born":0,"item":{"kind":"bee","n":4},"victimId":null},{"x":316,"y":169,"born":0,"item":{"kind":"disc","n":12},"victimId":null}]}},{"x":495,"y":110,"vx":0,"hp":100}],"entities":{}}}
 ];
 
 /** 场景定义表（只读视图）。 */

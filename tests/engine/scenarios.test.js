@@ -1,4 +1,4 @@
-// 演示场景专项（阶段 2.1 第 ④ 层之一）：89 场景经 createScenarioEngine 全量跑通。
+// 演示场景专项（阶段 2.1 第 ④ 层之一）：97 场景经 createScenarioEngine 全量跑通。
 // 契约断言：listScenarios/getScenario 字段白名单与错误行为、每场景预览场地 /
 // running 直启 / durationSec 全程推进无异常、快照可序列化、事件合法、
 // 实体与伤害按场景语义发生（迁移基线 expansion.test.js 的 demo 类断言）。
@@ -20,7 +20,7 @@ function checkEvents(events, label) {
   }
 }
 
-test('listScenarios：25 角色全覆盖、字段白名单、共 89 场景', () => {
+test('listScenarios：27 角色全覆盖、字段白名单、共 97 场景', () => {
   let total = 0;
   for (const meta of ROLE_CATALOG) {
     const list = listScenarios(meta.key);
@@ -34,8 +34,8 @@ test('listScenarios：25 角色全覆盖、字段白名单、共 89 场景', () 
     list.forEach((scenario, i) => assert.equal(scenario.index, i));
     total += list.length;
   }
-  assert.equal(total, 89);
-  assert.equal(SCENARIOS.length, 89);
+  assert.equal(total, 97);
+  assert.equal(SCENARIOS.length, 97);
   assert.throws(() => listScenarios('nope'), TypeError);
 });
 
@@ -48,7 +48,7 @@ test('getScenario：按 id 取定义、未知 id 抛 TypeError', () => {
   assert.throws(() => getScenario('bogus'), TypeError);
 });
 
-test('89 场景全量：createScenarioEngine 直启 running、全程推进、快照与事件合法', () => {
+test('97 场景全量：createScenarioEngine 直启 running、全程推进、快照与事件合法', () => {
   for (const def of SCENARIOS) {
     const label = `${def.id}（${def.label}）`;
     const engine = MatchEngine.createScenarioEngine(def.id, { seed: 20260301 });

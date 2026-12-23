@@ -83,6 +83,8 @@ export const EVENT_TYPES = Object.freeze({
   BUILDER_WALL_PLACE: 'builder_wall_place',
   BUILDER_WALL_SHATTER: 'builder_wall_shatter',
   BUILDER_SIEGE_DETONATE: 'builder_siege_detonate',
+  HUNTER_HUNT: 'hunter_hunt',
+  AMBER_CRYSTAL: 'amber_crystal',
   GHOST_PHASE: 'ghost_phase',
   GHOST_WISP: 'ghost_wisp',
 
@@ -217,6 +219,8 @@ export const EVENT_PAYLOAD_FIELDS = Object.freeze({
   builder_wall_place: Object.freeze({ tick: 'number', ballId: 'number', eid: 'number', wallCount: 'number' }),
   builder_wall_shatter: Object.freeze({ tick: 'number', ballId: 'number', eid: 'number', splashDamage: 'number', x: 'number', y: 'number' }),
   builder_siege_detonate: Object.freeze({ tick: 'number', ballId: 'number', damage: 'number' }),
+  hunter_hunt: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  amber_crystal: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   ghost_phase: Object.freeze({ tick: 'number', ballId: 'number', durationTicks: 'number' }),
   ghost_wisp: Object.freeze({ tick: 'number', ballId: 'number', targetId: 'number', damage: 'number' }),
 
@@ -237,7 +241,7 @@ export const EVENT_PAYLOAD_FIELDS = Object.freeze({
 export const DEPLOYABLE_ENTITY_KINDS = Object.freeze(['portal', 'thorn', 'bee', 'wall', 'mirror']);
 
 /**
- * 伤害通道 kind 枚举（frozen，44 项，覆盖全 25 角色与体碰通道），
+ * 伤害通道 kind 枚举（frozen，48 项，覆盖全 27 角色与体碰通道），
  * 供 damage.kind / area_blast 变体归因与客户端音效/震屏分级使用。
  */
 export const DAMAGE_KINDS = Object.freeze([
@@ -285,6 +289,10 @@ export const DAMAGE_KINDS = Object.freeze([
   'builder_siege',
   'ghost_phase',
   'ghost_wisp',
+  'hunter_bite',
+  'hunter_bleed',
+  'amber_shatter',
+  'amber_shot',
 ]);
 
 /** 基础事件工厂：校验类型与 payload 后返回冻结的 plain object。 */

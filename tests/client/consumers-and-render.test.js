@@ -146,7 +146,7 @@ function createMockAudioContext() {
   return { MockAudioContext, started };
 }
 
-function buildAll25BallsSnapshot(mode = 'running') {
+function buildAll27BallsSnapshot(mode = 'running') {
   const telemetryByRole = {
     sword: { kind: 'sword', stacks: 12, attack: 52, tier: 2 },
     vampire: { kind: 'vampire', biting: true, targetSeconds: 2.4, bonusSeconds: 1, reserve: 3 },
@@ -172,6 +172,8 @@ function buildAll25BallsSnapshot(mode = 'running') {
     rage: { kind: 'rage', bloodthirsting: true, dashTicksRemaining: 180, undyingTicksRemaining: 120 },
     brew: { kind: 'brew', reagentIndex: 1, throwTicksRemaining: 120 },
     builder: { kind: 'builder', wallCount: 2, siegeCollapsing: false, buildTicksRemaining: 240 },
+    hunter: { kind: 'hunter', diveTicks: 0, castTicksRemaining: 500 },
+    amber: { kind: 'amber', crystals: 2, stored: 1, castTicksRemaining: 220 },
     ghost: { kind: 'ghost', phaseTicksRemaining: 180, castTicksRemaining: 0 },
   };
 
@@ -277,10 +279,10 @@ function buildAll25BallsSnapshot(mode = 'running') {
   });
 }
 
-function buildAll78ProtocolEvents() {
+function buildAll80ProtocolEvents() {
   const tick = 360;
   const payloads = {
-    round_start: { tick, ballCount: 25 },
+    round_start: { tick, ballCount: 27 },
     wall_bounce: { tick, ballId: 1, roleKey: 'sword', stacks: 3, hitBarrier: false, x: 30, y: 120, normalX: 1, normalY: 0 },
     collision_chip: { tick, aId: 1, bId: 2, x: 140, y: 120, damage: 1 },
     damage: { tick, sourceId: 1, targetId: 2, amount: 12, rawAmount: 12, kind: 'sword_slash', x: 200, y: 120, sourceRoleKey: 'sword' },
@@ -349,6 +351,8 @@ function buildAll78ProtocolEvents() {
     builder_wall_place: { tick, ballId: 24, eid: 20, wallCount: 3 },
     builder_wall_shatter: { tick, ballId: 24, eid: 20, splashDamage: 10, x: 740, y: 280 },
     builder_siege_detonate: { tick, ballId: 24, damage: 14 },
+    hunter_hunt: { tick, ballId: 26, action: 'bite', x: 220, y: 150 },
+    amber_crystal: { tick, ballId: 27, action: 'break', x: 240, y: 200 },
     ghost_phase: { tick, ballId: 25, durationTicks: 300 },
     ghost_wisp: { tick, ballId: 25, targetId: 1, damage: 13 },
     wind_wall_slam: { tick, ballId: 1, ownerId: 10, x: 28, y: 200, normalX: 1, normalY: 0, damage: 9, isPrimary: true },
@@ -370,8 +374,8 @@ function buildAll78ProtocolEvents() {
 }
 
 test('ClientVfxStore / AudioConsumer / FeedbackConsumer 消费全部 78 协议事件且不修改输入', () => {
-  const snapshot = deepFreeze(buildAll25BallsSnapshot('running'));
-  const events = Object.freeze(buildAll78ProtocolEvents());
+  const snapshot = deepFreeze(buildAll27BallsSnapshot('running'));
+  const events = Object.freeze(buildAll80ProtocolEvents());
 
   const { MockAudioContext, started } = createMockAudioContext();
   const prevAudio = globalThis.AudioContext;
@@ -412,7 +416,7 @@ test('ClientVfxStore / AudioConsumer / FeedbackConsumer 消费全部 78 协议�
     audio.consume([bounceEv, bounceEv, bounceEv], snapshot);
     assert.equal(started.length, voicesBefore, 'duplicate bounce within 40ms should be throttled');
 
-    // VFX 与 Feedback 消费全部 78 事件
+    // VFX 与 Feedback 消费全部 80 事件
     vfx.recordSnapshot(snapshot);
     vfx.consume(events, snapshot);
     feedback.consume(events, snapshot);
@@ -445,7 +449,7 @@ test('ClientVfxStore / AudioConsumer / FeedbackConsumer 消费全部 78 协议�
   }
 });
 
-test('ArenaRenderer 8 层渲染覆盖 25 角色与 18 类实体，零 DOM 访问与零 canvas.style 写入', () => {
+test('ArenaRenderer 8 层渲染覆盖 27 角色与 18 类实体，零 DOM 访问与零 canvas.style 写入', () => {
   const prevDoc = globalThis.document;
   // 故意移除 document 验证 ArenaRenderer.draw() 零 DOM 依赖
   globalThis.document = undefined;
@@ -476,8 +480,8 @@ test('ArenaRenderer 8 层渲染覆盖 25 角色与 18 类实体，零 DOM 访问
     });
 
     const vfx = new ClientVfxStore({ seed: 99, visualFlags: flags });
-    const snapshot = deepFreeze(buildAll25BallsSnapshot('running'));
-    const events = buildAll78ProtocolEvents();
+    const snapshot = deepFreeze(buildAll27BallsSnapshot('running'));
+    const events = buildAll80ProtocolEvents();
     vfx.recordSnapshot(snapshot);
     vfx.consume(events, snapshot);
     vfx.addShake(5);
@@ -492,7 +496,7 @@ test('ArenaRenderer 8 层渲染覆盖 25 角色与 18 类实体，零 DOM 访问
     });
 
     for (const mode of ['ready', 'running', 'paused', 'ended']) {
-      const snap = deepFreeze(buildAll25BallsSnapshot(mode));
+      const snap = deepFreeze(buildAll27BallsSnapshot(mode));
       if (mode === 'ended') vfx.finishTimer = 0;
       renderer.draw(snap, vfx, { motionEnabled: true });
     }
@@ -536,7 +540,7 @@ test('ArenaViewport 限制 DPR <= 2 且防护零/负舞台尺寸（z >= 0.1）',
   }
 });
 
-test('PortraitCache 按需惰性渲染全部 25 角色肖像并使用 plugin.portrait 变换', () => {
+test('PortraitCache 按需惰性渲染全部 27 角色肖像并使用 plugin.portrait 变换', () => {
   const transforms = [];
   let createdCanvases = 0;
   const cache = new PortraitCache({
@@ -579,7 +583,7 @@ test('PortraitCache 按需惰性渲染全部 25 角色肖像并使用 plugin.por
     assert.match(html, /<img class="art" alt="" src="data:image\/png;base64,/);
     assert.equal(cache.has(meta.key), true);
   }
-  assert.equal(createdCanvases, 25);
+  assert.equal(createdCanvases, 27);
 });
 
 test('label 在 save/restore 回滚 ctx.font 后仍无条件重设字体（防 HP 数字缩成 10px 回归）', () => {

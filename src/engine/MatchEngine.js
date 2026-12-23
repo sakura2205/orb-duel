@@ -125,7 +125,7 @@ export class MatchEngine {
     const seats = options.seats ?? [{ roleKey: 'sword' }, { roleKey: 'vampire' }];
     this.#assertArena(width, height);
     this.#assertSeats(seats);
-    // 插件注册表：默认全 25 角色；注入 registry 必须覆盖全部 catalog 角色且逐个通过校验
+    // 插件注册表：默认全 27 角色；注入 registry 必须覆盖全部 catalog 角色且逐个通过校验
     const registry = options.roleRegistry ?? ROLE_PLUGINS;
     const registryErrors = validateRegistryCompleteness(registry);
     if (registryErrors.length) {

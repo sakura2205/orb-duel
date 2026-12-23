@@ -66,8 +66,8 @@ const SNAKE_CASE_RE = /^[a-z][a-z0-9_]*$/;
 
 // ── 一、ROLE_CATALOG 与原版 25 角色数据零偏差 ──────────────────────────
 
-test('ROLE_CATALOG 固定为 25 个角色且 legacyId 连续', () => {
-  assert.equal(ROLE_CATALOG.length, 25);
+test('ROLE_CATALOG 固定为 27 个角色且 legacyId 连续', () => {
+  assert.equal(ROLE_CATALOG.length, 27);
   ROLE_CATALOG.forEach((meta, index) => {
     assert.equal(meta.legacyId, index);
     assert.equal(Object.isFrozen(meta), true);
@@ -160,7 +160,7 @@ function currentBalance(source) {
 }
 
 test('原 13 角色符合基线及平衡调整', () => {
-  assert.equal(ROLE_CATALOG.length, 25);
+  assert.equal(ROLE_CATALOG.length, 27);
   for (let id = 0; id < 13; id++) {
     const source = currentBalance(ORIGINAL_13_BASELINE[id]);
     const meta = ROLE_CATALOG[id];
@@ -228,8 +228,8 @@ test('mirrorTag 与原版 5 桶 + none 逐一对齐', () => {
 });
 
 test('ROLE_BY_KEY / ROLE_BY_LEGACY_ID / getRoleMeta 查询一致', () => {
-  assert.equal(Object.keys(ROLE_BY_KEY).length, 25);
-  assert.equal(Object.keys(ROLE_BY_LEGACY_ID).length, 25);
+  assert.equal(Object.keys(ROLE_BY_KEY).length, 27);
+  assert.equal(Object.keys(ROLE_BY_LEGACY_ID).length, 27);
   assert.equal(getRoleMeta('sword'), ROLE_CATALOG[0]);
   assert.equal(getRoleMeta(24), ROLE_CATALOG[24]);
   assert.equal(getRoleMeta(24), getRoleMeta('ghost'));
@@ -292,16 +292,16 @@ test('balance.js 壁垒与体碰基础数值与原版黄金基线一致', () => 
 
 // ── 三、事件契约 ──────────────────────────────────────────────────────
 
-test('EVENT_TYPES 全小写 snake_case、无重名、覆盖 78 个事件', () => {
+test('EVENT_TYPES 全小写 snake_case、无重名、覆盖 80 个事件', () => {
   const keys = Object.keys(EVENT_TYPES);
   const values = Object.values(EVENT_TYPES);
   assert.equal(keys.length, values.length);
   assert.equal(new Set(values).size, values.length, 'event names must be unique');
   for (const value of values) assert.match(value, SNAKE_CASE_RE, `event name "${value}"`);
-  assert.equal(values.length, 78);
+  assert.equal(values.length, 80);
 });
 
-test('事件类型覆盖生命周期点名事件与全部 25 角色前缀', () => {
+test('事件类型覆盖生命周期点名事件与全部 27 角色前缀', () => {
   const values = Object.values(EVENT_TYPES);
   for (const required of ['round_start', 'invulnerable_deflect', 'deployable_destroyed']) {
     assert.ok(values.includes(required), `missing event ${required}`);
@@ -444,8 +444,8 @@ test('交叉增补字段覆盖既有事件与两个无伤害触发事件', () =>
 test('DEPLOYABLE_ENTITY_KINDS 与 DAMAGE_KINDS 冻结且内容完整', () => {
   assert.deepEqual([...DEPLOYABLE_ENTITY_KINDS], ['portal', 'thorn', 'bee', 'wall', 'mirror']);
   assert.equal(Object.isFrozen(DEPLOYABLE_ENTITY_KINDS), true);
-  assert.equal(DAMAGE_KINDS.length, 44);
-  assert.equal(new Set(DAMAGE_KINDS).size, 44);
+  assert.equal(DAMAGE_KINDS.length, 48);
+  assert.equal(new Set(DAMAGE_KINDS).size, 48);
   for (const kind of DAMAGE_KINDS) assert.match(kind, SNAKE_CASE_RE);
   assert.equal(Object.isFrozen(DAMAGE_KINDS), true);
   for (const required of ['contact', 'sword_wave', 'mirror_shard', 'builder_siege', 'ghost_wisp']) {
@@ -598,6 +598,8 @@ const sampleTelemetry = Object.freeze({
   rage: { kind: 'rage', bloodthirsting: true, dashTicksRemaining: 80, undyingTicksRemaining: 0 },
   brew: { kind: 'brew', reagentIndex: 1, throwTicksRemaining: 50 },
   builder: { kind: 'builder', wallCount: 2, siegeCollapsing: false, buildTicksRemaining: 70 },
+  hunter: { kind: 'hunter', diveTicks: 0, castTicksRemaining: 500 },
+  amber: { kind: 'amber', crystals: 2, stored: 1, castTicksRemaining: 220 },
   ghost: { kind: 'ghost', phaseTicksRemaining: 0, castTicksRemaining: 220 },
 });
 
@@ -660,7 +662,7 @@ function buildValidSnapshot() {
   };
 }
 
-test('快照工厂产出符合契约的完整 25 角色快照', () => {
+test('快照工厂产出符合契约的完整 27 角色快照', () => {
   const snapshot = buildValidSnapshot();
   assert.deepEqual(validateSnapshot(snapshot), []);
   assertSerializableSnapshot(snapshot);
@@ -725,7 +727,7 @@ test('ball.status 校验可空整数 ID 与非负 tick 字段', () => {
   assert.throws(() => assertSerializableSnapshot(nullTicks), /pushTicks/);
 });
 
-test('ROLE_TELEMETRY_FIELDS 覆盖全部 25 角色且样例 telemetry 全部合法', () => {
+test('ROLE_TELEMETRY_FIELDS 覆盖全部 27 角色且样例 telemetry 全部合法', () => {
   assert.deepEqual(Object.keys(ROLE_TELEMETRY_FIELDS).sort(), ROLE_CATALOG.map((meta) => meta.key).sort());
   for (const ball of buildFullBalls()) {
     const snapshot = { ...buildValidSnapshot(), balls: [ball] };

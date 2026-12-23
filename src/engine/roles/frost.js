@@ -92,7 +92,7 @@ export function processFrozen(ctx) {
  * 寒气叠加与冻结（等价基线 shards 循环命中分支：++chill === 3 → 冻结）。
  * 已冻结/阵亡目标空爆（等价基线 !b.hp || b.frozen → continue）。
  */
-function applyChill(ctx, mage, target) {
+export function applyChill(ctx, mage, target) {
   if (!isLiving(target) || target.frozenTicks > 0) return;
   target.chill += 1;
   ctx.emit('frost_chill', {
