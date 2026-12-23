@@ -143,6 +143,21 @@ function play(input) {
   return { step, until, draw, engine, vfx, events, notes, shakes, get snap() { return snapshot; } };
 }
 
+test('潮汐师水带起伏，高光和水珠沿弧移动，暂停时保持同一帧', () => {
+  const scene = play('tide:0');
+  const water = () => scene.draw().filter((d) =>
+    ['#32bfff', '#d8fbff', '#b6f4ff'].includes(d.color) && ['fill', 'stroke'].includes(d.op));
+  const first = water();
+  assert.deepEqual(water(), first);
+  scene.step(24);
+  const next = water();
+  for (const color of ['#32bfff', '#d8fbff', '#b6f4ff']) {
+    const paths = (frame) => frame.filter((d) => d.color === color).map((d) => d.path);
+    assert.ok(paths(first).length >= 3);
+    assert.notDeepEqual(paths(first), paths(next));
+  }
+});
+
 test('all 25 roles draw upright HP at a nonzero insignia rotation phase', () => {
   assert.equal(ROLE_CATALOG.length, 25);
   for (const { key } of ROLE_CATALOG) {
