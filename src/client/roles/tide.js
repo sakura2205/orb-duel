@@ -1,9 +1,51 @@
 import { ROLE_PALETTE } from '../design/palette.js';
-import { circle, poly } from '../render/primitives.js';
+import { circle } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
 
 const BASE_HZ = 200;
 const CREST_COLORS = Object.freeze(['#b8efff', '#509aff', '#174de4']);
+
+// 三股水带共用连续相位。波峰、高光和甩出的水珠以不同速度沿弧线前进。
+const SECTOR = Math.PI * 2 / 3;
+
+function drawCurrent(ctx, time, index) {
+  const phase = time * 4.2 + index * SECTOR;
+  const crest = 37 + 2.5 * Math.sin(phase);
+  ctx.save();
+  ctx.rotate(index * SECTOR + time * 0.86);
+  ctx.beginPath();
+  ctx.moveTo(-28, -5);
+  ctx.bezierCurveTo(-26, -25, -10, -crest, 7, -crest);
+  ctx.quadraticCurveTo(19, -crest, 24, -24);
+  ctx.bezierCurveTo(11, -33, -15, -26, -28, -5);
+  ctx.fillStyle = '#32bfff';
+  ctx.fill();
+
+  // 内侧较深的回流与外缘白浪之间留出蓝色水面。
+  ctx.beginPath();
+  ctx.moveTo(-25, -10);
+  ctx.quadraticCurveTo(-6, -34, 19, -28);
+  ctx.quadraticCurveTo(-5, -25, -25, -10);
+  ctx.fillStyle = '#1977ed';
+  ctx.fill();
+
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 2; k++) {
+    const u = (time * 0.84 + index / 3 + k * 0.5) % 1;
+    const strength = Math.sin(u * Math.PI);
+    const angle = -2.72 + 1.69 * u;
+    const radius = 28 + (crest - 28) * Math.sin(u * 2.15);
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, angle - 0.38 * strength, angle);
+    ctx.lineWidth = 0.5 + 2.4 * strength;
+    ctx.strokeStyle = '#d8fbff';
+    ctx.stroke();
+
+    const spray = radius + 3 + 6 * u;
+    circle(ctx, spray * Math.cos(angle), spray * Math.sin(angle), 2.6 * strength, '#b6f4ff');
+  }
+  ctx.restore();
+}
 
 function drawWave(ctx, waveX, flow, height, time) {
   ctx.save();
@@ -47,13 +89,8 @@ export const plugin = Object.freeze({
   drawBody(ctx, frame) {
     ctx.save();
     drawOrbShell(ctx, frame, { innerRing: true, expansionShieldRing: true });
-    ctx.save();
-    for (let i = 0; i < 3; i++) {
-      ctx.rotate(2.094);
-      poly(ctx, '#63ceff', -25, -11, -17, -31, 2, -40, 20, -33, 24, -24, 7, -29, -11, -23);
-      circle(ctx, 16, -38, 3, 'white');
-    }
-    ctx.restore();
+    const time = frame.time ?? frame.snapshot?.elapsed ?? 0;
+    for (let i = 0; i < 3; i++) drawCurrent(ctx, time, i);
     drawOrbHp(ctx, frame);
     ctx.restore();
   },
