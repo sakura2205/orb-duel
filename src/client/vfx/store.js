@@ -972,6 +972,20 @@ export class ClientVfxStore {
           break;
         }
 
+        case EVENT_TYPES.HUNTER_HUNT:
+        case EVENT_TYPES.AMBER_CRYSTAL: {
+          const hunter = e.type === EVENT_TYPES.HUNTER_HUNT;
+          const labels = { dive: '潜猎', bite: '撕咬', execute: '盛宴', miss: '破浪',
+            grow: '凝晶', store: '封存', seal: '标本', break: '破晶', resonate: '共鸣' };
+          const color = hunter ? '#65dcff' : '#ffcb65';
+          this.emitText(e, labels[e.action] ?? '', color, snapshot);
+          this.emitParticles(e.x, e.y, color, 14, 2);
+          if (e.action === 'bite' || e.action === 'execute') {
+            this.emitParticles(e.x, e.y, '#ff2548', 20, 3);
+          }
+          break;
+        }
+
         case EVENT_TYPES.GHOST_PHASE: {
           const caster = ballById.get(e.ballId);
           if (caster) {

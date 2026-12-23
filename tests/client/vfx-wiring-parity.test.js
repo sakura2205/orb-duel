@@ -143,6 +143,27 @@ function play(input) {
   return { step, until, draw, engine, vfx, events, notes, shakes, get snap() { return snapshot; } };
 }
 
+test('猎手潜水只露背鳍，出水绘制上下颚并触发震动', () => {
+  const g = play('hunter:2');
+  g.until('hunter_hunt', (e) => e.action === 'dive');
+  const dive = g.draw();
+  assert.ok(paint(dive, 'fill', '#0b386e').length);
+  assert.ok(!texts(dive).includes(String(g.snap.balls[0].hp)));
+  g.until('hunter_hunt', (e) => e.action === 'bite');
+  assert.equal(paint(g.draw(), 'fill', '#ec4660').length, 2);
+  assert.ok(g.shakes.includes(5));
+});
+
+test('封存演示依次绘制来袭灵火、晶内藏品和破晶碎片', () => {
+  const g = play('amber:1');
+  const shot = g.step(10).entities.shards[0];
+  assert.ok(transformed(g.draw(), 'translate', shot.x, shot.y));
+  g.until('amber_crystal', (e) => e.action === 'store');
+  assert.ok(paint(g.draw(), 'fill', '#36e4dc').length);
+  g.until('amber_crystal', (e) => e.action === 'break');
+  assert.ok(paint(g.draw(), 'fill', '#fff4aa').length);
+});
+
 test('潮汐师水带起伏，高光和水珠沿弧移动，暂停时保持同一帧', () => {
   const scene = play('tide:0');
   const water = () => scene.draw().filter((d) =>
@@ -158,8 +179,8 @@ test('潮汐师水带起伏，高光和水珠沿弧移动，暂停时保持同�
   }
 });
 
-test('all 25 roles draw upright HP at a nonzero insignia rotation phase', () => {
-  assert.equal(ROLE_CATALOG.length, 25);
+test('all 27 roles draw upright HP at a nonzero insignia rotation phase', () => {
+  assert.equal(ROLE_CATALOG.length, 27);
   for (const { key } of ROLE_CATALOG) {
     const snapshot = MatchEngine.createScenarioEngine(`${key}:0`).snapshot();
     const ball = snapshot.balls[0];
@@ -498,9 +519,9 @@ test('picker demos stage real ghost wisps, vampire mimic healing and guaranteed 
   assert.equal(play('mirror:3').until('mirror_swap').ballId, 1);
 });
 
-test('all 89 previews have deterministic staging and deliver initial events exactly once', () => {
+test('all 97 previews have deterministic staging and deliver initial events exactly once', () => {
   const scenarios = ROLE_CATALOG.flatMap((role) => listScenarios(role.key));
-  assert.equal(scenarios.length, 89);
+  assert.equal(scenarios.length, 97);
   for (const { id } of scenarios) {
     const engine = MatchEngine.createScenarioEngine(id);
     const other = MatchEngine.createScenarioEngine(id, { seed: 42 });

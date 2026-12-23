@@ -25,6 +25,8 @@ import split from './split.js';
 import rage from './rage.js';
 import brew from './brew.js';
 import builder from './builder.js';
+import hunter from './hunter.js';
+import amber from './amber.js';
 import ghost from './ghost.js';
 
 const ALL_PLUGINS = [
@@ -53,6 +55,8 @@ const ALL_PLUGINS = [
   brew,
   builder,
   ghost,
+  hunter,
+  amber,
 ];
 
 const byKey = {};

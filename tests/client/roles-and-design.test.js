@@ -24,9 +24,9 @@ import {
   RoleVisualRegistry,
 } from '../../src/client/roles/index.js';
 
-test('所有 25 角色视觉插件均已注册且通过 validateClientRoleVisualPlugin 校验', () => {
+test('所有 27 角色视觉插件均已注册且通过 validateClientRoleVisualPlugin 校验', () => {
   assert.equal(ROLE_VISUAL_PLUGINS.length, ROLE_CATALOG.length);
-  assert.equal(ROLE_VISUAL_PLUGINS.length, 25);
+  assert.equal(ROLE_VISUAL_PLUGINS.length, 27);
 
   for (const meta of ROLE_CATALOG) {
     assert.ok(RoleVisualRegistry.has(meta.key), `missing role plugin: ${meta.key}`);
@@ -53,7 +53,7 @@ test('所有 25 角色视觉插件均已注册且通过 validateClientRoleVisual
   assert.equal(vampire.topPassWhen({ telemetry: { biting: false }, status: { grappleTargetId: null } }), false);
 });
 
-test('palette.js 为全部 25 角色提供 WCAG AA >= 4.5 可读文字色并准确标记低对比球体描边', () => {
+test('palette.js 为全部 27 角色提供 WCAG AA >= 4.5 可读文字色并准确标记低对比球体描边', () => {
   const darkModalSurfaces = [...new Set([...DARK_SURFACES, '#111215', '#16171c', '#18191f'])];
 
   for (const meta of ROLE_CATALOG) {
@@ -114,7 +114,7 @@ test('visual-flags.js 全部 6 项实验视觉钩子默认严格为 false 且冻
   assert.strictEqual('unknownFlag' in custom, false);
 });
 
-test('全部 25 角色 formatTelemetry 与 formatDemoBadge 正确处理正常值与边界状态', () => {
+test('全部 27 角色 formatTelemetry 与 formatDemoBadge 正确处理正常值与边界状态', () => {
   const sampleTelemetry = {
     sword: [
       { kind: 'sword', stacks: 0, attack: 1, tier: 0 },
@@ -193,6 +193,8 @@ test('全部 25 角色 formatTelemetry 与 formatDemoBadge 正确处理正常值
       { kind: 'builder', wallCount: 2, siegeCollapsing: false, buildTicksRemaining: 360 },
       { kind: 'builder', wallCount: 4, siegeCollapsing: true, buildTicksRemaining: 0 },
     ],
+    hunter: [{ kind: 'hunter', diveTicks: 0, castTicksRemaining: 500 }, { kind: 'hunter', diveTicks: 20, castTicksRemaining: 600 }],
+    amber: [{ kind: 'amber', crystals: 2, stored: 1, castTicksRemaining: 220 }, { kind: 'amber', crystals: 0, stored: 0, castTicksRemaining: 0 }],
     ghost: [
       { kind: 'ghost', phaseTicksRemaining: 0, castTicksRemaining: 480 },
       { kind: 'ghost', phaseTicksRemaining: 180, castTicksRemaining: 0 },

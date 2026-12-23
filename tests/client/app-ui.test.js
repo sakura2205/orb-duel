@@ -419,7 +419,7 @@ test('mountApp 完整端到端流程：惰性肖像、HUD、选角、尺寸对�
     assert.equal(root.getElementById('hud').children[2].className, 'fighter right');
     assert.match(root.getElementById('play').textContent, /开始对战/);
 
-    // 2. #rules 已渲染全部 25 角色并采用 WCAG AA uiText，背景点击可关闭
+    // 2. #rules 已渲染全部 27 角色并采用 WCAG AA uiText，背景点击可关闭
     const roleListHtml = root.getElementById('role-list').innerHTML;
     for (const meta of ROLE_CATALOG) {
       assert.ok(roleListHtml.includes(meta.name), `#role-list missing ${meta.name}`);
@@ -463,10 +463,10 @@ test('mountApp 完整端到端流程：惰性肖像、HUD、选角、尺寸对�
     assert.equal(root.getElementById('sound').getAttribute('aria-pressed'), 'false');
     assert.equal(root.getElementById('wave').getAttribute('d'), 'M16 10l5 5m0-5-5 5');
 
-    // 4. 打开 #options：惰性生成全部 25 角色肖像 + 启动独立预览引擎
+    // 4. 打开 #options：惰性生成全部 27 角色肖像 + 启动独立预览引擎
     root.getElementById('settings').onclick();
     assert.equal(root.getElementById('options').open, true);
-    assert.equal(root._getCreatedPortraitCanvases(), 25, 'lazy portraits rendered on #options open');
+    assert.equal(root._getCreatedPortraitCanvases(), 27, 'lazy portraits rendered on #options open');
     assert.ok(scenarioEngineCalls >= 1);
     assert.match(root.getElementById('detail').innerHTML, /阶段一/);
     assert.equal(root.getElementById('demo-tip').textContent, 'sword 提示一');

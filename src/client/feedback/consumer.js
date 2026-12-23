@@ -90,6 +90,9 @@ export class FeedbackConsumer {
           this.impact(3);
           break;
 
+        case EVENT_TYPES.HUNTER_HUNT:
+          if (e.action === 'bite' || e.action === 'execute') this.impact(5);
+          break;
         case EVENT_TYPES.SHIELD_BREAK:
         case EVENT_TYPES.FROST_SHATTER:
         case EVENT_TYPES.GRAVITY_WELL_COLLAPSE:

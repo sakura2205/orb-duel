@@ -1,10 +1,10 @@
 // 端到端集成测试（阶段 2.2 集成）：真实 MatchEngine × 真实场景 × 真实客户端组件，
 // 在 mock DOM / 严格 mock Canvas2D 上全链路推进。
 // 断言口径：
-// - 全部 25 角色 × 全部 89 场景推进零异常、零 NaN/undefined（严格 ctx 拦截任何流入
+// - 全部 27 角色 × 全部 97 场景推进零异常、零 NaN/undefined（严格 ctx 拦截任何流入
 //   绘制调用的非有限数或坏字符串，HUD/Demo 徽章文本逐帧扫描）；
 // - 全部 18 类实体集合至少非空出现一次并被渲染管线干净消费（字段名对齐回归）；
-// - 全部 78 种协议事件注入 VFX/音频/震屏三大消费者零异常；
+// - 全部 80 种协议事件注入 VFX/音频/震屏三大消费者零异常；
 // - 选角预览引擎与主对局完全隔离（主局暂停、预览推进、关闭恢复、零污染）；
 // - 浏览器环境（document+#arena）自动挂载，Node 环境导入无副作用。
 import test from 'node:test';
@@ -518,9 +518,9 @@ function createCollectionTracker() {
   };
 }
 
-// ── ① 全部 78 种事件 × 三大消费者（合成事件全量注入） ─────────────────
+// ── ① 全部 80 种事件 × 三大消费者（合成事件全量注入） ─────────────────
 
-test('全部协议事件注入 VFX/音频/震屏三大消费者零异常（78 类全覆盖）', () => {
+test('全部协议事件注入 VFX/音频/震屏三大消费者零异常（80 类全覆盖）', () => {
   const harness = createComponentHarness('synthetic-events');
   const vfx = new ClientVfxStore({ visualFlags: DEFAULT_VISUAL_FLAGS });
   const audio = new AudioConsumer({ registry: RoleVisualRegistry });
@@ -554,13 +554,13 @@ test('全部协议事件注入 VFX/音频/震屏三大消费者零异常（78 �
     assert.doesNotThrow(() => feedback.consume(events, snapshot), `FeedbackConsumer failed on ${type}`);
     count += 1;
   }
-  assert.equal(count, 78);
-  assert.equal(Object.values(EVENT_TYPES).length, 78);
+  assert.equal(count, 80);
+  assert.equal(Object.values(EVENT_TYPES).length, 80);
 });
 
-// ── ② 89 场景 × 真实组件端到端 ───────────────────────────────────────
+// ── ② 97 场景 × 真实组件端到端 ───────────────────────────────────────
 
-test('89 场景全量：真实引擎×真实消费者×真实渲染器零异常、零 NaN、18 类实体全数被消费', () => {
+test('97 场景全量：真实引擎×真实消费者×真实渲染器零异常、零 NaN、18 类实体全数被消费', () => {
   const harness = createComponentHarness('scenario-e2e');
   const tracker = createCollectionTracker();
   // 第一遍按场景契约时长跑（durationSec 语义）；个别实体（如 beams 需要
@@ -585,12 +585,12 @@ test('89 场景全量：真实引擎×真实消费者×真实渲染器零异常�
   if (tracker.missing().length > 0) {
     runSweep(1500);
   }
-  tracker.assertAllSeen('89 场景扫描');
+  tracker.assertAllSeen('97 场景扫描');
 });
 
-// ── ③ boot() 主对局端到端：25 角色全配置 + 8 球混战 ──────────────────
+// ── ③ boot() 主对局端到端：27 角色全配置 + 8 球混战 ──────────────────
 
-test('boot() 真实引擎端到端：25 角色两两配置与 8 球混战全程推进零异常、HUD 文本零 NaN', async () => {
+test('boot() 真实引擎端到端：27 角色两两配置与 8 球混战全程推进零异常、HUD 文本零 NaN', async () => {
   const shims = installGlobalShims();
   const root = createMockRoot((label) => createStrictCtx([], `boot-main:${label}`));
   let app;
@@ -605,7 +605,7 @@ test('boot() 真实引擎端到端：25 角色两两配置与 8 球混战全程�
     assert.equal(root.getElementById('s1').children[0].textContent, '3 秒');
     assertNoBadText(root, 'boot 初始 HUD');
 
-    // 规则弹窗：真实 RulesView 填充 25 角色说明
+    // 规则弹窗：真实 RulesView 填充 27 角色说明
     root.getElementById('help').onclick();
     assert.equal(root._rules.open, true);
     const roleListHtml = root.getElementById('role-list').innerHTML;
@@ -616,7 +616,7 @@ test('boot() 真实引擎端到端：25 角色两两配置与 8 球混战全程�
     root._rules.dispatchEvent({ type: 'click', target: root._rules });
     assert.equal(root._rules.open, false);
 
-    // 25 角色两两配置 + 8 球混战：主循环（tickFrame → step → 消费 → 渲染 → HUD）
+    // 27 角色两两配置 + 8 球混战：主循环（tickFrame → step → 消费 → 渲染 → HUD）
     const configs = [];
     for (let i = 0; i < ROLE_CATALOG.length; i++) {
       configs.push([
