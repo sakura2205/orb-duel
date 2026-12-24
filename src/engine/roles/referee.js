@@ -7,7 +7,7 @@ const FIRST_WHISTLE_DELAY = 180;
 const RULES = ['no_wall', 'no_cast', 'no_touch'];
 const FOUL_COOLDOWN = 48;
 const YELLOW_DAMAGE = 3;
-const RED_DAMAGE = 12;
+const RED_DAMAGE = 16;
 const RED_STASIS_TICKS = 180;
 const FLASH_TICKS = 72;
 
