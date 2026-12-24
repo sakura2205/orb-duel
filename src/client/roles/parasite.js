@@ -21,7 +21,7 @@ function drawLarva(ctx, larva, time) {
 export const plugin = Object.freeze({
   roleKey: 'parasite',
   palette: ROLE_PALETTE.parasite,
-  portrait: Object.freeze({ scale: 2.88, offsetX: 160, offsetY: 160 }),
+  portrait: Object.freeze({ scale: 2.68, offsetX: 160, offsetY: 162 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
     bounce: Object.freeze([Object.freeze({ from: 310, to: 210, len: 0.11, vol: 0.075, type: 'sine' })]),
@@ -33,16 +33,48 @@ export const plugin = Object.freeze({
   },
   drawBody(ctx, frame) {
     const t = frame.time ?? 0;
-    drawOrbShell(ctx, frame, { innerRing: true, expansionShieldRing: true });
-    // 荧光绿生物触须与脉冲菌斑
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3 + Math.sin(t * 4 + i) * 0.12;
-      const r = 30 + 3 * Math.sin(t * 7 + i);
-      circle(ctx, Math.cos(a) * r, Math.sin(a) * r, 4, '#9dffb4');
-    }
+    const pulse = Math.sin(t * 6);
+
+    // 对称异星镰刀节肢与毒螯（显著区别于瘟疫使的圆点病毒）
     for (const side of [1, -1]) {
-      poly(ctx, '#0c3b19', side * 14, -22, side * 24, -32, side * 18, -16);
+      ctx.save();
+      ctx.scale(side, 1);
+      // 上方大镰刀螯肢（微微开合呼吸）
+      ctx.save();
+      ctx.rotate(pulse * 0.08);
+      poly(ctx, '#0f5c26', 18, -12, 37, -26, 44, -8, 35, -14, 25, -2);
+      poly(ctx, '#8dffaa', 22, -12, 36, -23, 41, -11, 34, -15, 25, -5);
+      ctx.restore();
+      // 下方钩爪节肢
+      ctx.save();
+      ctx.rotate(-pulse * 0.08);
+      poly(ctx, '#0d4f20', 20, 8, 39, 14, 34, 30, 29, 17, 19, 15);
+      poly(ctx, '#58ff83', 22, 10, 36, 15, 33, 25, 29, 16, 20, 14);
+      ctx.restore();
+      // 头顶发光触角
+      ctx.strokeStyle = '#9effb5';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(9, -24);
+      ctx.quadraticCurveTo(16, -37, 23 + pulse * 2, -40);
+      ctx.stroke();
+      circle(ctx, 23 + pulse * 2, -40, 3.8, '#d4ff47');
+      ctx.restore();
     }
+
+    // 底部垂落寄生吸盘尾须
+    poly(ctx, '#12662b', -12, 23, -15, 36 + pulse * 2, -6, 27, 0, 40 - pulse * 2, 6, 27, 15, 36 + pulse * 2, 12, 23);
+
+    drawOrbShell(ctx, frame, { innerRing: true, expansionShieldRing: true });
+
+    // 顶部三只发光异形复眼（避开中间 HP 数字）
+    circle(ctx, -11, -16, 4, '#082410');
+    circle(ctx, 11, -16, 4, '#082410');
+    circle(ctx, 0, -20, 3.2, '#082410');
+    circle(ctx, -11, -16, 2, '#e6ff54');
+    circle(ctx, 11, -16, 2, '#e6ff54');
+    circle(ctx, 0, -20, 1.6, '#e6ff54');
+
     drawOrbHp(ctx, frame);
   },
   drawEntity(ctx, { ball, snapshot, time = 0 }) {

@@ -5,7 +5,7 @@ import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
 export const plugin = Object.freeze({
   roleKey: 'gladiator',
   palette: ROLE_PALETTE.gladiator,
-  portrait: Object.freeze({ scale: 2.88, offsetX: 160, offsetY: 160 }),
+  portrait: Object.freeze({ scale: 2.72, offsetX: 160, offsetY: 168 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
     bounce: Object.freeze([Object.freeze({ from: 260, to: 140, len: 0.12, vol: 0.09, type: 'triangle' })]),
@@ -20,29 +20,52 @@ export const plugin = Object.freeze({
   drawBody(ctx, frame) {
     const ball = frame.ball;
     const t = frame.time ?? 0;
+    const sway = Math.sin(t * 6);
     const stance = (ball?.telemetry?.stanceTicks ?? 0) > 0 || ball?.telemetry?.spinning;
 
+    // 抓取姿态时外圈旋转铁链棘轮
     if (stance) {
       ctx.save();
       ctx.rotate(t * 7);
       ctx.setLineDash([7, 5]);
-      ring(ctx, 0, 0, 38, '#ffffffcc', 3);
+      ring(ctx, 0, 0, 41, '#ffffffcc', 3);
       ctx.setLineDash([]);
       for (let i = 0; i < 4; i++) {
         ctx.rotate(Math.PI / 2);
-        poly(ctx, '#ffffff', 33, -4, 43, 0, 33, 4);
+        poly(ctx, '#ffffff', 36, -4, 46, 0, 36, 4);
       }
       ctx.restore();
     }
 
-    drawOrbShell(ctx, frame, { innerRing: true, expansionShieldRing: true });
-    // 银白角斗士冠饰与护肩棘刺
-    poly(ctx, '#b8c4d4', -10, -24, 0, -37, 10, -24);
-    poly(ctx, '#ffffff', -6, -24, 0, -34, 6, -24);
+    // 罗马角斗士猩红马鬃羽冠（高辨识度头盔剪影）
+    poly(ctx, '#c92338', -20, -25, -14, -42, -3, -46, 11, -43, 21, -28, 13, -21, -14, -21);
+    poly(ctx, '#ff475c', -13, -27, -8, -39, 1, -42, 12, -39, 16, -29, 8, -25, -8, -25);
+    // 银钢盔座
+    poly(ctx, '#8896aa', -21, -20, -16, -28, 16, -28, 21, -20);
+    poly(ctx, '#f5f8fc', -16, -21, -12, -26, 12, -26, 16, -21);
+
+    // 两侧重型带刺护肩与垂挂铁链锁环
     for (const side of [1, -1]) {
-      poly(ctx, '#8b99ad', side * 24, -10, side * 36, -4, side * 33, 9, side * 24, 12);
-      poly(ctx, '#f5f8fc', side * 26, -6, side * 34, -2, side * 31, 6, side * 25, 8);
+      // 护肩钢甲 + 外刺
+      poly(ctx, '#6e7d91', side * 22, -14, side * 38, -8, side * 36, 8, side * 22, 13);
+      poly(ctx, '#eef4fb', side * 24, -10, side * 34, -5, side * 32, 5, side * 24, 9);
+      poly(ctx, '#ffffff', side * 35, -9, side * 44, -14, side * 37, -1);
+      // 垂挂角斗士抓钩铁链
+      const cx = side * 33;
+      const cy = 17 + sway * 2 * side;
+      ring(ctx, cx, cy, 5, '#b8c6d8', 2.4);
+      ring(ctx, cx + side * 2, cy + 9, 5, '#e8f0fa', 2.4);
     }
+
+    drawOrbShell(ctx, frame, { innerRing: true, expansionShieldRing: true });
+
+    // 面甲护鼻T型铆钉纹饰（留出中央 HP 数字清晰可读）
+    poly(ctx, '#7e8da1', -18, -21, 18, -21, 14, -16, -14, -16);
+    poly(ctx, '#99a8bc', -14, 19, 14, 19, 10, 25, -10, 25);
+    for (const x of [-10, 0, 10]) {
+      circle(ctx, x, -18.5, 1.8, '#ffffff');
+    }
+
     drawOrbHp(ctx, frame);
   },
   drawEntity(ctx, { ball, snapshot, time = 0 }) {
@@ -51,7 +74,6 @@ export const plugin = Object.freeze({
       const victim = snapshot.balls.find((b) => b.id === rs.grab.targetId);
       if (victim?.alive) {
         ctx.save();
-        // 旋转铁链与高速涡流弧
         ctx.setLineDash([6, 4]);
         line(ctx, ball.x, ball.y, victim.x, victim.y, '#e8f0fa', 4);
         ctx.setLineDash([]);
