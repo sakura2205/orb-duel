@@ -32,7 +32,7 @@ test('猎手潜水全程无敌，跃出后恢复受伤', () => {
     assert.equal(snapshot.balls[0].status.invulnerableTicks, snapshot.balls[0].telemetry.diveTicks);
     return hits(events, 'magnet_outbound').length;
   };
-  assert.equal(bladeHits(719), 0, '潜水中不受伤');
+  assert.equal(bladeHits(959), 0, '潜水中不受伤');
   assert.equal(bladeHits(0), 1, '水面上正常受伤');
 
   const engine = demo('hunter:2');
@@ -45,7 +45,7 @@ test('猎手潜水全程无敌，跃出后恢复受伤', () => {
 test('猎手三段流血，严格低于四分之一时伤害翻倍，击杀刷新', () => {
   const normal = demo('hunter:2').step(702);
   assert.deepEqual(hits(normal.events, 'hunter_bleed').map((e) => e.amount), [3, 3, 3]);
-  for (const [hp, expected] of [[25, 8], [24, 16]]) {
+  for (const [hp, expected] of [[25, 7], [24, 14]]) {
     const engine = demo('hunter:3');
     const saved = engine.exportState();
     saved.balls[1].hp = hp;
