@@ -1004,7 +1004,9 @@ export class ClientVfxStore {
         case EVENT_TYPES.BUBBLE_POP:
         case EVENT_TYPES.MIMIC_COPY:
         case EVENT_TYPES.REFEREE_WHISTLE:
-        case EVENT_TYPES.ANGLER_HOOK: {
+        case EVENT_TYPES.ANGLER_HOOK:
+        case EVENT_TYPES.SHADE_SHADOW:
+        case EVENT_TYPES.LUX_LASER: {
           const labels = {
             shoot: '缝针', pin: '钉墙', cut: '切割',
             stance: '蓄势', grab: '抓取', throw: '甩出', slam: '砸墙', crash: '撞击',
@@ -1015,6 +1017,8 @@ export class ClientVfxStore {
             blow: '吹泡', trap: '包裹', merge: '巨泡', pop: '破泡', giant_pop: '巨爆',
             yellow: '黄牌', red: '红牌罚下',
             cast: '抛竿', puffer: '河豚爆', koi: '锦鲤', boot: '破靴子',
+            backstab: '背刺', step: '长影',
+            warn: '折光', fire: '耀爆',
           };
           const colorByType = {
             [EVENT_TYPES.STITCH_NEEDLE]: '#b87cff',
@@ -1027,6 +1031,8 @@ export class ClientVfxStore {
             [EVENT_TYPES.MIMIC_COPY]: e.roleKey ? accentOf(e.roleKey) : '#c299ff',
             [EVENT_TYPES.REFEREE_WHISTLE]: e.action === 'red' ? '#ff3344' : '#ffe033',
             [EVENT_TYPES.ANGLER_HOOK]: e.action === 'puffer' ? '#ffe14d' : e.action === 'koi' ? '#ff9944' : '#7be0ff',
+            [EVENT_TYPES.SHADE_SHADOW]: e.action === 'backstab' ? '#d47aff' : '#9c54ff',
+            [EVENT_TYPES.LUX_LASER]: '#fff2a6',
           };
           const color = colorByType[e.type] ?? '#ffffff';
           const decreeLabels = { no_wall: '禁撞墙', no_cast: '禁技能', no_touch: '禁碰人' };
@@ -1041,7 +1047,7 @@ export class ClientVfxStore {
                   ? '咬钩'
                   : (labels[e.action] ?? '');
           if (text) this.emitText(e, text, color, snapshot);
-          const heavy = e.action === 'burst' || e.action === 'tear' || e.action === 'detonate' || e.action === 'giant_pop' || e.action === 'red' || e.action === 'puffer';
+          const heavy = e.action === 'burst' || e.action === 'tear' || e.action === 'detonate' || e.action === 'giant_pop' || e.action === 'red' || e.action === 'puffer' || e.action === 'fire';
           this.emitParticles(e.x, e.y, color, heavy ? 18 : 12, 2);
           break;
         }

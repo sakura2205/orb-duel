@@ -164,6 +164,8 @@ export const ROLE_TELEMETRY_FIELDS = Object.freeze({
   mimic: Object.freeze({ kind: 'string', copiedKey: ['string', 'null'], copyTicksRemaining: 'number', castTicksRemaining: 'number' }),
   referee: Object.freeze({ kind: 'string', rule: ['string', 'null'], yellowCount: 'number', castTicksRemaining: 'number' }),
   angler: Object.freeze({ kind: 'string', hookActive: 'boolean', hookTicks: 'number', castTicksRemaining: 'number' }),
+  shade: Object.freeze({ kind: 'string', stretchedCount: 'number', backstabs: 'number', castTicksRemaining: 'number' }),
+  lux: Object.freeze({ kind: 'string', warningTicks: 'number', bounces: 'number', castTicksRemaining: 'number' }),
   ghost: Object.freeze({ kind: 'string', phaseTicksRemaining: 'number', castTicksRemaining: 'number' }),
 });
 
