@@ -24,9 +24,9 @@ import {
   RoleVisualRegistry,
 } from '../../src/client/roles/index.js';
 
-test('所有 35 角色视觉插件均已注册且通过 validateClientRoleVisualPlugin 校验', () => {
+test('所有 37 角色视觉插件均已注册且通过 validateClientRoleVisualPlugin 校验', () => {
   assert.equal(ROLE_VISUAL_PLUGINS.length, ROLE_CATALOG.length);
-  assert.equal(ROLE_VISUAL_PLUGINS.length, 35);
+  assert.equal(ROLE_VISUAL_PLUGINS.length, 37);
 
   for (const meta of ROLE_CATALOG) {
     assert.ok(RoleVisualRegistry.has(meta.key), `missing role plugin: ${meta.key}`);
@@ -221,6 +221,14 @@ test('全部 27 角色 formatTelemetry 与 formatDemoBadge 正确处理正常值
     mimic: [
       { kind: 'mimic', copiedKey: null, copyTicksRemaining: 0, castTicksRemaining: 360 },
       { kind: 'mimic', copiedKey: 'sword', copyTicksRemaining: 420, castTicksRemaining: 120 },
+    ],
+    referee: [
+      { kind: 'referee', rule: null, yellowCount: 0, castTicksRemaining: 180 },
+      { kind: 'referee', rule: 'no_wall', yellowCount: 1, castTicksRemaining: 480 },
+    ],
+    angler: [
+      { kind: 'angler', hookActive: false, hookTicks: 0, castTicksRemaining: 240 },
+      { kind: 'angler', hookActive: true, hookTicks: 360, castTicksRemaining: 360 },
     ],
     ghost: [
       { kind: 'ghost', phaseTicksRemaining: 0, castTicksRemaining: 480 },

@@ -93,6 +93,8 @@ export const EVENT_TYPES = Object.freeze({
   CHEST_TRIGGER: 'chest_trigger',
   BUBBLE_POP: 'bubble_pop',
   MIMIC_COPY: 'mimic_copy',
+  REFEREE_WHISTLE: 'referee_whistle',
+  ANGLER_HOOK: 'angler_hook',
   GHOST_PHASE: 'ghost_phase',
   GHOST_WISP: 'ghost_wisp',
 
@@ -237,6 +239,8 @@ export const EVENT_PAYLOAD_FIELDS = Object.freeze({
   chest_trigger: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   bubble_pop: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   mimic_copy: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', roleKey: 'string', x: 'number', y: 'number' }),
+  referee_whistle: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', rule: 'string', x: 'number', y: 'number' }),
+  angler_hook: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   ghost_phase: Object.freeze({ tick: 'number', ballId: 'number', durationTicks: 'number' }),
   ghost_wisp: Object.freeze({ tick: 'number', ballId: 'number', targetId: 'number', damage: 'number' }),
 
@@ -322,6 +326,10 @@ export const DAMAGE_KINDS = Object.freeze([
   'chest_bite',
   'bubble_pop',
   'mimic_skill',
+  'referee_red',
+  'angler_yank',
+  'angler_puffer',
+  'angler_boot',
 ]);
 
 /** 基础事件工厂：校验类型与 payload 后返回冻结的 plain object。 */

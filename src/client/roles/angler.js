@@ -1,0 +1,142 @@
+import { ROLE_PALETTE } from '../design/palette.js';
+import { circle, ring, poly, line } from '../render/primitives.js';
+import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
+
+function drawBobber(ctx, x, y, t, remainingRatio) {
+  const bob = Math.sin(t * 7) * 2.5;
+  ctx.save();
+  ctx.translate(x, y + bob);
+  // 水波纹
+  const ripple = (t * 1.6) % 1;
+  ctx.globalAlpha = 0.65 * (1 - ripple);
+  ring(ctx, 0, 0, 14 + ripple * 24, '#7be0ff', 2);
+  ctx.globalAlpha = 1;
+  // 浮漂主体（上红下白）
+  ctx.fillStyle = '#ff4b4b';
+  ctx.beginPath();
+  ctx.arc(0, 0, 10, Math.PI, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#f5fbff';
+  ctx.beginPath();
+  ctx.arc(0, 0, 10, 0, Math.PI);
+  ctx.closePath();
+  ctx.fill();
+  ring(ctx, 0, 0, 10, '#102836', 2);
+  // 浮漂天线与底部小鱼钩
+  line(ctx, 0, -10, 0, -19, '#ffd24d', 2.4);
+  ctx.strokeStyle = '#d6f0ff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 10);
+  ctx.lineTo(0, 18);
+  ctx.arc(-3.5, 18, 3.5, 0, Math.PI);
+  ctx.stroke();
+  // 剩余漂浮时间外弧
+  ctx.strokeStyle = '#7be0ffbb';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, 16, -Math.PI / 2, -Math.PI / 2 + remainingRatio * Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBoot(ctx, boot) {
+  ctx.save();
+  ctx.translate(boot.x, boot.y);
+  ctx.rotate(boot.angle);
+  poly(ctx, '#7a4b2a', -7, -14, 5, -14, 5, 2, 15, 5, 15, 12, -10, 12, -10, -2);
+  poly(ctx, '#4a2b14', -10, 8, 15, 8, 15, 12, -10, 12);
+  ctx.restore();
+}
+
+export const plugin = Object.freeze({
+  roleKey: 'angler',
+  palette: ROLE_PALETTE.angler,
+  portrait: Object.freeze({ scale: 2.72, offsetX: 160, offsetY: 164 }),
+  needsTargetAngle: false,
+  audioProfile: Object.freeze({
+    bounce: Object.freeze([Object.freeze({ from: 380, to: 520, len: 0.11, vol: 0.07, type: 'sine' })]),
+    cast: Object.freeze({ baseHz: 420, mult: 1.55, waveform: 'triangle' }),
+  }),
+  formatDemoBadge() { return '技能演示'; },
+  formatTelemetry(t) {
+    if (t?.hookActive) return '浮漂 ' + ((t.hookTicks ?? 0) / 120).toFixed(1) + ' 秒';
+    return '抛竿 ' + Math.ceil((t?.castTicksRemaining ?? 0) / 120) + ' 秒';
+  },
+  drawBody(ctx, frame) {
+    const t = frame.time ?? 0;
+    const sway = Math.sin(t * 4) * 2;
+
+    // 右侧斜伸竹制钓竿与轻垂鱼线
+    ctx.save();
+    ctx.strokeStyle = '#c89b52';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(14, 10);
+    ctx.quadraticCurveTo(34, -14, 44, -36 + sway);
+    ctx.stroke();
+    line(ctx, 44, -36 + sway, 44, -12 + sway, '#c8f0ffaa', 1.4);
+    circle(ctx, 44, -10 + sway, 3.2, '#ff4b4b');
+    ctx.restore();
+
+    // 顶部斗笠渔夫帽
+    poly(ctx, '#d4a657', -28, -22, 0, -40, 28, -22, 14, -19, -14, -19);
+    poly(ctx, '#9c6e2c', -22, -22, 0, -34, 22, -22);
+
+    drawOrbShell(ctx, frame, { innerRing: true, expansionShieldRing: true });
+    drawOrbHp(ctx, frame);
+  },
+  drawUnderlay(ctx, { ball }) {
+    const rs = ball.roleState;
+    if (!rs.hook) return;
+    const hook = rs.hook;
+    const mx = (ball.x + hook.x) / 2;
+    const my = (ball.y + hook.y) / 2 + 18;
+    ctx.save();
+    ctx.strokeStyle = '#b8ecffaa';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(ball.x, ball.y);
+    ctx.quadraticCurveTo(mx, my, hook.x, hook.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  },
+  drawEntity(ctx, { ball, snapshot, time = 0 }) {
+    const rs = ball.roleState;
+    if (rs.hook) {
+      const rem = Math.max(0, Math.min(1, (rs.hook.endTick - snapshot.tick) / 540));
+      drawBobber(ctx, rs.hook.x, rs.hook.y, time, rem);
+    }
+    for (const boot of rs.boots ?? []) {
+      drawBoot(ctx, boot);
+    }
+    for (const c of rs.catches ?? []) {
+      const p = Math.min(1, (snapshot.tick - c.tick) / 48);
+      ctx.save();
+      ctx.globalAlpha *= 1 - p;
+      if (c.kind === 'bite') {
+        line(ctx, ball.x, ball.y, c.x, c.y, '#e8fbff', 3.5 * (1 - p));
+        ring(ctx, c.x, c.y, 18 + 34 * p, '#7be0ff', 4 * (1 - p));
+      } else if (c.kind === 'puffer') {
+        ring(ctx, c.x, c.y, 24 + 94 * p, '#ffe14d', 6 * (1 - p));
+        for (let i = 0; i < 10; i++) {
+          const a = (i * Math.PI) / 5;
+          const d = 16 + 75 * p;
+          circle(ctx, c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, 4.5 * (1 - p), '#ffb338');
+        }
+      } else if (c.kind === 'koi') {
+        const y = c.y - Math.sin(p * Math.PI) * 32;
+        poly(ctx, '#ff8c33', c.x - 14, y, c.x, y - 7, c.x + 14, y, c.x, y + 7);
+        poly(ctx, '#ffd85c', c.x - 20, y - 6, c.x - 11, y, c.x - 20, y + 6);
+      } else if (c.kind === 'boot') {
+        ring(ctx, c.x, c.y, 16 + 26 * p, '#c88c52', 3 * (1 - p));
+      }
+      ctx.restore();
+    }
+  },
+});
+
+export default plugin;

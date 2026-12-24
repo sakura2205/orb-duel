@@ -1002,7 +1002,9 @@ export class ClientVfxStore {
         case EVENT_TYPES.BOMBER_BOMB:
         case EVENT_TYPES.CHEST_TRIGGER:
         case EVENT_TYPES.BUBBLE_POP:
-        case EVENT_TYPES.MIMIC_COPY: {
+        case EVENT_TYPES.MIMIC_COPY:
+        case EVENT_TYPES.REFEREE_WHISTLE:
+        case EVENT_TYPES.ANGLER_HOOK: {
           const labels = {
             shoot: '缝针', pin: '钉墙', cut: '切割',
             stance: '蓄势', grab: '抓取', throw: '甩出', slam: '砸墙', crash: '撞击',
@@ -1011,6 +1013,8 @@ export class ClientVfxStore {
             arm: '装弹', pass: '传弹', detonate: '引爆',
             spawn: '刷箱', treasure: '真宝', bite: '噬咬', enrage: '激怒',
             blow: '吹泡', trap: '包裹', merge: '巨泡', pop: '破泡', giant_pop: '巨爆',
+            yellow: '黄牌', red: '红牌罚下',
+            cast: '抛竿', puffer: '河豚爆', koi: '锦鲤', boot: '破靴子',
           };
           const colorByType = {
             [EVENT_TYPES.STITCH_NEEDLE]: '#b87cff',
@@ -1021,16 +1025,23 @@ export class ClientVfxStore {
             [EVENT_TYPES.CHEST_TRIGGER]: '#f5cf6b',
             [EVENT_TYPES.BUBBLE_POP]: '#ff94d4',
             [EVENT_TYPES.MIMIC_COPY]: e.roleKey ? accentOf(e.roleKey) : '#c299ff',
+            [EVENT_TYPES.REFEREE_WHISTLE]: e.action === 'red' ? '#ff3344' : '#ffe033',
+            [EVENT_TYPES.ANGLER_HOOK]: e.action === 'puffer' ? '#ffe14d' : e.action === 'koi' ? '#ff9944' : '#7be0ff',
           };
           const color = colorByType[e.type] ?? '#ffffff';
+          const decreeLabels = { no_wall: '禁撞墙', no_cast: '禁技能', no_touch: '禁碰人' };
           const text =
             e.type === EVENT_TYPES.MIMIC_COPY
               ? (e.action === 'copy'
                 ? `模仿·${ROLE_BY_KEY[e.roleKey]?.name ?? e.roleKey}`
                 : '复刻')
-              : (labels[e.action] ?? '');
+              : e.type === EVENT_TYPES.REFEREE_WHISTLE && e.action === 'decree'
+                ? (decreeLabels[e.rule] ?? '吹哨')
+                : e.type === EVENT_TYPES.ANGLER_HOOK && e.action === 'bite'
+                  ? '咬钩'
+                  : (labels[e.action] ?? '');
           if (text) this.emitText(e, text, color, snapshot);
-          const heavy = e.action === 'burst' || e.action === 'tear' || e.action === 'detonate' || e.action === 'giant_pop';
+          const heavy = e.action === 'burst' || e.action === 'tear' || e.action === 'detonate' || e.action === 'giant_pop' || e.action === 'red' || e.action === 'puffer';
           this.emitParticles(e.x, e.y, color, heavy ? 18 : 12, 2);
           break;
         }

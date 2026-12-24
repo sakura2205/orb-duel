@@ -155,6 +155,8 @@ const EXPANSION_CAST_ROLE_BY_EVENT = Object.freeze({
   [EVENT_TYPES.CHEST_TRIGGER]: 'chest',
   [EVENT_TYPES.BUBBLE_POP]: 'bubble',
   [EVENT_TYPES.MIMIC_COPY]: 'mimic',
+  [EVENT_TYPES.REFEREE_WHISTLE]: 'referee',
+  [EVENT_TYPES.ANGLER_HOOK]: 'angler',
   [EVENT_TYPES.GHOST_PHASE]: 'ghost',
   [EVENT_TYPES.GHOST_WISP]: 'ghost',
 });
