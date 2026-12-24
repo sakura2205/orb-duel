@@ -1,13 +1,13 @@
 import { BALL_RADIUS } from '../../config/constants.js';
 import { nearestEnemies } from '../rules/targeting.js';
 
-const PERIOD = 1440;
+const PERIOD = 840;
 const RULE_TICKS = 1200;
 const FIRST_WHISTLE_DELAY = 180;
 const RULES = ['no_wall', 'no_cast', 'no_touch'];
 const FOUL_COOLDOWN = 48;
 const YELLOW_DAMAGE = 3;
-const RED_DAMAGE = 9;
+const RED_DAMAGE = 12;
 const RED_STASIS_TICKS = 180;
 const FLASH_TICKS = 72;
 
@@ -55,15 +55,15 @@ export const refereePlugin = {
 
     const enemies = nearestEnemies(ball, state);
 
-    if (tick >= rs.ruleUntil) rs.rule = null;
-
-    if (ctx.ready(ball, PERIOD) && enemies.length) {
+    // 禁令结束后才开始冷却。
+    if (!rs.rule && ctx.ready(ball, PERIOD) && enemies.length) {
       rs.rule = pickNextRule(ctx, rs.lastRule);
       rs.lastRule = rs.rule;
       rs.ruleUntil = tick + RULE_TICKS;
       ctx.cast(ball);
       signal(ctx, ball, 'decree', rs.rule, ball);
     }
+    if (tick >= rs.ruleUntil) rs.rule = null;
 
     // 禁令间歇也持续记录敌人状态，避免新禁令生效瞬间误判旧动作。
     for (const enemy of enemies) {
