@@ -3,6 +3,25 @@ import { ROLE_PALETTE, getRolePalette } from '../design/palette.js';
 import { circle, ring, poly } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
 
+function delegateVisual(ctx, frame, hook) {
+  const ball = frame?.ball;
+  const copiedKey = ball?.telemetry?.copiedKey ?? ball?.roleState?.copiedKey ?? null;
+  const subState = ball?.roleState?.subState;
+  if (!copiedKey || !subState) return;
+  const copiedPlugin = frame?.registry?.get?.(copiedKey);
+  if (!copiedPlugin?.[hook]) return;
+  const proxyBall = {
+    ...ball,
+    roleKey: copiedKey,
+    roleState: subState,
+  };
+  copiedPlugin[hook](ctx, {
+    ...frame,
+    ball: proxyBall,
+    rolePalette: getRolePalette(copiedKey) ?? frame.rolePalette,
+  });
+}
+
 export const plugin = Object.freeze({
   roleKey: 'mimic',
   palette: ROLE_PALETTE.mimic,
@@ -55,6 +74,18 @@ export const plugin = Object.freeze({
       ring(ctx, 0, 0, 26, copiedAccent, 3.5);
     }
     drawOrbHp(ctx, frame);
+  },
+  drawUnderlay(ctx, frame) {
+    delegateVisual(ctx, frame, 'drawUnderlay');
+  },
+  drawEntity(ctx, frame) {
+    delegateVisual(ctx, frame, 'drawEntity');
+  },
+  drawForeground(ctx, frame) {
+    delegateVisual(ctx, frame, 'drawForeground');
+  },
+  drawOverlay(ctx, frame) {
+    delegateVisual(ctx, frame, 'drawOverlay');
   },
 });
 

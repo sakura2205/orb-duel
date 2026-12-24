@@ -99,19 +99,20 @@ test('泡泡师：随机吹泡、双泡融合巨泡、包裹敌人且飞弹戳�
   assert.ok(popRes.events.some((e) => e.type === 'damage' && e.kind === 'bubble_pop' && e.amount === 16));
 });
 
-test('模仿者：定时随机变身获 3 盾、接触真实敌人偷师、真实施放模仿形态技能', () => {
-  // 1. 定时随机变身并获得 3 点护盾
+test('模仿者：稳定持续 12 秒、真实委托执行原角色技能（如缝魂针/剑客斩）、接触偷师冷却 6 秒', () => {
+  // 1. 定时随机变身并获得 3 点护盾，且形态持续约 12 秒（> 1300 tick）
   const formEngine = MatchEngine.createScenarioEngine('mimic:0', { seed: 81 });
   const formRes = runTicks(formEngine, 50);
   assert.ok(formRes.events.some((e) => e.type === 'mimic_copy' && e.action === 'copy'));
   assert.ok(formRes.snapshot.balls[0].telemetry.copiedKey != null);
+  assert.ok(formRes.snapshot.balls[0].telemetry.copyTicksRemaining > 1300, '单次变身应稳定持续 12 秒');
   assert.equal(formRes.snapshot.balls[0].shield, 3);
 
-  // 2. 模仿期间施放招牌技能
+  // 2. 模仿缝魂师时真实触发缝魂师的 stitch_needle 射针钉墙！
   const castEngine = MatchEngine.createScenarioEngine('mimic:1', { seed: 82 });
-  const castRes = runTicks(castEngine, 60);
-  assert.ok(castRes.events.some((e) => e.type === 'mimic_copy' && e.action === 'cast'));
-  assert.ok(castRes.events.some((e) => e.type === 'damage' && e.kind === 'mimic_skill'));
+  const castRes = runTicks(castEngine, 120);
+  assert.ok(castRes.events.some((e) => e.type === 'stitch_needle' && e.action === 'shoot'), '模仿缝魂师应真实射出缝魂针');
+  assert.ok(castRes.events.some((e) => e.type === 'stitch_needle' && e.action === 'pin'), '模仿缝魂师的缝魂针应真实钉墙');
 
   // 3. 接触真实敌人偷师：撞到剑客直接复制剑客形态
   const stealEngine = new MatchEngine({
