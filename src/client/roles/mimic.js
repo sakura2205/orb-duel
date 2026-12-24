@@ -66,11 +66,10 @@ export const plugin = Object.freeze({
   formatTelemetry(t) {
     if (t?.copiedKey) {
       const name = ROLE_BY_KEY[t.copiedKey]?.name ?? t.copiedKey;
-      const sec = ((t.copyTicksRemaining ?? 0) / 120).toFixed(1);
-      if ((t.copyTicksRemaining ?? 0) <= 0 && t.hasCastSkill === false) {
-        return '模仿·' + name + ' 待施法';
-      }
-      return '模仿·' + name + ' ' + sec + ' 秒';
+      const formSec = ((t.copyTicksRemaining ?? 0) / 120).toFixed(1);
+      const skillTicks = Math.max(0, t.castTicksRemaining ?? 0);
+      const cdPart = skillTicks > 0 ? ' · 冷却 ' + (skillTicks / 120).toFixed(1) + '秒' : '';
+      return '模仿·' + name + ' ' + formSec + '秒' + cdPart;
     }
     return '变身 ' + Math.ceil((t?.castTicksRemaining ?? 0) / 120) + ' 秒';
   },

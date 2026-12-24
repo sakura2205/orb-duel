@@ -108,12 +108,38 @@ test('模仿者：稳定持续 18 秒、至少放过技能才换形、真实委�
   assert.ok(formRes.snapshot.balls[0].telemetry.copyTicksRemaining > 2000, '单次变身应稳定持续 18 秒');
   assert.equal(formRes.snapshot.balls[0].shield, 3);
 
-  // 2. 模仿缝魂师时真实触发缝魂师的 stitch_needle 射针钉墙，并标记 hasCastSkill = true
+  // 2. 模仿缝魂师时真实触发缝魂师的 stitch_needle 射针钉墙，同步缝魂师冷却，并标记 hasCastSkill = true
   const castEngine = MatchEngine.createScenarioEngine('mimic:1', { seed: 82 });
+  assert.equal(castEngine.snapshot().balls[0].telemetry.castTicksRemaining, 30, '应同步显示被模仿角色（缝魂师）的真实技能冷却');
   const castRes = runTicks(castEngine, 120);
   assert.ok(castRes.events.some((e) => e.type === 'stitch_needle' && e.action === 'shoot'), '模仿缝魂师应真实射出缝魂针');
   assert.ok(castRes.events.some((e) => e.type === 'stitch_needle' && e.action === 'pin'), '模仿缝魂师的缝魂针应真实钉墙');
   assert.equal(castRes.snapshot.balls[0].roleState.hasCastSkill, true, '释放技能后应标记 hasCastSkill 为 true');
+
+  // 3. 变身期间未到指定时间（18 秒），即使已放过技能且撞到其他球也不会换形
+  const lockEngine = new MatchEngine({
+    width: 600,
+    height: 360,
+    seed: 85,
+    seats: [{ roleKey: 'mimic' }, { roleKey: 'bomber' }],
+  });
+  lockEngine.dispatch({ type: 'start' });
+  const lockSaved = lockEngine.exportState();
+  lockSaved.balls[0].x = 200; lockSaved.balls[0].y = 180; lockSaved.balls[0].vx = 260; lockSaved.balls[0].vy = 0;
+  lockSaved.balls[0].roleState = {
+    age: 0,
+    copiedKey: 'sword',
+    copyUntil: 1500,
+    switchReadyAt: 1500,
+    forceSwitchAt: 3000,
+    hasCastSkill: true,
+    subState: { stacks: 2, attack: 9, tier: 0 },
+    glassHits: {},
+  };
+  lockSaved.balls[1].x = 310; lockSaved.balls[1].y = 180; lockSaved.balls[1].vx = -220; lockSaved.balls[1].vy = 0;
+  lockEngine.importState(lockSaved);
+  const lockRes = runTicks(lockEngine, 60);
+  assert.equal(lockRes.snapshot.balls[0].telemetry.copiedKey, 'sword', '变身期间未到指定时间接触其他球不应换形');
 
   // 3. 未释放过技能前，即使 copyUntil 已到期也不会提前换形
   const holdEngine = new MatchEngine({
