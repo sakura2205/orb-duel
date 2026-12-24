@@ -26,6 +26,13 @@ function pickNextRule(ctx, lastRule) {
   return ctx.pickRandom(pool) ?? 'no_wall';
 }
 
+/** 正与该球接触的存活球。碰撞管线只在席位靠前的一方记录 touchIds，需双向查。 */
+function touchingIds(ball, balls) {
+  return balls
+    .filter((other) => other !== ball && other.alive && (ball.touchIds[other.id] || other.touchIds[ball.id]))
+    .map((other) => other.id);
+}
+
 export const refereePlugin = {
   roleKey: 'referee',
   tickOrder: 55,
@@ -69,7 +76,7 @@ export const refereePlugin = {
         || enemy.x >= width - BALL_RADIUS - 4
         || enemy.y <= BALL_RADIUS + 4
         || enemy.y >= height - BALL_RADIUS - 4;
-      const touching = Object.keys(enemy.touchIds ?? {}).length > 0;
+      const touching = touchingIds(enemy, state.balls);
       const curLastAt = typeof enemy.roleState?.lastAt === 'number' ? enemy.roleState.lastAt : -1;
       const curAge = typeof enemy.roleState?.age === 'number' ? enemy.roleState.age : -1;
 
@@ -79,7 +86,7 @@ export const refereePlugin = {
           yellows: 0,
           lastFoulTick: -999,
           wasNearWall: nearWall,
-          wasTouching: touching,
+          touching,
           prevLastAt: curLastAt,
           prevAge: curAge,
         };
@@ -94,11 +101,11 @@ export const refereePlugin = {
         if (curLastAt > entry.prevLastAt) violated = true;
         else if (curAge >= 0 && entry.prevAge >= 30 && curAge < entry.prevAge - 25) violated = true;
       } else if (rs.rule === 'no_touch') {
-        if (touching && !entry.wasTouching) violated = true;
+        if (touching.some((id) => !entry.touching.includes(id))) violated = true;
       }
 
       entry.wasNearWall = nearWall;
-      entry.wasTouching = touching;
+      entry.touching = touching;
       entry.prevLastAt = curLastAt;
       entry.prevAge = curAge;
 

@@ -5,7 +5,7 @@ const PERIOD = 360;
 const MAX_PINS = 4;
 const NEEDLE_SPEED = 1140;
 const NEEDLE_DAMAGE = 5;
-const THREAD_DAMAGE = 1;
+const THREAD_DAMAGE = 2;
 const THREAD_COOLDOWN = 90;
 const FLASH_TICKS = 26;
 
