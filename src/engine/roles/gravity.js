@@ -3,7 +3,7 @@
 // - 蓄能施法：非冻结时蓄能（1080 tick 满；被咬合 +0.75/tick 慢充），满蓄且未被咬合时
 //   清零轨道并在最近存活球附近（clamp 110 边距）放置黑洞井（gravity_well_spawn）；
 //   无目标时轨道照样清零（等价基线 b.orbit = 0 先于目标判定）。
-// - 井演化（每 tick 恰推进一次，由数组序最后的存活引力球统一执行——等价基线 wells 全局循环）：
+// - 井演化（每名井主在 onTick 只推进自己的井，模仿者委托执行时同样只推进自己的）：
 //   主人阵亡井立即消散；age 自增，前 179 tick 每吞一个 65 内其他存活球 mass +1/24（cap 4）；
 //   age === 180 坍缩：吞 180 内荆棘 / 70 内门（deployable_destroyed 由 ctx.destroyEntity
 //   自动发，destroyerId 为井主），并对 210 内其他球结算
@@ -36,15 +36,6 @@ const COLLAPSE_SHIELD_SCALE = 0.8;
 /** 存活判断（等价基线 hp 真值）。 */
 function isLiving(ball) {
   return ball.alive && ball.hp > 0;
-}
-
-/** 是否为数组序最后的存活引力球（井全局推进的唯一执行者）。 */
-function isLastAliveGravity(ball, state) {
-  let last = null;
-  for (const other of state.balls) {
-    if (other.alive && other.roleKey === 'gravity') last = other;
-  }
-  return last === ball;
 }
 
 /** 质量吞噬：65 内每个其他存活球 +1/24（等价基线 w.mass = min(4, (w.mass||0) + 1/24)）。 */
@@ -104,16 +95,11 @@ function collapseWell(ctx, well, owner) {
   });
 }
 
-/** 井演化全局推进（等价基线 gravity() 的 wells 循环 + 末尾 filter）。 */
-function processWells(ctx) {
-  const wells = ctx.state.entities.wells;
-  for (const well of [...wells]) {
-    const owner = ctx.ballById(well.ownerId);
-    // 主人阵亡：井消散（等价基线 age = lifeTicks + 60 后被过滤）
-    if (!owner || !isLiving(owner)) {
-      ctx.destroyEntity(well, { silent: true });
-      continue;
-    }
+/** 推进 owner 自己的井一个 tick，并清理超龄井（等价基线 filter age < lifeTicks + 54）。 */
+function advanceWells(ctx, owner) {
+  for (const well of ctx.state.entities.wells.filter((w) => w.ownerId === owner.id)) {
+    // 坍缩可能反伤井主致死，其余井已随阵亡清理。
+    if (!isLiving(owner)) return;
     well.age += 1;
     well.collapsed = well.age >= WELL_LIFE_TICKS;
     well.activeProgress = Math.min(1, well.age / WELL_LIFE_TICKS);
@@ -122,14 +108,8 @@ function processWells(ctx) {
       absorbMass(ctx, well, owner);
       continue;
     }
-    if (well.age !== WELL_LIFE_TICKS) continue;
-    collapseWell(ctx, well, owner);
-  }
-  // 超龄清理（等价基线 filter age < lifeTicks + 54）
-  for (let i = wells.length - 1; i >= 0; i--) {
-    if (wells[i].age >= WELL_LIFE_TICKS + WELL_LINGER_TICKS) {
-      ctx.destroyEntity(wells[i], { silent: true });
-    }
+    if (well.age === WELL_LIFE_TICKS) collapseWell(ctx, well, owner);
+    else if (well.age >= WELL_LIFE_TICKS + WELL_LINGER_TICKS) ctx.destroyEntity(well, { silent: true });
   }
 }
 
@@ -173,10 +153,8 @@ export const gravityPlugin = {
         }
       }
     }
-    // ② 井演化：数组序最后的存活引力球统一执行（等价基线 wells 全局循环）
-    if (isLastAliveGravity(ball, ctx.state)) {
-      processWells(ctx);
-    }
+    // ② 井演化
+    advanceWells(ctx, ball);
   },
   onWallBounce() {
     return 0;
@@ -185,12 +163,7 @@ export const gravityPlugin = {
   onBeforeDamage() {},
   onAfterDamage() {},
   onEliminated(ball, ctx) {
-    // 末位引力球阵亡后无人推进井：立即清场（等价基线下一次 gravity() 的阵亡井过滤）。
-    const stillHasGravity = ctx.state.balls.some((b) => b !== ball && b.roleKey === 'gravity' && isLiving(b));
-    if (stillHasGravity) return;
-    for (const well of [...ctx.state.entities.wells]) {
-      ctx.destroyEntity(well, { silent: true });
-    }
+    ctx.clearOwned('wells', ball.id);
   },
   /**
    * 场地力钩子（等价基线 gravityMove(b)；引擎移动链对每球调用，先于速度位移）。
