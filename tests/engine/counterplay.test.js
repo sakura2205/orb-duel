@@ -90,7 +90,7 @@ test('克制④a：壁垒 44 tick 完美格挡窗口内受伤减 2', () => {
     balls[0].y = 260;
     balls[0].vx = 0;
     balls[0].vy = 0;
-    balls[0].roleState.cool = 959; // 立即强制爆发（WIND_READY_TICKS=540，窗口内单波）
+    balls[0].roleState.cool = 719; // 立即强制爆发（WIND_READY_TICKS=360，窗口内单波）
     balls[1].x = 490;
     balls[1].y = 260;
     balls[1].vx = 0;
@@ -118,7 +118,7 @@ test('克制④a：壁垒 44 tick 完美格挡窗口内受伤减 2', () => {
     balls[0].y = 260;
     balls[0].vx = 0;
     balls[0].vy = 0;
-    balls[0].roleState.cool = 959;
+    balls[0].roleState.cool = 719;
   });
   const { events: plainWindow } = engine.step(20);
   const snap2 = engine.snapshot();
@@ -142,8 +142,8 @@ test('克制④b：远距（>120）碎盾反伤降为 75%', () => {
     balls[0].y = 260;
     balls[0].vx = 0;
     balls[0].vy = 0;
-    balls[0].roleState.cool = 959;
-    balls[1].x = 500;
+    balls[0].roleState.cool = 719;
+    balls[1].x = 340; // 相距 240，在风圈内且超过远距反伤阈值
     balls[1].y = 260;
     balls[1].vx = 0;
     balls[1].vy = 0;
@@ -518,7 +518,7 @@ test('口径：剑客撞墙叠层（onWallBounce 统一调度）', () => {
     balls[0].y = 260;
     balls[0].vx = 0;
     balls[0].vy = 0;
-    balls[0].roleState.cool = 959;
+    balls[0].roleState.cool = 719;
     balls[1].x = 170; // 风心左侧 → 被击退推向左墙（170 - 160 < 半径）
     balls[1].y = 260;
     balls[1].vx = 0;

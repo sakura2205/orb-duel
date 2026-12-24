@@ -172,7 +172,7 @@ test('演示木桩不能加入正式对局，群战演示实际命中多个目�
     ['tide:0', 'tide_wave', [9, 4]], ['ghost:0', 'ghost_phase', [6, 5]],
     ['wind:2', 'wind_gust', [9, 2]], ['wind:2', 'wind_slam', [9, 2]],
   ]) {
-    const hits = play(id).events.filter((e) => e.type === 'damage' && e.kind === kind);
+    const hits = MatchEngine.createScenarioEngine(id).step(id === 'wind:2' ? 336 : 420).events.filter((e) => e.type === 'damage' && e.kind === kind);
     assert.equal(new Set(hits.map((e) => e.targetId)).size, 2);
     assert.deepEqual(hits.map((e) => e.amount), amounts);
   }

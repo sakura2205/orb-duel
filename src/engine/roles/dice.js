@@ -4,7 +4,7 @@ import { launchAngle } from '../rules/ballistics.js';
 // 效果 ×2；恰好三连先结算 jackpot（+15 盾、28 枚 kind 'coin' 金币 n=4 满圆均布、
 // 350+i×5 速 215 命），此后 180 tick 内在距 jackpot +54/+96/+138 tick 时向每名
 // 存活球发射直飞王冠金币（kind 'crown' n=5，720 速 360 命，碰墙反弹）。六面：1 自损 3、2 回血 9、3 获盾 11、
-// 4 四向骰弹（kind 'die' n=12）、5 偷取随机存活球 17 伤并按实际损失等量回血、
+// 4 四向骰弹（kind 'die' n=12）、5 弹射吸血骰命中后偷血、
 // 6 六枚爆骰（前两枚取前两个存活球的预判落点并夹取到场内，其余场内随机点；
 // 到期 blast 半径 95）。骰弹/金币/王冠由管线 fly 推进（边界反弹 + R+7 命中），
 // 插件只发射与结算骰面逻辑；爆骰归 entities.boulders（非部署物，销毁无事件）。
@@ -153,10 +153,8 @@ export const dicePlugin = {
           }
           break;
         case 5: {
-          // 偷取：随机存活球 17×m 伤，实际损失等量回血（等价基线 restore(hit(...))）
-          const victim = ctx.pickRandom(others);
-          const dealt = ctx.hit(ball, victim, STEAL_DAMAGE * multiplier, { reportHit: true, kind: 'dice_steal' });
-          ctx.heal(ball, dealt, 'dice_steal');
+          const angle = launchAngle(ctx, ball, ctx.pickRandom(others), 680, 0.16);
+          ctx.launchShard(ball, ball, angle, { kind: 'leech', n: STEAL_DAMAGE * multiplier, speed: 680, life: 240 });
           break;
         }
         case 6:

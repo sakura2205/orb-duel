@@ -1,12 +1,13 @@
 // 魅心（charm）引擎插件：魅惑、心结陷阱与心碎。
-// 等价基线 src/skills/charm.js：冷却 1020 tick 施放魅惑（300 tick 追击 1.35 倍速）；
+// 等价基线 src/skills/charm.js：冷却 900 tick 施放魅惑（300 tick 追击 1.35 倍速）；
 // 魅惑结束（到期/任一方阵亡）在断魅处留下心结陷阱（720 tick），
 // 远离过陷阱的球回心可被反向魅惑（144 tick）；心碎打断魅惑并结算
 // 22 + floor(shield×0.6) 伤害（hurt 通道），引力球被心碎通知 orbit +210。
 // 契约 helper：模块级导出 processCharms（全局相位 10）与 heartbreakPair（碰撞管线调用）。
+import { launchAngle, advanceShot } from '../rules/ballistics.js';
 import { CHARM_CHASE_PACE } from '../../config/balance.js';
 
-const LOVE_DELAY = 1020;
+const LOVE_DELAY = 900;
 const HEART_POWER = 22;
 const HEART_LIFE = 300;
 const TRAP_LIFE = 720;
@@ -26,7 +27,7 @@ function isCharmed(ball, tick) {
  * 全局相位 10（等价基线 charms()）：
  * ① 魅惑过期（到期/任一方阵亡）→ 双方存活时在断魅处放置心结陷阱；
  * ② 心结陷阱结算（远离过陷阱的球回心被反向魅惑，一次只回一个）；
- * ③ 魅心施法（冷却满后随机魅惑一名合格目标）。
+ * ③ 魅心施法（冷却满后爱心弹命中后魅惑）。
  */
 export function processCharms(ctx) {
   const { state } = ctx;
@@ -64,7 +65,7 @@ export function processCharms(ctx) {
       continue;
     }
     for (const t of state.balls) {
-      if (t === p || !t.alive) continue;
+      if (t.factionId === p.factionId || !t.alive) continue;
       const away = Math.hypot(t.x - trap.x, t.y - trap.y) > TRAP_RADIUS;
       if (away) {
         trap.awayIds[t.id] = true;
@@ -86,21 +87,26 @@ export function processCharms(ctx) {
   }
   // ③ 魅心施法
   for (const p of state.balls) {
-    if (p.roleKey !== 'charm' || !p.alive || p.frozenTicks > 0 || p.grappledById != null) continue;
+    if (p.roleKey !== 'charm' || !p.alive) continue;
     const rs = p.roleState;
-    rs.waitLove = (rs.waitLove ?? 0) + 1;
-    if (rs.waitLove < LOVE_DELAY) continue;
-    const choices = state.balls.filter((t) => t !== p
-      && t.alive
-      && t.grappleTargetId == null
-      && t.grappledById == null
-      && t.frozenTicks <= 0
-      && !isCharmed(t, tick));
-    if (!choices.length) continue;
-    const target = ctx.pickRandom(choices);
+    const eligible = t => t.factionId !== p.factionId && t.alive && t.grappleTargetId == null
+      && t.grappledById == null && t.frozenTicks <= 0 && !isCharmed(t, tick);
+    if (p.frozenTicks <= 0 && p.grappledById == null && ++rs.waitLove >= LOVE_DELAY) {
+      const choices = state.balls.filter(eligible);
+      if (choices.length) {
+        const angle = launchAngle(ctx, p, ctx.pickRandom(choices), 700, 0.11);
+        rs.heart = { x: p.x, y: p.y, vx: Math.cos(angle) * 700 / 120, vy: Math.sin(angle) * 700 / 120, left: 300 };
+        rs.waitLove = 0;
+      }
+    }
+    const heart = rs.heart;
+    if (!heart) continue;
+    advanceShot(heart, state);
+    const target = state.balls.find(t => eligible(t) && Math.hypot(t.x - heart.x, t.y - heart.y) <= 43);
+    if (--heart.left <= 0 || target) rs.heart = null;
+    if (!target) continue;
     target.charmerId = p.id;
     target.charmUntil = tick + HEART_LIFE;
-    rs.waitLove = 0;
     rs.lastAt = tick;
     ctx.emit('charm_cast', {
       ballId: p.id,

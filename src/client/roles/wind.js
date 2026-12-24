@@ -1,12 +1,12 @@
 import { ROLE_PALETTE } from '../design/palette.js';
-import { TAU, circle, poly } from '../render/primitives.js';
+import { TAU, circle, poly, ring } from '../render/primitives.js';
 import { drawOrbHp, drawOrbShell } from '../render/orb-base.js';
 import { TICK_HZ } from '../../config/constants.js';
 
 const ROLE_KEY = 'wind';
 const CYAN = '#35f6e4';
 const WIND_COST = 5;
-const WAKE_READY_TICKS = 540;
+const WAKE_READY_TICKS = 360;
 
 export const plugin = Object.freeze({
   roleKey: ROLE_KEY,
@@ -51,7 +51,7 @@ export const plugin = Object.freeze({
       : WAKE_READY_TICKS;
     const charges = Math.max(
       0,
-      Math.min(WIND_COST, Math.floor((WAKE_READY_TICKS - remaining) / 108)),
+      Math.min(WIND_COST, Math.floor((WAKE_READY_TICKS - remaining) / 72)),
     );
 
     ctx.save();
@@ -125,6 +125,7 @@ export const plugin = Object.freeze({
 
       ctx.save();
       ctx.translate(g.x ?? 0, g.y ?? 0);
+      if (g.maxRadius) ring(ctx, 0, 0, g.maxRadius, '#64ffed66', 2);
       ctx.globalAlpha = 0.7;
       ctx.strokeStyle = CYAN;
       ctx.lineWidth = 2;

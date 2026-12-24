@@ -50,6 +50,25 @@ export const plugin = Object.freeze({
     ctx.restore();
   },
 
+  drawUnderlay(ctx, { ball }) {
+    for (const fog of ball?.roleState?.clouds ?? []) {
+      const { x, y, r, warm, left } = fog;
+      const f = 1 - warm / 66;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, left / 36);
+      ring(ctx, x, y, r, warm ? '#b2ff3155' : '#b2ff31bb', 2);
+      circle(ctx, x, y, r * f, '#abed2c29');
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4 + (left + warm) / 87;
+        const d = (15 + i * 5) * f;
+        const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+        circle(ctx, px, py, 16, '#98da2124');
+        ring(ctx, px, py, 3 + i % 4, '#d0ff7c99', 1.5);
+      }
+      ctx.restore();
+    }
+  },
+
   drawOverlay(ctx, frame) {
     const { ball, snapshot } = frame;
     if (!ball) return;

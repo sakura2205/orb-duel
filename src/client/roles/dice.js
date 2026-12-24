@@ -91,13 +91,17 @@ export const plugin = Object.freeze({
     for (const list of [missiles, shards]) {
       for (const s of list) {
         if (s.ownerId !== ball.id) continue;
-        if (s.kind !== 'die' && s.kind !== 'crown' && s.kind !== 'coin') continue;
+        if (s.kind !== 'leech' && s.kind !== 'die' && s.kind !== 'crown' && s.kind !== 'coin') continue;
         const vx = s.vx ?? s.dx ?? 1;
         const vy = s.vy ?? s.dy ?? 0;
         ctx.save();
         ctx.translate(s.x, s.y);
         ctx.rotate(Math.atan2(vy, vx));
-        if (s.kind === 'die') {
+        if (s.kind === 'leech') {
+          poly(ctx, '#ff427799', -42, 0, 0, -9, 0, 9);
+          ring(ctx, 0, 0, 14, '#ff588b', 3);
+          drawDie(ctx, 0, 0, 5, 9);
+        } else if (s.kind === 'die') {
           drawDie(ctx, 0, 0, s.face ?? 4, 8);
         } else if (s.kind === 'crown') {
           poly(ctx, '#ffb10099', -46, 0, 0, -10, 0, 10);

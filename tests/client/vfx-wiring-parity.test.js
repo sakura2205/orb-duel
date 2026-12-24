@@ -456,7 +456,7 @@ test('time dial, three half-second ticks, full trace and lost-health bonus', () 
 
 test('a dead mark target only allows the surviving time caster to heal', () => {
   const g = play(arrange(match('time', 'sword', 'shield'), (balls) => {
-    balls[0].roleState.sand = 1037;
+    balls[0].roleState.wire = { vertical: true, at: balls[1].x, warm: 0, left: 120 };
     balls.forEach((b) => { b.vx = b.vy = 0; });
   }));
   const mark = g.until('time_mark');
@@ -600,7 +600,7 @@ test('controller consumes returned start and step events as well as queued event
 
 test('a seven-hop chain has a single cast, delayed final arc and one primary spark', () => {
   const g = play(arrange(match('lightning', ...Array(7).fill('time')), (balls) => {
-    balls[0].roleState.storm = 983;
+    balls[0].roleState.storm = 899;
     balls.forEach((b, i) => Object.assign(b, { x: 70 + 110 * i, y: 230, vx: 0, vy: 0 }));
   }));
   const strike = g.until('lightning_strike');

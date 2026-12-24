@@ -1,17 +1,18 @@
 // 瘟疫（plague）引擎插件：感染侵蚀与接触传播。
-// 等价基线 src/skills/expansion/plague.js：冷却 720 tick 感染最近球（600 tick 侵蚀，
-// 剩余每 120 tick 掉 3 伤、双人变异 4 伤）；任意瘟疫球的感染者与其他球接触时
+// 预判一团毒雾，另两团随机落位。毒雾成熟后接触才会感染。
+import { landingPoint } from '../rules/ballistics.js';
+// 感染持续 5 秒，每秒扣 3 血，变异后扣 4 血。感染者与其他敌球接触时
 // 传播感染（第三方传播，等价基线 onContact）。感染表为施法者 roleState.hits
 //（plain object），快照汇总存活来源的 plagueTicks。
 // 契约 helper：模块级导出 infect 与 processContactSpread（碰撞管线调用）。
 const INFECTION_TICKS = 600;
-const SPREAD_COOLDOWN_TICKS = 720;
+const SPREAD_COOLDOWN_TICKS = 660;
 const TICK_DAMAGE_SINGLE = 3;
 const TICK_DAMAGE_MUTATED = 4;
 
 /** 感染登记（等价基线 infect(p, t)）：目标存活且未感染时写入感染表。 */
 export function infect(ctx, p, t) {
-  if (!t || t === p || p.roleState.hits[t.id] != null) return;
+  if (!t || t.factionId === p.factionId || p.roleState.hits[t.id] != null) return;
   const tick = ctx.tick;
   p.roleState.hits[t.id] = tick + INFECTION_TICKS;
   const count = Object.keys(p.roleState.hits).length;
@@ -42,19 +43,31 @@ export function processContactSpread(ctx, a, b) {
 export const plaguePlugin = {
   roleKey: 'plague',
   initRoleState() {
-    return { hits: {}, age: 0, lastAt: -1 };
+    return { clouds: [], hits: {}, age: 0, lastAt: -1 };
   },
   onTick(ball, ctx) {
     const { state } = ctx;
     const tick = ctx.tick;
     const rs = ball.roleState;
-    // 施法：冷却就绪即感染最近球（被咬合/冻结时冷却暂停，等价基线 ready）
     if (ctx.ready(ball, SPREAD_COOLDOWN_TICKS)) {
-      const target = state.balls
-        .filter((other) => other !== ball && other.alive && ball.factionId !== other.factionId)
-        .sort((x, y) => Math.hypot(x.x - ball.x, x.y - ball.y) - Math.hypot(y.x - ball.x, y.y - ball.y))[0];
-      if (target) infect(ctx, ball, target);
+      const enemies = state.balls.filter(t => t.alive && t.factionId !== ball.factionId);
+      const fresh = enemies.filter(t => !rs.hits[t.id]);
+      const targets = fresh.length ? fresh : enemies;
+      const randomPoint = () => ({
+        x: 45 + ctx.rng.next() * (state.width - 90),
+        y: 45 + ctx.rng.next() * (state.height - 90),
+      });
+      const first = targets.length ? landingPoint(ctx, ctx.pickRandom(targets), 0.6) : randomPoint();
+      rs.clouds = [first, randomPoint(), randomPoint()].map(p => ({ ...p, r: 85, warm: 66, left: 360 }));
     }
+    for (const fog of rs.clouds ?? []) {
+      if (fog.warm > 0) { fog.warm--; continue; }
+      for (const t of state.balls) {
+        if (t.alive && Math.hypot(t.x - fog.x, t.y - fog.y) <= fog.r) infect(ctx, ball, t);
+      }
+      fog.left--;
+    }
+    if (rs.clouds?.[0]?.left === 0) rs.clouds = [];
     // 侵蚀结算：剩余每 120 tick 掉血；到期或目标阵亡移除
     const infectedIds = Object.keys(rs.hits);
     const count = infectedIds.length;

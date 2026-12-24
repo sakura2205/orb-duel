@@ -76,7 +76,7 @@ test('同一阵风首个目标承受完整伤害，后续目标仍会被吹飞�
     seed: 9,
   });
   engine.dispatch({ type: 'start' });
-  // 等价基线 setup(9,2,4) + p.x/a.x/b.x 摆位 + p.cool=959：风心距 a 90、距 b 140
+  // 等价基线 setup(9,2,4) + p.x/a.x/b.x 摆位 + p.cool=719：风心距 a 90、距 b 140
   place(engine, (balls) => {
     for (const [ball, x] of [[balls[0], 210], [balls[1], 120], [balls[2], 350]]) {
       ball.x = x;
@@ -84,7 +84,7 @@ test('同一阵风首个目标承受完整伤害，后续目标仍会被吹飞�
       ball.vx = 0;
       ball.vy = 0;
     }
-    balls[0].roleState.cool = 959; // 下一次冷却推进即触发强制爆发
+    balls[0].roleState.cool = 719; // 下一次冷却推进即触发强制爆发
   });
   const burst = engine.step(20).events; // 等价基线 20 次 wind()：爆发并命中两个目标
   let snap = engine.snapshot();
@@ -175,7 +175,7 @@ test('剑客先手，出刀后重置攻击', () => {
 });
 
 test('时印只恢复标记期间的损失，致命伤不复活', () => {
-  // 时印真实语义（roles/time.js）：sand 为充能计数（满 1038 施放）→ timeMarks 实体
+  // 时印真实语义（roles/time.js）：sand 为充能计数（满 750 施放）→ timeMarks 实体
   // 记录 {selfHp, targetId, left=240, path}→ left 归零 resolveRewind 恢复标记期间损失。
   const seats = [{ roleKey: 'time' }, { roleKey: 'portal' }];
   // 非致命：施放时 hp=70 → 伤到 49 → 240 tick 后回溯恢复到 70
@@ -184,7 +184,7 @@ test('时印只恢复标记期间的损失，致命伤不复活', () => {
   place(engine, (balls) => {
     faceOff(balls, 300, 500, 260);
     balls[0].hp = 70;
-    balls[0].roleState.sand = 1038; // 充能满：下一步施放（对手唯一 → 必中 portal）
+    balls[0].roleState.wire = { vertical: true, at: 650, warm: 0, left: 120 };
   });
   engine.step(1); // 施放：timeMarks 实体建立（selfHp=70）
   let snap = engine.snapshot();
@@ -204,7 +204,7 @@ test('时印只恢复标记期间的损失，致命伤不复活', () => {
   place(engine2, (balls) => {
     faceOff(balls, 300, 500, 260);
     balls[0].hp = 70;
-    balls[0].roleState.sand = 1038;
+    balls[0].roleState.wire = { vertical: true, at: 650, warm: 0, left: 120 };
   });
   engine2.step(1); // 施放（selfHp=70）
   place(engine2, (balls) => {
@@ -234,11 +234,11 @@ test('电火花转移后保留倒计时，附着期结束后撞墙引爆', () =>
       ball.vx = 0;
       ball.vy = 0;
     }
-    balls[0].roleState.storm = 984;
+    balls[0].roleState.storm = 900;
   });
   engine.step(1);
-  let snap = engine.snapshot();
-  assert.equal(snap.balls[0].roleState.storm, 0, '满蓄放电后充能清零');
+  assert.equal(engine.snapshot().balls[0].roleState.storm, 0, '满蓄放电后充能清零');
+  let snap = engine.step(54).snapshot;
   const sparkTicksAfterHit = snap.balls[1].status.sparkTicks;
   assert.ok(sparkTicksAfterHit > 0, '主目标必须附着电火花');
   // touch(b, c)：重叠触发转移，倒计时（绝对到期 tick）保留
@@ -265,7 +265,7 @@ test('电火花转移后保留倒计时，附着期结束后撞墙引爆', () =>
   const cHp = snap.balls[2].hp;
   // 推进到引爆窗口（spark 420 tick、撞墙窗口最后 240 tick）再撞墙：全额 8 伤
   place(engine, (balls, saved) => {
-    saved.tick = 180;
+    saved.tick = balls[2].spark.endTick - 241;
     balls[2].x = 16;
     balls[2].vx = -320;
     balls[2].vy = 0;
