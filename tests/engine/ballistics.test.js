@@ -93,3 +93,22 @@ test('角落双浪独立，场外侧目标不受伤，敌人不获得踏浪加�
   assert.equal(snapshot.balls[1].status.surfTicks, 0);
   assert.equal(snapshot.balls[2].hp, snapshot.balls[2].maxHp);
 });
+
+test('磁刃师去程每帧 12、回程每帧 14，割藤演示能清除两株预置荆棘', () => {
+  const engine = MatchEngine.createScenarioEngine('magnet:1');
+  const disc = snapshot => snapshot.entities.missiles.find(m => m.kind === 'disc');
+  const first = engine.step(48).snapshot;
+  assert.equal(first.entities.thorns.length, 2);
+  let prev = disc(first);
+  const seen = new Set();
+  for (let i = 0; i < 70 && prev; i++) {
+    const next = disc(engine.step(1).snapshot);
+    if (!next) break;
+    const distance = Math.hypot(next.x - prev.x, next.y - prev.y);
+    assert.ok(Math.abs(distance - (prev.back ? 14 : 12)) < 1e-8);
+    seen.add(prev.back);
+    prev = next;
+  }
+  assert.deepEqual(seen, new Set([false, true]));
+  assert.equal(engine.snapshot().entities.thorns.length, 0);
+});
