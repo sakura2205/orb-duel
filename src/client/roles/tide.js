@@ -1,5 +1,5 @@
 import { ROLE_PALETTE } from '../design/palette.js';
-import { circle } from '../render/primitives.js';
+import { circle, poly } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
 
 const BASE_HZ = 200;
@@ -47,20 +47,36 @@ function drawCurrent(ctx, time, index) {
   ctx.restore();
 }
 
-function drawWave(ctx, waveX, flow, height, time) {
+// 局部坐标 +x 为推进方向，浪头与判定共用中心和宽度。
+function drawWave(ctx, wave, time) {
+  const half = wave.width / 2;
   ctx.save();
-  ctx.fillStyle = '#145ff42e';
-  ctx.fillRect(waveX, 0, -flow * 96, height);
-  for (let i = 0; i < 3; i++) {
-    ctx.beginPath();
-    ctx.lineWidth = 6 - i;
-    ctx.strokeStyle = CREST_COLORS[i];
-    for (let y = 0; y <= height + 6; y += 6) {
-      const x = waveX - flow * i * 18 + 8 * Math.sin(y / 25 + time * 6 - i);
-      if (y === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+  ctx.translate(wave.x, wave.y);
+  ctx.rotate(Math.atan2(wave.dy, wave.dx));
+  ctx.lineCap = 'round';
+  for (let i = 2; i >= 0; i--) {
+    const edge = [];
+    const back = [];
+    for (let k = 0; k <= 40; k++) {
+      const y = half * (k / 20 - 1);
+      const taper = Math.sqrt(Math.max(0, 1 - (y / half) ** 2));
+      const phase = y / 13 + time * 7 - i;
+      const x = (Math.sin(phase) * 5 - i * 12) * taper;
+      edge.push(x, y);
+      back.unshift(x - (46 + 13 * Math.cos(phase * 0.7)) * taper, y);
     }
+    poly(ctx, ['#31caff44', '#167dff5c', '#234fff55'][i], ...edge, ...back);
+    ctx.beginPath();
+    ctx.moveTo(edge[0], edge[1]);
+    for (let j = 2; j < edge.length; j += 2) ctx.lineTo(edge[j], edge[j + 1]);
+    ctx.strokeStyle = CREST_COLORS[i];
+    ctx.lineWidth = 6 - i;
     ctx.stroke();
+  }
+  for (let k = 0; k < 22; k++) {
+    const p = (time * 2 + k * 0.618) % 1;
+    const y = half * Math.sin(k * 4.8);
+    circle(ctx, 4 + p * 16, y, (1 - p) * 3.4, '#c9fcff');
   }
   ctx.restore();
 }
@@ -79,7 +95,8 @@ export const plugin = Object.freeze({
 
   formatTelemetry(telemetry) {
     const t = telemetry ?? {};
-    return (t.flow === 1 ? '退潮' : '涨潮') + ' · ' + Math.ceil((t.tideTicksRemaining ?? 0) / 120) + ' 秒';
+    return t.surfTicks > 0 ? '踏浪加速 · ' + (t.surfTicks / 120).toFixed(1) + ' 秒'
+      : '撞墙起浪 · ' + (t.waveCount ?? 0) + ' 道';
   },
 
   formatDemoBadge() {
@@ -91,6 +108,15 @@ export const plugin = Object.freeze({
     drawOrbShell(ctx, frame, { innerRing: true, expansionShieldRing: true });
     const time = frame.time ?? frame.snapshot?.elapsed ?? 0;
     for (let i = 0; i < 3; i++) drawCurrent(ctx, time, i);
+    if (frame.ball?.status?.surfTicks > 0) {
+      ctx.save();
+      ctx.rotate(Math.atan2(frame.ball.vy, frame.ball.vx));
+      for (const side of [-1, 1]) {
+        poly(ctx, '#6deaffbb', -14, side * 27, -74, side * 37, -27, side * 19);
+        circle(ctx, -42 - 28 * ((time * 3) % 1), side * 24, 3, '#d8fbff');
+      }
+      ctx.restore();
+    }
     drawOrbHp(ctx, frame);
     ctx.restore();
   },
@@ -99,24 +125,7 @@ export const plugin = Object.freeze({
     const { ball, snapshot } = frame;
     if (!ball) return;
     const t = frame.time ?? snapshot?.elapsed ?? 0;
-    const height = snapshot?.height ?? 520;
-    const gusts = snapshot?.entities?.gusts ?? [];
-
-    let drewFromEntity = false;
-    for (const g of gusts) {
-      if (g.ownerId !== ball.id) continue;
-      if (g.kind != null && g.kind !== 'tide') continue;
-      const waveX = g.x ?? g.wave;
-      if (waveX == null) continue;
-      const flow = g.flow ?? g.direction ?? ball.telemetry?.flow ?? 1;
-      drawWave(ctx, waveX, flow, height, t);
-      drewFromEntity = true;
-    }
-
-    if (!drewFromEntity && ball.roleState?.wave != null) {
-      const flow = ball.roleState.flow ?? ball.telemetry?.flow ?? 1;
-      drawWave(ctx, ball.roleState.wave, flow, height, t);
-    }
+    for (const wave of ball.roleState?.waves ?? []) drawWave(ctx, wave, t);
   },
 });
 

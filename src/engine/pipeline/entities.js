@@ -3,7 +3,7 @@
 // lance（霜法冰晶）与 missiles 中的 disc/bottle/bee 分别由 frost/magnet/brew/hive 插件在各自
 // tick 相位驱动，此处一律跳过。基线的 rings 环属于纯视觉层，引擎不建模。
 import { BALL_RADIUS } from '../../config/constants.js';
-import { othersOf } from '../rules/targeting.js';
+import { advanceShot } from '../rules/ballistics.js';
 import { applyChill } from '../roles/frost.js';
 import { applyImpact } from '../rules/damage.js';
 
@@ -22,7 +22,7 @@ const SHARD_DAMAGE_KIND = {
 
 /**
  * 推进全部通用投射物一个 tick（等价基线 fly，步末相位 260 调用）。
- * 顺序与基线一致：生命/主人检查 → 追踪重定向 → 位移 → 边界反弹 → 命中结算。
+ * 顺序与基线一致：生命/主人检查 → 位移 → 边界反弹 → 命中结算。
  */
 export function fly(ctx) {
   const { state } = ctx;
@@ -37,54 +37,10 @@ export function fly(ctx) {
       shards.splice(i, 1);
       continue;
     }
-    // 灵火/飞胞：每 pass 追踪距主人最近的存活球（基线 nearest(s.p)：无阵营过滤，含友军）
-    if (shard.released) {
-      const target = ctx.ballById(shard.targetId);
-      if (!target?.alive) {
-        shards.splice(i, 1);
-        continue;
-      }
-      const angle = Math.atan2(target.y - shard.y, target.x - shard.x);
-      shard.vx = 6 * Math.cos(angle);
-      shard.vy = 6 * Math.sin(angle);
-    } else if (shard.kind === 'wisp' || shard.kind === 'cell') {
-      let target = null;
-      let best = Infinity;
-      for (const candidate of othersOf(owner, state)) {
-        const d = Math.hypot(candidate.x - owner.x, candidate.y - owner.y);
-        if (d < best) {
-          best = d;
-          target = candidate;
-        }
-      }
-      if (target) {
-        const angle = Math.atan2(target.y - shard.y, target.x - shard.x);
-        shard.vx = 5 * Math.cos(angle);
-        shard.vy = 5 * Math.sin(angle);
-      }
-    }
-    // 骰王金币（crown 型）：目标死亡即消失；发射 7 tick 后开始追踪目标（速度 6/tick）
-    if (shard.kind === 'crown') {
-      const target = shard.targetId != null ? ctx.ballById(shard.targetId) : null;
-      if (!target || !target.alive) {
-        shards.splice(i, 1);
-        continue;
-      }
-      if (state.tick - shard.born >= 7) {
-        const angle = Math.atan2(target.y - shard.y, target.x - shard.x);
-        shard.vx = 6 * Math.cos(angle);
-        shard.vy = 6 * Math.sin(angle);
-      }
-    }
-    // 位移（vx/vy 为每 tick 位移增量）与边界反弹
-    shard.x += shard.vx;
-    shard.y += shard.vy;
-    if (shard.x < 0 || shard.x > state.width) shard.vx *= -1;
-    if (shard.y < 0 || shard.y > state.height) shard.vy *= -1;
-    // 命中结算：crown 型锁定 targetId，其余命中任意非主人存活球
+    advanceShot(shard, state);
+    // 飞行中可被沿途敌人截住，包括大奖金币和琥珀反射弹。
     for (const ball of state.balls) {
-      if ((!shard.targetId || shard.targetId === ball.id)
-        && ball !== owner
+      if (ball.factionId !== owner.factionId
         && ball.alive
         && Math.hypot(shard.x - ball.x, shard.y - ball.y) < BALL_RADIUS + PROJECTILE_HIT_PADDING) {
         if (shard.kind === 'glass') {

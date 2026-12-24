@@ -1,6 +1,7 @@
+import { launchAngle } from '../rules/ballistics.js';
 import { dist, nearestEnemies } from '../rules/targeting.js';
-import { advanceBees } from './hive.js';
-import { advanceDisc } from './magnet.js';
+import { advanceBees, BEE_SPEED } from './hive.js';
+import { advanceDisc, OUTBOUND_SPEED } from './magnet.js';
 
 const PERIOD = 600;
 const LIMIT = 3;
@@ -59,15 +60,17 @@ function release(ctx, ball, c, target) {
   const item = c.item ?? { kind: 'amber', n: CRYSTAL_DAMAGE };
   const from = { x: c.x, y: c.y, ownerId: ball.id, kind: item.kind };
   if (item.kind === 'bee') {
-    ctx.spawnEntity('missiles', { ...from, vx: 0, vy: 0, honey: false, endTick: ctx.tick + 780 }, 780);
+    const angle = launchAngle(ctx, c, target, BEE_SPEED);
+    ctx.spawnEntity('missiles', { ...from, vx: BEE_SPEED * Math.cos(angle),
+      vy: BEE_SPEED * Math.sin(angle), honey: false, endTick: ctx.tick + 780 }, 780);
   } else if (item.kind === 'disc') {
     ctx.spawnEntity('missiles', { ...from, targetId: target.id, back: false, glideTicks: 0,
-      tagId: null, angle: 0, hitIds: {}, tail: [] });
+      tagId: null, angle: launchAngle(ctx, c, target, OUTBOUND_SPEED * 120, 0.05), hitIds: {}, tail: [] });
   } else {
-    const angle = Math.atan2(target.y - c.y, target.x - c.x);
+    const angle = launchAngle(ctx, c, target, 720);
     const shot = ctx.launchShard(ball, c, angle, {
       kind: item.kind === 'lance' ? 'stored_ice' : item.kind,
-      n: item.n, targetId: target.id, speed: 720, life: 300,
+      n: item.n, speed: 720, life: 300,
     });
     shot.released = true;
     shot.type = item.type ?? 0;

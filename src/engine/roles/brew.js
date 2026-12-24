@@ -1,6 +1,6 @@
 // 炼金术士（brew）引擎插件：投药、药池与混色。
 // 等价基线 src/skills/expansion/brew.js：
-// - 调制（300 tick 循环，被咬合/冻结暂停）：向最近敌人位置溅射 55 半径 4 伤（brew_splash
+// - 调制（300 tick 循环，被咬合/冻结暂停）：向出手时预判的位置溅射 55 半径 4 伤（brew_splash
 //   通道）；场上无同色药池时在落点留下 1500 tick 药池，否则两瓶混合：
 //   红蓝爆燃（145 半径 10 伤）/ 红金萃取（161 内 6 伤并以实际伤害回血）/ 蓝金冰封
 //  （133 半径 7 伤 + 161 内敌人定身 132 tick，引擎字段 stasisUntil——纯定身不冻结）。
@@ -10,6 +10,7 @@
 // 实体：entities.missiles（kind: 'bottle'，纯展示投影）+ entities.potions（地面药池）。
 // 事件：brew_throw（投药）/ brew_mix（混色，mixKind ∈ detonate|extract|freeze）。
 // 契约 helper：无跨模块导出（药瓶/药池全部在本插件 tick 相位内自持）。
+import { landingPoint } from '../rules/ballistics.js';
 import { nearestEnemy, enemiesOf } from '../rules/targeting.js';
 
 const BREW_CYCLE_TICKS = 300;
@@ -54,30 +55,31 @@ export function attract(ctx, ball, type, target) {
   return best;
 }
 
-/** 取出并销毁空中药瓶，返回其 eid（无瓶时 0，等价基线 k.bottle = null）。 */
+/** 取出并销毁空中药瓶，返回其记录（无瓶时 null，等价基线 k.bottle = null）。 */
 function takeBottle(ctx, rs) {
-  if (rs.bottleEid == null) return 0;
+  if (rs.bottleEid == null) return null;
   const bottle = rs.bottleEid != null
     ? (ctx.state.entities.missiles.find((m) => m.eid === rs.bottleEid) ?? null)
     : null;
   rs.bottleEid = null;
   if (bottle) {
     ctx.destroyEntity(bottle, { silent: true });
-    return bottle.eid;
+    return bottle;
   }
-  return 0;
+  return null;
 }
 
-/** 推进空中药瓶（等价基线 advanceBottle：逐步逼近落点，目标切换不瞬移）。 */
+/** 推进空中药瓶（等价基线 advanceBottle：出手时确定落点，目标转向不会影响落点）。 */
 function advanceBottle(ctx, ball, rs) {
   const remaining = BREW_CYCLE_TICKS - rs.age;
   if (remaining > BREW_FLIGHT_TICKS || ball.grappledById != null || ball.frozenTicks > 0) return;
-  const target = nearestEnemy(ball, ctx.state);
-  if (!target) return;
   let bottle = rs.bottleEid != null
     ? (ctx.state.entities.missiles.find((m) => m.eid === rs.bottleEid) ?? null)
     : null;
   if (!bottle) {
+    const target = nearestEnemy(ball, ctx.state);
+    if (!target) return;
+    const point = landingPoint(ctx, target, remaining / 120);
     bottle = ctx.spawnEntity('missiles', {
       kind: 'bottle',
       ownerId: ball.id,
@@ -88,16 +90,15 @@ function advanceBottle(ctx, ball, rs) {
       side: ball.y < 96 ? 1 : -1,
       progress: 0,
       reagentEid: null,
-      targetId: null,
+      targetX: point.x, targetY: point.y,
     }, BREW_FLIGHT_TICKS);
     rs.bottleEid = bottle.eid;
   }
-  bottle.x += (target.x - bottle.x) / (remaining + 1);
-  bottle.y += (target.y - bottle.y) / (remaining + 1);
+  bottle.x += (bottle.targetX - bottle.x) / (remaining + 1);
+  bottle.y += (bottle.targetY - bottle.y) / (remaining + 1);
   bottle.progress = 1 - remaining / BREW_FLIGHT_TICKS;
-  const reagent = attract(ctx, ball, bottle.type, target);
+  const reagent = attract(ctx, ball, bottle.type, { x: bottle.targetX, y: bottle.targetY });
   bottle.reagentEid = reagent ? reagent.eid : null;
-  bottle.targetId = target.id;
 }
 
 /** 药池过期清理（等价基线 k.units.filter(end > clock())，只清自己的）。 */
@@ -120,8 +121,9 @@ export const brewPlugin = {
     const tick = ctx.tick;
     if (ctx.ready(ball, BREW_CYCLE_TICKS)) {
       // 瓶落地：先销毁空中药瓶（等价基线 ready 分支首行 k.bottle = null）
-      const bottleEid = takeBottle(ctx, rs);
-      const target = nearestEnemy(ball, ctx.state);
+      const bottle = takeBottle(ctx, rs);
+      const bottleEid = bottle?.eid ?? 0;
+      const target = bottle ? { x: bottle.targetX, y: bottle.targetY } : nearestEnemy(ball, ctx.state);
       // 等价基线：无目标直接返回（本轮药池过期检查也被跳过）
       if (!target) return;
       const type = rs.phase % 3;

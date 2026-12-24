@@ -1,28 +1,25 @@
-// 蜂群女王（hive）引擎插件：孵化追击蜂、蜂刺与蜂蜜减速。
-// 每 480 tick 孵出 3 只工蜂；存活敌人至少 3 名时孵出 4 只并获得 5 盾（上限 12）
-//（初速纵向散射 ±115，780 tick 寿命）；工蜂追踪最近的存活球（含友军，等价基线
-// enemies = 全部其他存活球），每 tick 衰减 0.94 并向目标加速，36 距离内蜇出 4 伤
+import { launchAngle, advanceShot } from '../rules/ballistics.js';
+// 蜂群女王（hive）引擎插件：扇形放蜂、蜂刺与蜂蜜减速。
+// 每 420 tick 孵出 3 只工蜂；存活敌人至少 3 名时孵出 4 只并获得 5 盾（上限 12）
+// 工蜂飞行 780 tick，碰墙反弹，36 距离内蜇出 4 伤
 // 后化为蜂蜜（300 tick）；目标处于击退/踏浪/半血狂战加成且与蜂相向时改判撞散
 //（无伤害、蜂同样化蜜，等价基线 '撞散' 分支）；蜂蜜每 tick 刷新 65 距离内
 // 非施法者的 slowUntil = tick + 12（0.65 减速由移动链统一实现）。
 // 工蜂归 entities.missiles（kind 'bee'，管线 fly 跳过，由本插件推进，移除时经
 // destroyEntity 自动发 deployable_destroyed entityKind 'bee'）；蜂蜜归
 // entities.honey（非可摧毁部署物，消亡无事件）。冷却冻结/咬合暂停（ctx.ready）。
-// 契约：纯插件钩子（碰撞/投射管线无需本模块导出 helper）。
+// advanceBees 同时推进收藏家释放的工蜂。
 import { DT } from '../../config/constants.js';
-import { othersOf, nearestEnemies } from '../rules/targeting.js';
+import { nearestEnemies } from '../rules/targeting.js';
 
-const HATCH_PERIOD_TICKS = 480;
+const HATCH_PERIOD_TICKS = 420;
 const BEE_LIFE_TICKS = 780;
 const HONEY_LIFE_TICKS = 300;
 const BEE_STING_DAMAGE = 4;
 const BEE_STING_RADIUS = 36;
 const HONEY_SLOW_RADIUS = 65;
 const HONEY_SLOW_TICKS = 12;
-const BEE_HOMING_DECAY = 0.94;
-const BEE_HOMING_ACCEL = 24;
-/** 孵化纵向散射初速（等价基线 dy ∈ [-115, 0, 115]）。 */
-const HATCH_SPREAD_VY = [-115, 0, 115];
+export const BEE_SPEED = 610;
 
 /** 本球的全部工蜂记录（missiles 集合 kind 'bee'，按出生序）。 */
 function beesOf(ctx, ball) {
@@ -80,17 +77,20 @@ export const hivePlugin = {
     if (ctx.ready(ball, HATCH_PERIOD_TICKS)) {
       ctx.cast(ball);
       const beeEids = [];
-      const crowded = nearestEnemies(ball, state).length >= 3;
-      const spread = crowded ? [-150, -50, 50, 150] : HATCH_SPREAD_VY;
+      const targets = nearestEnemies(ball, state);
+      const crowded = targets.length >= 3;
+      const spread = crowded ? [-0.16, -0.05, 0.05, 0.16] : [-0.105, 0, 0.105];
       if (crowded) ball.shield = Math.min(12, ball.shield + 5);
-      for (const vy of spread) {
+      for (const offset of spread) {
+        if (!targets.length) break;
+        const angle = launchAngle(ctx, ball, targets[0], BEE_SPEED, 0.035) + offset;
         const bee = ctx.spawnEntity('missiles', {
           kind: 'bee',
           ownerId: ball.id,
           x: ball.x,
           y: ball.y,
-          vx: 0,
-          vy,
+          vx: BEE_SPEED * Math.cos(angle),
+          vy: BEE_SPEED * Math.sin(angle),
           honey: false,
           endTick: tick + BEE_LIFE_TICKS,
         }, BEE_LIFE_TICKS);
@@ -129,20 +129,10 @@ export function advanceBees(ball, ctx) {
       ctx.destroyEntity(bee, { silent: true });
       continue;
     }
-    const target = othersOf(ball, state)
-      .sort((a, c) => Math.hypot(a.x - bee.x, a.y - bee.y) - Math.hypot(c.x - bee.x, c.y - bee.y))[0]
-      ?? null;
-    // 无存活目标：工蜂直接消散（等价基线 return false）
-    if (!target) {
-      ctx.destroyEntity(bee, { silent: true });
-      continue;
-    }
-    const angle = Math.atan2(target.y - bee.y, target.x - bee.x);
-    bee.vx = bee.vx * BEE_HOMING_DECAY + Math.cos(angle) * BEE_HOMING_ACCEL;
-    bee.vy = bee.vy * BEE_HOMING_DECAY + Math.sin(angle) * BEE_HOMING_ACCEL;
-    bee.x += bee.vx * DT;
-    bee.y += bee.vy * DT;
-    if (Math.hypot(target.x - bee.x, target.y - bee.y) < BEE_STING_RADIUS) {
+    advanceShot(bee, state, DT);
+    const target = state.balls.find((b) => b.alive && b.factionId !== ball.factionId
+      && Math.hypot(b.x - bee.x, b.y - bee.y) < BEE_STING_RADIUS);
+    if (target) {
       stingIntoHoney(ctx, ball, bee, target);
     }
   }

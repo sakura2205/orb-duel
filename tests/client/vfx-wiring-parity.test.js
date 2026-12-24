@@ -255,16 +255,15 @@ test('portal opening scales from birth, and warp paints a full length 240-tick b
     d.path.some(([op, x, y]) => op === 'lineTo' && x === length && y === 0)));
 });
 
-test('frost points at a moving target, and freezing clears the trail', () => {
+test('frost keeps its launch direction, and freezing clears the trail', () => {
   const g = play('frost:1');
   g.until('frost_lance');
   const initial = g.snap.entities.shards[0].vy;
   const { balls, entities } = g.step(16);
   const lance = entities.shards.find((s) => s.kind === 'lance');
-  assert.notEqual(lance.vy, initial);
-  const target = balls.find((b) => b.id === lance.targetId);
+  assert.equal(lance.vy, initial);
   const frame = g.draw();
-  assert.ok(transformed(frame, 'rotate', Math.atan2(target.y - lance.y, target.x - lance.x)));
+  assert.ok(transformed(frame, 'rotate', Math.atan2(lance.vy, lance.vx)));
   assert.equal(paint(frame, 'fill', '#4fbeff80').length, 1);
   const freeze = play('frost:0');
   const { targetId } = freeze.until('frost_freeze');
@@ -748,12 +747,13 @@ test('frozen brew keeps its flight fraction and the dice overlay stays below the
   }
 });
 
-test('分裂者群战双发在共用弹道两侧分别可见', () => {
+test('分裂者群战双发沿两条独立弹道飞行', () => {
   const g = play('split:0');
-  g.step(55);
+  const twins = g.step(55).entities.shards.filter((s) => s.n === 7);
+  assert.equal(twins.length, 2);
+  assert.notEqual(twins[0].vy, twins[1].vy);
   const frame = g.draw();
-  assert.ok(transformed(frame, 'translate', 0, -10));
-  assert.ok(transformed(frame, 'translate', 0, 10));
+  for (const shot of twins) assert.ok(transformed(frame, 'translate', shot.x, shot.y));
 });
 
 test('演示木桩只画纯白球体，焚环沿命中区域起火、上升并熄灭', () => {

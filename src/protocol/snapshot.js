@@ -52,7 +52,7 @@ export const BALL_SNAPSHOT_FIELDS = Object.freeze([
 /**
  * 场地实体集合的完整键名单（frozen）：
  * - 通用实体：beams（传送门光束）、shards（冰晶/碎片/飞胞等投射物）、wells（黑洞）、
- *   gusts（阵风/浪潮）、boulders（陨石/爆骰）、links（傀儡牵线）、missiles（追踪/回旋投射物，
+ *   gusts（阵风）、boulders（陨石/爆骰）、links（傀儡牵线）、missiles（直飞/回旋投射物，
  *   含磁刃、空中炼金瓶、蜂群女王的工蜂（kind: 'bee'））。
  * - 角色场地原语：portals、thorns、walls、flames、honey、potions、mirrors、subOrbs、
  *   faults、heartTraps、timeMarks。
@@ -119,7 +119,7 @@ export const LINK_SNAPSHOT_FIELDS = Object.freeze([
  * - mirror：镜像是否在场、下次映照剩余 tick
  * - dice：当前骰面（null = 未掷）、下次掷骰剩余 tick、当前护盾值
  * - plague：感染人数、下次播毒剩余 tick
- * - tide：潮向（flow = 1 涨潮左→右 / flow = -1 退潮右→左，与 tide_wave.direction 完全一致）、换潮剩余 tick
+ * - tide：最后一道浪的方向（±1 横向、±2 纵向）、在场浪数、踏浪剩余 tick
  * - puppet：下次牵线剩余 tick
  * - split：子球数量、下次裂变剩余 tick
  * - rage：是否嗜血（生命低于阈值回血态）、下次猛冲剩余 tick、不屈无敌剩余 tick
@@ -146,7 +146,7 @@ export const ROLE_TELEMETRY_FIELDS = Object.freeze({
   mirror: Object.freeze({ kind: 'string', mirrorActive: 'boolean', castTicksRemaining: 'number' }),
   dice: Object.freeze({ kind: 'string', face: ['number', 'null'], rollTicksRemaining: 'number', shield: 'number' }),
   plague: Object.freeze({ kind: 'string', infectedCount: 'number', spreadTicksRemaining: 'number' }),
-  tide: Object.freeze({ kind: 'string', flow: 'number', tideTicksRemaining: 'number' }),
+  tide: Object.freeze({ kind: 'string', flow: 'number', waveCount: 'number', surfTicks: 'number' }),
   puppet: Object.freeze({ kind: 'string', castTicksRemaining: 'number' }),
   split: Object.freeze({ kind: 'string', orbCount: 'number', fissionTicksRemaining: 'number' }),
   rage: Object.freeze({ kind: 'string', bloodthirsting: 'boolean', dashTicksRemaining: 'number', undyingTicksRemaining: 'number' }),

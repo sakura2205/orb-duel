@@ -1,7 +1,8 @@
+import { launchAngle } from '../rules/ballistics.js';
 // 裂变（split）引擎插件：射胞、阈值裂变与子球接替。
 // 等价基线 src/skills/expansion/split.js + defense.js 的 v20 接替分支：
-// ① 每 480 tick 对最近的其他存活球（含友军，等价基线 nearest）发射飞胞——本体 7 伤（至少 3 名存活敌人时双发）、
-//   每枚子球 3 伤（kind 'cell'，速 710、寿 230 tick，经引擎 shards 管线推进）；
+// ① 每 444 tick 对最近的其他存活球（含友军，等价基线 nearest）发射飞胞——本体 7 伤（至少 3 名存活敌人时双发）、
+//   每枚子球 3 伤（kind 'cell'，速 820、寿 350 tick，经引擎 shards 管线推进）；
 // ② 裂变为每 tick 检测（等价基线 split() 内联判断，非受击触发）：hp > 4 且
 //   hp ≤ maxHp × [0.75, 0.4][phase] 时本体直接扣除 2 × min(9, floor(hp/4))（不经伤害
 //   管线），沿速度方向 ±0.62 弧度生成两枚子球（subOrbs 实体，速度为每秒标度，
@@ -14,11 +15,11 @@
 import { nearestEnemies } from '../rules/targeting.js';
 import { BASE_SPEED } from '../../config/constants.js';
 
-const SPLIT_SHOOT_COOLDOWN_TICKS = 480;
+const SPLIT_SHOOT_COOLDOWN_TICKS = 444;
 const CELL_DAMAGE_PRIMARY = 7;
 const CELL_DAMAGE_SECONDARY = 3;
-const CELL_SPEED = 710;
-const CELL_LIFE_TICKS = 230;
+const CELL_SPEED = 820;
+const CELL_LIFE_TICKS = 350;
 const FISSION_RATIOS = [0.75, 0.4];
 const FISSION_HP_FLOOR = 4;
 const FISSION_ANGLE_OFFSET = 0.62;
@@ -68,8 +69,10 @@ export const splitPlugin = {
           y: ball.y,
           missileCount: units.length,
         });
-        for (const u of units) {
-          ctx.launchShard(ball, u, Math.atan2(target.y - u.y, target.x - u.x), {
+        for (const [i, u] of units.entries()) {
+          const twin = u === ball && units.length > 1 && units.at(-1) === ball;
+          const offset = twin ? (i === 0 ? -0.09 : 0.09) : 0;
+          ctx.launchShard(ball, u, launchAngle(ctx, u, target, CELL_SPEED) + offset, {
             kind: 'cell',
             n: u === ball ? CELL_DAMAGE_PRIMARY : CELL_DAMAGE_SECONDARY,
             speed: CELL_SPEED,

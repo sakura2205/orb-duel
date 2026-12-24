@@ -1,9 +1,9 @@
+import { launchAngle } from '../rules/ballistics.js';
 // 赌徒（dice）引擎插件：命运骰盅、连击翻倍、三连 jackpot 与金币冲刺。
 // 等价基线 src/skills/expansion/dice.js：600 tick 掷骰（六面），连击（同面连续）≥2
 // 效果 ×2；恰好三连先结算 jackpot（+15 盾、28 枚 kind 'coin' 金币 n=4 满圆均布、
 // 350+i×5 速 215 命），此后 180 tick 内在距 jackpot +54/+96/+138 tick 时向每名
-// 存活球发射追踪王冠金币（kind 'crown' n=5，720 速 360 命，锁定 targetId，
-// 管线 fly 于 7 tick 后开始追踪）。六面：1 自损 3、2 回血 9、3 获盾 11、
+// 存活球发射直飞王冠金币（kind 'crown' n=5，720 速 360 命，碰墙反弹）。六面：1 自损 3、2 回血 9、3 获盾 11、
 // 4 四向骰弹（kind 'die' n=12）、5 偷取随机存活球 17 伤并按实际损失等量回血、
 // 6 六枚爆骰（前两枚取前两个存活球的预判落点并夹取到场内，其余场内随机点；
 // 到期 blast 半径 95）。骰弹/金币/王冠由管线 fly 推进（边界反弹 + R+7 命中），
@@ -39,8 +39,8 @@ const CROWN_VOLLEY_DELAY_TICKS = [54, 96, 138];
 const CROWN_DAMAGE = 5;
 const CROWN_SPEED = 720;
 const CROWN_LIFE_TICKS = 360;
-/** 王冠发射角度偏移（等价基线 (round − 1) × 0.9）。 */
-const CROWN_VOLLEY_ANGLE_OFFSET = 0.9;
+/** 王冠发射角度偏移（(round − 1) × 0.14）。 */
+const CROWN_VOLLEY_ANGLE_OFFSET = 0.14;
 
 /** 三连 jackpot（等价基线 jackpot(p)：run 清零 → 记账 → 盾 → 28 枚金币）。 */
 function jackpot(ctx, ball, rs) {
@@ -71,14 +71,13 @@ function goldRush(ctx, ball, rs) {
   if (round < 0) return;
   ctx.emit('dice_volley', { ballId: ball.id, round });
   for (const target of othersOf(ball, ctx.state)) {
-    const angle = Math.atan2(target.y - ball.y, target.x - ball.x)
+    const angle = launchAngle(ctx, ball, target, CROWN_SPEED)
       + (round - 1) * CROWN_VOLLEY_ANGLE_OFFSET;
     ctx.launchShard(ball, ball, angle, {
       kind: 'crown',
       n: CROWN_DAMAGE,
       speed: CROWN_SPEED,
       life: CROWN_LIFE_TICKS,
-      targetId: target.id,
     });
   }
 }
