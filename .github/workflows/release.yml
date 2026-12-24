@@ -1,0 +1,44 @@
+name: Release
+
+# 推送附注标签 vX.Y.Z 后：核对版本 → 完整门禁 → 用标签说明发布 GitHub Release。
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish GitHub Release
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the tag against package.json and main
+        run: |
+          # checkout 会把附注标签取成轻量标签，重新拉取才能读到说明。
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          test "$(git cat-file -t "$TAG")" = tag || { echo "::error::$TAG 必须是附注标签"; exit 1; }
+          version="v$(node -p "require('./package.json').version")"
+          test "$version" = "$TAG" || { echo "::error::标签 $TAG 与 package.json 的 $version 不一致"; exit 1; }
+          git merge-base --is-ancestor "$TAG" origin/main || { echo "::error::$TAG 不在 main 上"; exit 1; }
+
+      - name: Publish the release
+        run: |
+          git tag -l --format='%(contents:body)' "$TAG" > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --verify-tag --title "$(git tag -l --format='%(contents:subject)' "$TAG")" --notes-file "$RUNNER_TEMP/notes.md"
