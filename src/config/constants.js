@@ -41,8 +41,10 @@ export const MIN_SEATS = 2;
 /** 最多上场座位数（原版 picker.js 的 seatLimit = 8）。 */
 export const MAX_SEATS = 8;
 
-/** 播放倍速档位（原版 index.html #rates 三个按钮：0.5× / 1× / 2×），冻结防篡改。 */
-export const PLAYBACK_RATES = Object.freeze([0.5, 1, 2]);
+/** 播放倍速滑块的下限、上限与步长。 */
+export const PLAYBACK_RATE_MIN = 0.5;
+export const PLAYBACK_RATE_MAX = 5;
+export const PLAYBACK_RATE_STEP = 0.1;
 
 /** 默认场地逻辑宽度（原版 state.js createGame 的 W）。 */
 export const DEFAULT_ARENA_WIDTH = 1000;

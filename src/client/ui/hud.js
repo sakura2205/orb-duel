@@ -156,11 +156,10 @@ export class HudView {
         parent.appendChild(el);
         return el;
       };
+      hud.style?.setProperty?.('--count', String(balls.length));
       hud.replaceChildren();
-      if (balls.length < 2) add(hud, 'time', '', 'timer');
       for (let i = 0; i < balls.length; i += 1) {
         const ball = balls[i];
-        if (i === 1) add(hud, 'time', '', 'timer');
         const meta = ROLE_BY_KEY[ball.roleKey];
         const baseName = meta?.name ?? ball.roleKey;
         const count = roleCounts.get(ball.roleKey) ?? 1;

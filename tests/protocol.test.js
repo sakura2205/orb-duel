@@ -12,7 +12,9 @@ import {
   FINISH_DELAY_SEC,
   MIN_SEATS,
   MAX_SEATS,
-  PLAYBACK_RATES,
+  PLAYBACK_RATE_MAX,
+  PLAYBACK_RATE_MIN,
+  PLAYBACK_RATE_STEP,
   MATCH_MODES,
   BALL_STATUS_FIELDS,
   NULLABLE_BALL_STATUS_FIELDS,
@@ -285,7 +287,7 @@ test('constants.js 点名常量取原版实测值', async () => {
   assert.equal(FINISH_DELAY_SEC, 0.38);
   assert.equal(MIN_SEATS, 2);
   assert.equal(MAX_SEATS, 8);
-  assert.deepEqual(PLAYBACK_RATES, [0.5, 1, 2]);
+  assert.deepEqual([PLAYBACK_RATE_MIN, PLAYBACK_RATE_MAX, PLAYBACK_RATE_STEP], [0.5, 5, 0.1]);
   const constants = await import('../src/config/constants.js');
   for (const [name, value] of Object.entries(constants)) {
     if (typeof value === 'number' || Array.isArray(value)) {
@@ -312,7 +314,7 @@ test('BALL_STATUS_FIELDS 覆盖 14 个字段且共享枚举数组冻结', () => 
     'surfTicks',
   ]);
   assert.deepEqual([...NULLABLE_BALL_STATUS_FIELDS], ['charmedById', 'grappleTargetId', 'grappledById']);
-  for (const list of [BALL_STATUS_FIELDS, NULLABLE_BALL_STATUS_FIELDS, PLAYBACK_RATES, MATCH_MODES]) {
+  for (const list of [BALL_STATUS_FIELDS, NULLABLE_BALL_STATUS_FIELDS, MATCH_MODES]) {
     assert.equal(Object.isFrozen(list), true);
   }
 });

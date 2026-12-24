@@ -7,8 +7,8 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%23ffdb39' stroke='%23ffdb39' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3l6 2 17 18-3 3L5 9zM29 3l-6 2-6 7 3 3 7-6zM12 17l-6 6 3 3 6-6z'/%3E%3Cpath stroke-width='3' d='M18 27l9-9M5 18l9 9M4 28l4-4m16 0 4 4'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="./styles/tokens.css?v=8d9b9d432be6" />
     <link rel="stylesheet" href="./styles/base.css?v=3e30629a1b8d" />
-    <link rel="stylesheet" href="./styles/arena.css?v=3506c7d70add" />
-    <link rel="stylesheet" href="./styles/picker.css?v=265f2cf6dcb4" />
+    <link rel="stylesheet" href="./styles/arena.css?v=e7925f4521b2" />
+    <link rel="stylesheet" href="./styles/picker.css?v=2a40794b7142" />
     <link rel="stylesheet" href="./styles/rules.css?v=490bfa014ba3" />
     <link rel="stylesheet" href="./styles/settings.css?v=9283abe1364f" />
     <link rel="stylesheet" href="./styles/title.css?v=7bc2b49e1447" />
@@ -27,6 +27,7 @@
           <strong>小球对决</strong>
           <small>ORB DUEL</small>
         </div>
+        <time id="timer"></time>
         <div class="row">
           <button id="home" class="icon" title="主菜单">
             <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 9v11h12V9" /></svg>
@@ -61,11 +62,11 @@
           <button id="help" title="角色说明" class="icon">?</button>
         </div>
         <button id="play"></button>
-        <div class="row" id="rates">
-          <button>0.5×</button>
-          <button class="on">1×</button>
-          <button>2×</button>
-        </div>
+        <label id="speed">
+          <span class="hide">速度</span>
+          <input id="rate" type="range" aria-label="战斗速度" />
+          <output id="rate-value" for="rate"></output>
+        </label>
       </footer>
     </main>
     <dialog id="title" aria-labelledby="title-name">
@@ -192,18 +193,20 @@
         "./src/client/roles/time.js": "./src/client/roles/time.js?v=36bda98f4f83",
         "./src/client/roles/vampire.js": "./src/client/roles/vampire.js?v=fb34d8363323",
         "./src/client/roles/wind.js": "./src/client/roles/wind.js?v=d0abbec04ba6",
-        "./src/client/runtime/controller.js": "./src/client/runtime/controller.js?v=1dc636b96763",
+        "./src/client/runtime/controller.js": "./src/client/runtime/controller.js?v=9310c73d071a",
         "./src/client/runtime/random-roster.js": "./src/client/runtime/random-roster.js?v=1227b8d7a5b1",
-        "./src/client/ui/controls.js": "./src/client/ui/controls.js?v=d5dd89a16b51",
-        "./src/client/ui/hud.js": "./src/client/ui/hud.js?v=abca27fae0d3",
-        "./src/client/ui/picker.js": "./src/client/ui/picker.js?v=9ecaefca027c",
+        "./src/client/ui/ability-radar.js": "./src/client/ui/ability-radar.js?v=f89b273eb965",
+        "./src/client/ui/controls.js": "./src/client/ui/controls.js?v=30d5ba19069f",
+        "./src/client/ui/hud.js": "./src/client/ui/hud.js?v=55808d611003",
+        "./src/client/ui/picker.js": "./src/client/ui/picker.js?v=4365ae567a2a",
         "./src/client/ui/rules.js": "./src/client/ui/rules.js?v=c972919a214e",
         "./src/client/ui/settings.js": "./src/client/ui/settings.js?v=e0aac774f8da",
         "./src/client/ui/title.js": "./src/client/ui/title.js?v=9b8782906842",
         "./src/client/vfx/store.js": "./src/client/vfx/store.js?v=4c8131489fd6",
+        "./src/config/abilities.js": "./src/config/abilities.js?v=6a3f25daf2e7",
         "./src/config/balance.js": "./src/config/balance.js?v=0adf98ca4181",
         "./src/config/catalog.js": "./src/config/catalog.js?v=e486c894bb77",
-        "./src/config/constants.js": "./src/config/constants.js?v=69d3ba938e6f",
+        "./src/config/constants.js": "./src/config/constants.js?v=34596f7c5690",
         "./src/engine/MatchEngine.js": "./src/engine/MatchEngine.js?v=86bbf4aaab40",
         "./src/engine/context.js": "./src/engine/context.js?v=a77f00f8dad1",
         "./src/engine/pipeline/collisions.js": "./src/engine/pipeline/collisions.js?v=67f16a094089",

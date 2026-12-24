@@ -284,13 +284,9 @@ function createMockRoot(ctxFactory) {
   register.add('button', 'sound');
   register.add('path', 'wave');
   register.add('button', 'full');
-  const rates = register.add('div', 'rates');
-  for (const label of ['0.5×', '1×', '2×']) {
-    const button = createMockElement('button', '', hook);
-    button.textContent = label;
-    if (label === '1×') button.className = 'on';
-    rates.appendChild(button);
-  }
+  register.add('input', 'rate');
+  register.add('output', 'rate-value');
+  register.add('time', 'timer');
 
   const options = register.add('dialog', 'options');
   const rules = register.add('dialog', 'rules');

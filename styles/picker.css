@@ -116,7 +116,7 @@
 .bio {
   flex: 1 0 auto;
   display: grid;
-  grid-template-columns: clamp(150px, 24vw, 300px) minmax(0, 1fr);
+  grid-template-columns: minmax(110px, 0.7fr) minmax(0, 1.5fr) auto;
   align-items: center;
   gap: clamp(12px, 2.4vw, 32px);
   padding: 8px clamp(16px, 3vw, 44px);
@@ -169,6 +169,83 @@
   color: #d4d4de;
 }
 
+/* Ability radar */
+.radar {
+  width: clamp(236px, 36vh, 330px);
+  margin: 0;
+}
+
+.radar svg {
+  display: block;
+  width: 100%;
+  fill: none;
+  stroke: var(--ink-primary);
+  overflow: visible;
+}
+
+.radar .rim-blocks {
+  stroke-width: 11;
+  stroke-dasharray: 6 30.78;
+}
+
+.radar .dial {
+  fill: rgba(0, 0, 0, 0.45);
+}
+
+.radar polygon {
+  fill: var(--t);
+  fill-opacity: 0.62;
+  stroke: var(--t);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.radar .axes {
+  stroke-width: 1.2;
+}
+
+.radar .unknown {
+  stroke-dasharray: 3 5;
+}
+
+.radar text {
+  fill: var(--ink-primary);
+  stroke: none;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.radar .scale text {
+  font-size: 10px;
+  paint-order: stroke;
+  stroke: #000;
+  stroke-width: 2.5px;
+}
+
+.radar .grade {
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.radar .axis-name {
+  font-size: 14px;
+}
+
+.radar figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.radar figcaption b {
+  color: var(--t);
+}
+
 .showcase {
   flex: none;
   padding: 0 12px 10px;
@@ -219,7 +296,7 @@
 
 #skill-demo {
   display: block;
-  width: min(100%, 98dvh);
+  width: min(100%, 72dvh);
   height: auto;
   margin: 0 auto;
   border: 3px solid var(--border-arena);
@@ -355,6 +432,30 @@
 }
 
 @media (max-width: 1100px) {
+  /* Portrait stacks above the text so the radar keeps its size */
+  .bio {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 18px;
+  }
+
+  .hero {
+    align-self: end;
+  }
+
+  .hero .art {
+    width: 92px;
+    margin: 0;
+  }
+
+  .info {
+    grid-area: 2 / 1;
+    align-self: start;
+  }
+
+  .radar {
+    grid-area: 1 / 2 / span 2;
+  }
+
   #options {
     --roster-columns: 4;
     --roster-width: 288px;
@@ -408,14 +509,6 @@
     width: 130px;
     justify-content: center;
   }
-
-  .bio {
-    grid-template-columns: 110px minmax(0, 1fr);
-  }
-
-  .hero .art {
-    max-width: 110px;
-  }
 }
 
 /* Phones: roster becomes a two-row strip above the showcase */
@@ -451,10 +544,24 @@
   }
 
   .bio {
-    grid-template-columns: 104px minmax(0, 1fr);
+    grid-template-columns: 84px minmax(0, 1fr);
     align-items: start;
     gap: 10px;
     padding: 10px 12px;
+  }
+
+  .hero {
+    align-self: start;
+  }
+
+  .info {
+    grid-area: auto;
+  }
+
+  .radar {
+    grid-area: auto / 1 / auto / -1;
+    justify-self: center;
+    width: min(100%, 290px);
   }
 
   .info p {

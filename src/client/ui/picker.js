@@ -4,6 +4,7 @@ import { createConfigureCommand } from '../../protocol/commands.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { RoleVisualRegistry } from '../roles/index.js';
 import { pickRandomRoles } from '../runtime/random-roster.js';
+import { abilityRadarHtml } from './ability-radar.js';
 
 const HOVER_PREVIEW_MS = 220;
 
@@ -132,7 +133,7 @@ export class PickerView {
     detail.innerHTML =
       `<div class="bio"><div class="hero">${heroHtml}</div>` +
       `<div class="info"><div class="identity"><h2>${meta.name}</h2><b>♥ ${meta.hp}</b><span>${style}</span></div>` +
-      `<h4>${skill} · ${trigger}</h4><p>${meta.description}</p></div></div>` +
+      `<h4>${skill} · ${trigger}</h4><p>${meta.description}</p></div>${abilityRadarHtml(roleKey)}</div>` +
       `<div class="showcase"><div class="preview-tools"><strong id="demo-state">技能演示</strong>` +
       `${stageButtonsHtml}` +
       `<button type="button" id="auto-stage">轮播</button>` +

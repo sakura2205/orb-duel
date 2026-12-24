@@ -3,7 +3,8 @@ import {
   DEFAULT_ARENA_WIDTH,
   DT,
   FRAME_DELTA_MAX_SEC,
-  PLAYBACK_RATES,
+  PLAYBACK_RATE_MAX,
+  PLAYBACK_RATE_MIN,
   PREVIEW_ARENA_HEIGHT,
   PREVIEW_ARENA_WIDTH,
 } from '../../config/constants.js';
@@ -221,10 +222,9 @@ export class GameController {
 
   setRate(rate) {
     const parsed = Number(rate);
-    if (!Number.isFinite(parsed) || parsed <= 0) return;
-    if (PLAYBACK_RATES.length && !PLAYBACK_RATES.includes(parsed)) return;
-    this.rate = parsed;
-    this.controls?.syncRate?.(parsed);
+    if (!Number.isFinite(parsed)) return;
+    this.rate = Math.min(PLAYBACK_RATE_MAX, Math.max(PLAYBACK_RATE_MIN, parsed));
+    this.controls?.syncRate?.(this.rate);
   }
 
   togglePlay() {

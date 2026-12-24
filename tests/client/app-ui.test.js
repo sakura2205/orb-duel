@@ -153,13 +153,8 @@ function createMockRoot({ withTitle = false } = {}) {
   const sound = register('button', 'sound');
   const wave = register('path', 'wave');
   const full = register('button', 'full');
-  const rates = register('div', 'rates');
-  for (const label of ['0.5×', '1×', '2×']) {
-    const b = createMockElement('button');
-    b.textContent = label;
-    if (label === '1×') b.className = 'on';
-    rates.appendChild(b);
-  }
+  register('input', 'rate');
+  register('output', 'rate-value');
 
   const title = withTitle ? register('dialog', 'title') : null;
   if (withTitle) {
@@ -424,7 +419,7 @@ test('mountApp 完整端到端流程：惰性肖像、HUD、选角、尺寸对�
     assert.equal(app.getSnapshot().mode, 'ready');
     assert.equal(root._getCreatedPortraitCanvases(), 0, 'portraits must NOT render eagerly at startup');
     assert.equal(root.getElementById('hud').className, '');
-    assert.equal(root.getElementById('hud').children[2].className, 'fighter right');
+    assert.equal(root.getElementById('hud').children[1].className, 'fighter right');
     assert.match(root.getElementById('play').textContent, /开始对战/);
 
     // 2. #rules 已渲染全部 27 角色并采用 WCAG AA uiText，背景点击可关闭
@@ -456,11 +451,15 @@ test('mountApp 完整端到端流程：惰性肖像、HUD、选角、尺寸对�
     app.tickFrame(48);
     assert.ok(app.getSnapshot().tick > 0);
 
-    const rateBtns = root.getElementById('rates').children;
-    rateBtns[2].onclick();
-    assert.equal(app.controller.rate, 2);
-    assert.equal(rateBtns[2].getAttribute('aria-pressed'), 'true');
-    assert.equal(rateBtns[1].getAttribute('aria-pressed'), 'false');
+    const rate = root.getElementById('rate');
+    assert.deepEqual([rate.min, rate.max, rate.value], ['0.5', '5', '1']);
+    rate.value = '3.7';
+    rate.oninput();
+    assert.equal(app.controller.rate, 3.7);
+    assert.equal(root.getElementById('rate-value').textContent, '3.7×');
+    app.controller.setRate(99);
+    assert.equal(app.controller.rate, 5, '超出范围时收敛到上限');
+    app.controller.setRate(1);
 
     // 全屏拒绝安全无未捕获异常
     root.getElementById('full').onclick();
