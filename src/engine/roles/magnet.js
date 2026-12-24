@@ -2,20 +2,21 @@ import { launchAngle } from '../rules/ballistics.js';
 // 磁匠（magnet）引擎插件：磁刃（磁盘）去程回程与磁锁。
 // 等价基线 src/skills/magnet.js：充能 780 tick（仅冻结暂停，咬合只挡出刃）后向最近球
 // 掷出磁盘（missiles 集合 kind 'disc'，由本插件自行推进、管线 fly 跳过）；
-// 去程 9/tick 命中 12 + floor(shield×0.95)，抵达目标后直线滑行 14 tick；
-// 触界或滑行耗尽，朝主人当时的位置直线折返，回程 10/tick 命中 5 + floor(shield×0.95)，
+// 去程 12/tick 命中 12 + floor(shield×0.95)，抵达目标后直线滑行 14 tick；
+// 触界或滑行耗尽，朝主人当时的位置直线折返，回程 14/tick 命中 5 + floor(shield×0.95)，
 // 回程命中"去程最后一个被打球"触发磁锁（充能 +120）并回收（距主人 ≤28），未被回收则出界消散；
 // 磁盘经过重力黑洞 210 内减速 0.4，去程进入 55 核心立即折返；
 // 沿途切除 48 内任意存活园丁的荆棘（deployable_destroyed 'thorn' 自动发射）。
 // 契约说明：基线伤害/目标选择均无阵营过滤（FFA 全体其他球），此处保持等价。
+import { TRAINING_DUMMY } from '../../config/catalog.js';
 import { BALL_RADIUS } from '../../config/constants.js';
 import { applyDamage, releaseGrapple } from '../rules/damage.js';
 
 const MAGNET_COOLDOWN_TICKS = 780;
 const OUTBOUND_DAMAGE = 12;
 const RETURN_DAMAGE = 5;
-export const OUTBOUND_SPEED = 9;
-const RETURN_SPEED = 10;
+export const OUTBOUND_SPEED = 12;
+const RETURN_SPEED = 14;
 const SLOW_FACTOR = 0.4;
 const WELL_CORE_RANGE = 55;
 const WELL_HORIZON = 210;
@@ -129,13 +130,14 @@ export function advanceDisc(ball, ctx, disc) {
     disc.hitIds = {};
     return;
   }
-  const speed = (disc.back ? RETURN_SPEED : OUTBOUND_SPEED) * (slowed ? SLOW_FACTOR : 1);
+  const baseSpeed = disc.back ? (disc.returnSpeed ?? RETURN_SPEED) : (disc.outboundSpeed ?? OUTBOUND_SPEED);
+  const speed = baseSpeed * (slowed ? SLOW_FACTOR : 1);
   disc.x += speed * Math.cos(disc.angle);
   disc.y += speed * Math.sin(disc.angle);
   // ④ 割荆棘：48 内存活园丁的荆棘（等价基线 v === 4 分支，先于命中判定）
   for (const thorn of [...state.entities.thorns]) {
     const gardener = thorn.ownerId != null ? ctx.ballById(thorn.ownerId) : null;
-    if (!gardener || !isAlive(gardener) || gardener.roleKey !== 'garden') continue;
+    if (!gardener || !isAlive(gardener) || (gardener.roleKey !== 'garden' && gardener.roleKey !== TRAINING_DUMMY.key)) continue;
     if ((thorn.x - disc.x) ** 2 + (thorn.y - disc.y) ** 2 <= THORN_CUT_RANGE_SQ) {
       ctx.destroyEntity(thorn, { destroyerId: ball.id });
     }

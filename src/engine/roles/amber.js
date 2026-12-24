@@ -1,7 +1,7 @@
 import { launchAngle } from '../rules/ballistics.js';
 import { dist, nearestEnemies } from '../rules/targeting.js';
 import { advanceBees, BEE_SPEED } from './hive.js';
-import { advanceDisc, OUTBOUND_SPEED } from './magnet.js';
+import { advanceDisc } from './magnet.js';
 
 const PERIOD = 600;
 const LIMIT = 3;
@@ -64,8 +64,10 @@ function release(ctx, ball, c, target) {
     ctx.spawnEntity('missiles', { ...from, vx: BEE_SPEED * Math.cos(angle),
       vy: BEE_SPEED * Math.sin(angle), honey: false, endTick: ctx.tick + 780 }, 780);
   } else if (item.kind === 'disc') {
-    ctx.spawnEntity('missiles', { ...from, targetId: target.id, back: false, glideTicks: 0,
-      tagId: null, angle: launchAngle(ctx, c, target, OUTBOUND_SPEED * 120, 0.05), hitIds: {}, tail: [] });
+    // 收藏家释放的磁刃保留原速。
+    const outboundSpeed = 9;
+    ctx.spawnEntity('missiles', { ...from, outboundSpeed, returnSpeed: 10, targetId: target.id, back: false, glideTicks: 0,
+      tagId: null, angle: launchAngle(ctx, c, target, outboundSpeed * 120, 0.05), hitIds: {}, tail: [] });
   } else {
     const angle = launchAngle(ctx, c, target, 720);
     const shot = ctx.launchShard(ball, c, angle, {
