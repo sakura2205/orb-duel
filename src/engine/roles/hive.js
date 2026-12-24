@@ -1,9 +1,9 @@
 import { launchAngle, advanceShot } from '../rules/ballistics.js';
 // 蜂群女王（hive）引擎插件：扇形放蜂、蜂刺与蜂蜜减速。
-// 每 420 tick 孵出 3 只工蜂；存活敌人至少 3 名时孵出 4 只并获得 5 盾（上限 12）
-// 工蜂飞行 780 tick，碰墙反弹，36 距离内蜇出 4 伤
+// 每 420 tick 孵出 3 只工蜂；存活敌人至少 3 名时孵出 4 只并获得 3 盾（上限 8）
+// 工蜂飞行 660 tick，碰墙反弹，36 距离内蜇出 4 伤
 // 后化为蜂蜜（300 tick）；目标处于击退/踏浪/半血狂战加成且与蜂相向时改判撞散
-//（无伤害、蜂同样化蜜，等价基线 '撞散' 分支）；蜂蜜每 tick 刷新 65 距离内
+//（无伤害、蜂同样化蜜，等价基线 '撞散' 分支）；蜂蜜每 tick 刷新 42 距离内
 // 非施法者的 slowUntil = tick + 12（0.65 减速由移动链统一实现）。
 // 工蜂归 entities.missiles（kind 'bee'，管线 fly 跳过，由本插件推进，移除时经
 // destroyEntity 自动发 deployable_destroyed entityKind 'bee'）；蜂蜜归
@@ -13,11 +13,11 @@ import { DT } from '../../config/constants.js';
 import { nearestEnemies } from '../rules/targeting.js';
 
 const HATCH_PERIOD_TICKS = 420;
-const BEE_LIFE_TICKS = 780;
+const BEE_LIFE_TICKS = 660;
 const HONEY_LIFE_TICKS = 300;
 const BEE_STING_DAMAGE = 4;
 const BEE_STING_RADIUS = 36;
-const HONEY_SLOW_RADIUS = 65;
+const HONEY_SLOW_RADIUS = 42;
 const HONEY_SLOW_TICKS = 12;
 export const BEE_SPEED = 610;
 
@@ -59,6 +59,7 @@ function stingIntoHoney(ctx, ball, bee, target) {
   ctx.spawnEntity('honey', {
     kind: 'honey',
     ownerId: ball.id,
+    radius: HONEY_SLOW_RADIUS,
     x: bee.x,
     y: bee.y,
     endTick: tick + HONEY_LIFE_TICKS,
@@ -80,7 +81,7 @@ export const hivePlugin = {
       const targets = nearestEnemies(ball, state);
       const crowded = targets.length >= 3;
       const spread = crowded ? [-0.16, -0.05, 0.05, 0.16] : [-0.105, 0, 0.105];
-      if (crowded) ball.shield = Math.min(12, ball.shield + 5);
+      if (crowded) ball.shield = Math.min(8, ball.shield + 3);
       for (const offset of spread) {
         if (!targets.length) break;
         const angle = launchAngle(ctx, ball, targets[0], BEE_SPEED, 0.035) + offset;
@@ -136,7 +137,7 @@ export function advanceBees(ball, ctx) {
       stingIntoHoney(ctx, ball, bee, target);
     }
   }
-  // ③ 蜂蜜推进：到期移除；每 tick 刷新 65 内非施法者的减速（等价基线 honey 分支，
+  // ③ 蜂蜜推进：到期移除；每 tick 刷新 42 内非施法者的减速（等价基线 honey 分支，
   //    含阵亡球，与基线一致；slowUntil 直接覆盖刷新）
   for (const pool of honeyPoolsOf(ctx, ball)) {
     if (tick >= pool.endTick) {
@@ -144,7 +145,7 @@ export function advanceBees(ball, ctx) {
       continue;
     }
     for (const t of state.balls) {
-      if (t !== ball && Math.hypot(t.x - pool.x, t.y - pool.y) < HONEY_SLOW_RADIUS) {
+      if (t !== ball && Math.hypot(t.x - pool.x, t.y - pool.y) < (pool.radius ?? HONEY_SLOW_RADIUS)) {
         t.slowUntil = tick + HONEY_SLOW_TICKS;
       }
     }

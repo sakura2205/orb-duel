@@ -176,6 +176,11 @@ function currentBalance(source) {
     ["连接最近两个敌人 4 秒","每 5 秒从随机角度向两侧甩出长 435 像素的丝线，随机顺逆时针扫一圈。1.5 秒内扫到两人就相连，只扫到一人则与自己相连。牵线持续 4 秒"],
     ["单挑连接自己与敌人，单向传伤。","连接自己时只向敌人传伤。"],
   );
+  changes.push(
+    ["5 点护盾（上限 12 点）","3 点护盾（上限 8 点）"],
+    ["工蜂，沿直线飞行，撞墙反弹。","工蜂，直线飞行最多 5.5 秒，撞墙反弹。"],
+    ["蜂蜜保留 2.5 秒，减速 35%。","蜂蜜保留 2.5 秒，半径 42 像素内减速 35%。"],
+  );
   const description = changes.reduce((text, [before, after]) => text.replace(before, after), source.description);
   const specialty = source.specialty?.map((label) => ({
     '8.2 秒雷击': '7.5 秒雷击',
