@@ -1,14 +1,9 @@
-// 雷电法（lightning）引擎插件：蓄能雷击链与电火花。
-// 等价基线 src/skills/lightning.js + step.js 内联火花引爆：
-// 每 tick 蓄能（984 tick 满蓄，电猫数 = floor(storm×6/984)；冻结完全暂停、
-// 被咬合只充能不放）。满蓄放链：距离升序逐跳（首跳 14 + floor(shield×3/8)，
-// 后续跳 10 + ...），主目标附着电火花（8 伤害，420 tick 后或撞墙引爆，
-// 到期引爆减 2，转移保留期限）。火花引爆为引擎级状态（全局相位 20）。
-// 契约 helper：模块级导出 processSparks（全局相位 20）与 detonateSpark（移动管线调用）。
+// 预判落雷，只有落点内有敌球时才从最近的命中者逐跳传导。
+import { landingPoint } from '../rules/ballistics.js';
 import { applyDamage, releaseGrapple } from '../rules/damage.js';
 
 const CAPACITY = 6;
-const STORM_TIME = 984;
+const STORM_TIME = 900;
 const VOLTS = 14;
 const CHAIN_DAMAGE = 10;
 const SPARK_DAMAGE = 8;
@@ -60,21 +55,34 @@ export const lightningPlugin = {
     return { storm: 0, n: 0, lastAt: -1 };
   },
   onTick(ball, ctx) {
-    // 冻结时完全暂停蓄能（等价基线 discharge 循环首部 continue）
-    if (ball.frozenTicks > 0) return;
     const rs = ball.roleState;
-    rs.storm = Math.min(STORM_TIME, rs.storm + 1);
-    rs.n = Math.floor((rs.storm * CAPACITY) / STORM_TIME);
-    // 被咬合时不放链（蓄能保持封顶，等价基线 held 检查）
-    if (ball.grappledById != null || rs.storm < STORM_TIME) return;
-    rs.storm = 0;
-    rs.n = 0;
+    if (ball.frozenTicks <= 0) {
+      rs.storm = Math.min(STORM_TIME, rs.storm + 1);
+      rs.n = Math.floor((rs.storm * CAPACITY) / STORM_TIME);
+    }
+    const enemies = () => ctx.state.balls.filter(t => t.alive && t.factionId !== ball.factionId);
+    if (!rs.warning) {
+      if (ball.frozenTicks > 0 || ball.grappledById != null || rs.storm < STORM_TIME) return;
+      const target = enemies().sort((a,b) => Math.hypot(a.x-ball.x,a.y-ball.y) - Math.hypot(b.x-ball.x,b.y-ball.y))[0];
+      if (!target) return;
+      rs.warning = { ...landingPoint(ctx, target, 0.42), r: 86, left: 54 };
+      rs.storm = rs.n = 0;
+      return;
+    }
+    const point = rs.warning;
+    if (--point.left > 0) return;
+    rs.warning = null;
     rs.lastAt = ctx.tick;
-    // 目标链：其他存活球按距离升序（含友军，等价基线）
-    const targets = ctx.state.balls
-      .filter((other) => other !== ball && other.alive)
-      .sort((a, b) => Math.hypot(a.x - ball.x, a.y - ball.y) - Math.hypot(b.x - ball.x, b.y - ball.y));
-    if (!targets.length) return;
+    const candidates = enemies();
+    const targets = [];
+    let start = point;
+    while (candidates.length) {
+      const distance = t => Math.hypot(t.x - start.x, t.y - start.y);
+      candidates.sort((a,b) => distance(a) - distance(b));
+      if (distance(candidates[0]) > (targets.length ? 245 : point.r)) break;
+      start = candidates.shift();
+      targets.push(start);
+    }
     const hops = [];
     let primary;
     for (let i = 0; i < targets.length; i++) {

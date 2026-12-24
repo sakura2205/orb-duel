@@ -1,11 +1,11 @@
 import { ROLE_PALETTE } from '../design/palette.js';
-import { TAU, circle, poly } from '../render/primitives.js';
+import { TAU, circle, poly, line } from '../render/primitives.js';
 import { drawOrbHp, drawOrbShell } from '../render/orb-base.js';
 import { BALL_RADIUS } from '../../config/constants.js';
 
 const ROLE_KEY = 'time';
 const AMBER = '#ffbf38';
-const TIME_CYCLE = 1038;
+const TIME_CYCLE = 750;
 
 function drawDial(ctx, r, part) {
   ctx.save();
@@ -90,6 +90,25 @@ export const plugin = Object.freeze({
 
   drawUnderlay(ctx, frame) {
     const ball = frame?.ball;
+    const wire = ball?.roleState?.wire;
+    if (wire && ball.alive) {
+      const { vertical, at, warm, left } = wire;
+      const length = vertical ? frame.snapshot.height : frame.snapshot.width;
+      const color = warm ? '#ffce5666' : '#ffe296';
+      ctx.save();
+      if (vertical) ctx.translate(at, 0);
+      else { ctx.translate(0, at); ctx.rotate(-Math.PI / 2); }
+      line(ctx, 0, 0, 0, length, '#ffb82c33', 10);
+      line(ctx, 0, 0, 0, length, color, 2);
+      for (let i = 0; i < length; i += 20) {
+        const size = i % 100 ? 4 : 9;
+        line(ctx, -size, i, size, i, color, 2);
+      }
+      ctx.translate(0, length / 2);
+      circle(ctx, 0, 0, 21, '#342409');
+      drawDial(ctx, 20, left / 360);
+      ctx.restore();
+    }
     const timeMarks = frame?.snapshot?.entities?.timeMarks;
     if (!ball || ball.alive === false || !Array.isArray(timeMarks) || timeMarks.length === 0) return;
 

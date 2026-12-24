@@ -1,7 +1,7 @@
 // 傀儡师（puppet）引擎插件：牵线连接与延迟传伤。
 // 等价基线 src/skills/expansion/puppet.js + expansion/index.js threads() 步末结算
 // （引擎侧传伤入队由 rules/damage.js 完成，条目 { ownerBallId, targetBallId, amount }）：
-// 每 720 tick 牵线距离最近的两枚其他存活球（场上仅一枚时另一端为傀儡师自身），
+// 旋转丝线捕捉至多两枚敌球，仅捕到一枚时另一端为傀儡师自身。
 // 线生命 480 tick，limit = min(场地对角 × 0.72, 两端距离 + 210)。任一端（含傀儡师）死亡
 // 线静默消失；超限（dist > limit）断弦双端各 14 伤、自然到期收弦双端各 10 伤（均不含
 // 傀儡师）。牵线实体记录落在 entities.links（LINK_SNAPSHOT_FIELDS 契约字段每 tick 刷新，
@@ -11,7 +11,8 @@
 //   本轮稍后断的线传导，快照遍历 + 步末统一摘除严格等价）；
 // ② 结算 state.transfers 传伤队列（shared = true 绝不再传导；按基线 for..of 活数组语义
 //   以活动索引遍历，结算中追加的条目同轮处理，队列最后清空）。
-const PUPPET_CAST_COOLDOWN_TICKS = 720;
+import { BALL_RADIUS } from '../../config/constants.js';
+const PUPPET_CAST_COOLDOWN_TICKS = 600;
 const PUPPET_LINK_LIFE_TICKS = 480;
 const PUPPET_LIMIT_DIAGONAL_RATIO = 0.72;
 const PUPPET_LIMIT_REACH_BONUS = 210;
@@ -101,17 +102,31 @@ export const puppetPlugin = {
     return { age: 0, lastAt: -1 };
   },
   onTick(ball, ctx) {
-    // 施法冷却（被咬合/冻结时暂停；无合格目标时冷却照常消耗，等价基线）
-    if (!ctx.ready(ball, PUPPET_CAST_COOLDOWN_TICKS)) return;
     const { state } = ctx;
-    // 端点候选：全部其他存活球（含友军，等价基线 enemies），按与傀儡师距离升序
-    const candidates = state.balls
-      .filter((other) => other !== ball && other.alive && other.hp > 0)
-      .sort((x, y) => Math.hypot(x.x - ball.x, x.y - ball.y) - Math.hypot(y.x - ball.x, y.y - ball.y));
-    const a = candidates[0];
-    if (!a) return;
-    // 仅一枚候选球时另一端为傀儡师自身（等价基线解构默认值 b = p）
-    const b = candidates[1] ?? ball;
+    const rs = ball.roleState;
+    if (ctx.ready(ball, PUPPET_CAST_COOLDOWN_TICKS)) {
+      rs.sweep = { angle: ctx.rng.next() * Math.PI, sign: ctx.rng.next() < 0.5 ? 1 : -1,
+        reach: 435, left: 180, ids: [] };
+    }
+    const sweep = rs.sweep;
+    if (!sweep) return;
+    sweep.angle += sweep.sign * Math.PI / 90;
+    const dx = Math.cos(sweep.angle), dy = Math.sin(sweep.angle);
+    sweep.ids = sweep.ids.filter(id => ctx.ballById(id)?.alive);
+    for (const t of state.balls) {
+      if (sweep.ids.length >= 2) break;
+      if (!t.alive || t.factionId === ball.factionId || sweep.ids.includes(t.id)) continue;
+      const x = t.x - ball.x, y = t.y - ball.y;
+      const along = Math.min(sweep.reach, Math.max(-sweep.reach, x * dx + y * dy));
+      if (Math.hypot(x - along * dx, y - along * dy) > BALL_RADIUS + 2) continue;
+      sweep.ids.push(t.id);
+    }
+    sweep.left--;
+    if (sweep.left > 0 && (sweep.ids.length < 2 || state.entities.links.some(link => link.ownerId === ball.id))) return;
+    rs.sweep = null;
+    if (!sweep.ids.length) return;
+    const a = ctx.ballById(sweep.ids[0]);
+    const b = sweep.ids.length > 1 ? ctx.ballById(sweep.ids[1]) : ball;
     const distance = Math.hypot(a.x - b.x, a.y - b.y);
     const limit = Math.min(
       Math.hypot(state.width, state.height) * PUPPET_LIMIT_DIAGONAL_RATIO,

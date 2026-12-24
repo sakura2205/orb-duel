@@ -45,6 +45,29 @@ export const plugin = Object.freeze({
     ctx.restore();
   },
 
+  drawUnderlay(ctx, { ball, snapshot }) {
+    const sweep = ball?.roleState?.sweep;
+    if (!sweep) return;
+    for (const id of sweep.ids) {
+      const t = snapshot.balls.find(b => b.id === id);
+      if (t) {
+        linePt(ctx, ball, t, '#db98ff99', 2);
+        ring(ctx, t.x, t.y, 34, '#df9fff', 2);
+      }
+    }
+    ctx.save();
+    ctx.translate(ball.x, ball.y);
+    ctx.rotate(sweep.angle);
+    const r = sweep.reach;
+    for (const sign of [-1, 1]) {
+      poly(ctx, '#ae55ff30', 0,0, sign*r,0, sign*r*0.99,-sign*sweep.sign*r*0.12);
+      circle(ctx, sign*r, 0, 6, '#e7baff');
+    }
+    line(ctx, -r, 0, r, 0, '#ac54ff77', 7);
+    line(ctx, -r, 0, r, 0, '#ebcaff', 2);
+    ctx.restore();
+  },
+
   drawOverlay(ctx, frame) {
     const { ball, snapshot, visualFlags } = frame;
     if (!ball) return;

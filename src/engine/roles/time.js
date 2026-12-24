@@ -1,16 +1,13 @@
 // 时法师（time）引擎插件：时印标记与回溯。
-// 等价基线 src/skills/time.js：充能 1038 tick（冻结与咬合均暂停充能与施放）后随机
-// 标记一名其他存活球（timeMarks 集合，至多一枚），记录其位置（夹取到场地内）、
-// 速度与双方生命；倒计时 240 tick，每 6 tick 采样目标位置存入时标 path
+// 随机横纵时间线捕获第一名触线敌人，记录当时的位置、速度与双方生命。倒计时 240 tick，每 6 tick 采样目标位置存入时标 path
 //（供客户端回溯残影）。归零结算：先把施法者生命恢复到施放时（pendingHeal），
 // 目标已阵亡则作废；否则解除目标咬合、清除目标在时印之后生成的传送门与未成熟
 //（<90 tick）荆棘，把目标传送回时印位置并恢复其施放时速度、清空轨迹与击退，
 // 最后结算 9 + min(5, 损失) + round(12×min(1, 距离/480)) + floor(shield×0.85) 伤害。
-// 契约说明：基线目标选择为全体其他存活球（FFA 语义），无阵营过滤，保持等价。
 import { BALL_RADIUS } from '../../config/constants.js';
 import { applyDamage, releaseGrapple } from '../rules/damage.js';
 
-const TIME_COOLDOWN_TICKS = 1038;
+const TIME_COOLDOWN_TICKS = 750;
 const REWIND_TICKS = 240;
 const BASE_DAMAGE = 9;
 const LOST_BONUS_CAP = 5;
@@ -112,14 +109,24 @@ export const timePlugin = {
         return;
       }
     }
-    // ③ 施放：无时印且未冻结、未咬合、充能满；随机标记一名其他存活球
-    if (mark || ball.frozenTicks > 0 || ball.grappledById != null || rs.sand < TIME_COOLDOWN_TICKS) return;
-    const opponents = state.balls.filter((other) => other !== ball && isAlive(other));
-    if (!opponents.length) return;
-    const target = opponents[ctx.randomInt(opponents.length)];
+    if (mark) return;
+    // 在场地中段横放或竖放时间线，预热后只捕捉第一名触线敌球。
+    if (!rs.wire) {
+      if (ball.frozenTicks > 0 || ball.grappledById != null || rs.sand < TIME_COOLDOWN_TICKS) return;
+      const vertical = ctx.rng.next() < 0.5;
+      const at = (vertical ? state.width : state.height) * (0.25 + 0.5 * ctx.rng.next());
+      rs.wire = { vertical, at, warm: 24, left: 360 };
+      rs.sand = 0;
+      return;
+    }
+    const wire = rs.wire;
+    if (wire.warm > 0) { wire.warm--; return; }
+    const target = state.balls.find(t => t.factionId !== ball.factionId && isAlive(t)
+      && Math.abs((wire.vertical ? t.x : t.y) - wire.at) <= BALL_RADIUS);
+    if (--wire.left === 0 || target) rs.wire = null;
+    if (!target) return;
     const markX = Math.max(BALL_RADIUS, Math.min(state.width - BALL_RADIUS, target.x));
     const markY = Math.max(BALL_RADIUS, Math.min(state.height - BALL_RADIUS, target.y));
-    rs.sand = 0;
     rs.lastAt = ctx.tick;
     ctx.spawnEntity('timeMarks', {
       kind: 'timeMark',

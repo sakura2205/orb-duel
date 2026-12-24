@@ -8,7 +8,8 @@
     "start": "node tools/serve.js",
     "check:syntax": "node tools/check-syntax.js",
     "check:deps": "node tools/check-deps.js",
-    "verify": "npm run check:syntax && npm run check:deps && npm test"
+    "version:assets": "node tools/version-assets.js",
+    "verify": "node tools/version-assets.js --check && npm run check:syntax && npm run check:deps && npm test"
   },
   "engines": {
     "node": ">=20"

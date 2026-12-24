@@ -1,12 +1,12 @@
 import { ROLE_PALETTE } from '../design/palette.js';
-import { TAU, poly } from '../render/primitives.js';
+import { TAU, poly, circle, ring } from '../render/primitives.js';
 import { drawOrbHp, drawOrbShell } from '../render/orb-base.js';
 import { TICK_HZ } from '../../config/constants.js';
 
 const ROLE_KEY = 'lightning';
 const YELLOW = '#ffe435';
 const CAPACITY = 6;
-const STORM_TIME = 984;
+const STORM_TIME = 900;
 
 export const plugin = Object.freeze({
   roleKey: ROLE_KEY,
@@ -73,6 +73,19 @@ export const plugin = Object.freeze({
       poly(ctx, '#fffaa2', -3, -17, 9, -17, 1, -2, 10, -2, -4, 14, 1, 2, -9, 2);
       ctx.restore();
     }
+    ctx.restore();
+  },
+
+  drawUnderlay(ctx, { ball }) {
+    const w = ball?.roleState?.warning;
+    if (!w) return;
+    const f = w.left / 54;
+    circle(ctx, w.x, w.y, w.r, '#ffcf2726');
+    ring(ctx, w.x, w.y, w.r, '#ffe435', 2);
+    ring(ctx, w.x, w.y, w.r * f, '#fff6ae', 3);
+    ctx.save();
+    ctx.translate(w.x, w.y);
+    poly(ctx, '#fff2a2', 5,-22, -13,3, -2,3, -6,21, 14,-4, 3,-4);
     ctx.restore();
   },
 

@@ -4,7 +4,7 @@ import { drawOrbHp, drawOrbShell } from '../render/orb-base.js';
 
 const ROLE_KEY = 'charm';
 const PINK = '#ff78be';
-const LOVE_DELAY = 1020;
+const LOVE_DELAY = 900;
 
 export const plugin = Object.freeze({
   roleKey: ROLE_KEY,
@@ -71,6 +71,14 @@ export const plugin = Object.freeze({
 
   drawUnderlay(ctx, frame) {
     const ball = frame?.ball;
+    const heart = ball?.roleState?.heart;
+    if (heart && ball.alive) {
+      for (let i = 3; i > 0; i--) {
+        circle(ctx, heart.x - i * heart.vx * 2, heart.y - i * heart.vy * 2, 10 - 2*i, '#ff78be77');
+      }
+      drawHeart(ctx, heart.x, heart.y, 16, PINK);
+      drawHeart(ctx, heart.x, heart.y, 8, '#ffe1f4');
+    }
     const heartTraps = frame?.snapshot?.entities?.heartTraps;
     if (!ball || ball.alive === false || !Array.isArray(heartTraps) || heartTraps.length === 0) return;
 

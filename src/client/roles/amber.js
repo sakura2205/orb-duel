@@ -25,6 +25,9 @@ function specimen(ctx, item, t) {
     poly(ctx, '#35dedb', -8, 2, -6, -11, 0, -5, 6, -14, 8, 4);
     circle(ctx, 0, 1, 8, '#36e4dc');
     circle(ctx, 0, 3, 5, '#eaffff');
+  } else if (kind === 'leech') {
+    circle(ctx, 0, 0, 9, '#ff588b');
+    circle(ctx, 0, 0, 4, '#ffe1ef');
   } else if (kind === 'bottle') {
     ctx.fillStyle = '#fff';
     ctx.fillRect(-3, -12, 6, 7);

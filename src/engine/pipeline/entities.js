@@ -52,7 +52,10 @@ export function fly(ctx) {
           }
           glassHits[ball.id] = shard.born;
         }
-        if (shard.kind === 'stored_ice') applyChill(ctx, owner, ball);
+        if (shard.kind === 'leech' && !shard.released) {
+          const dealt = ctx.hit(owner, ball, shard.n, { reportHit: true, kind: 'dice_steal' });
+          ctx.heal(owner, dealt, 'dice_steal');
+        } else if (shard.kind === 'stored_ice') applyChill(ctx, owner, ball);
         else if (shard.kind === 'bottle') {
           ctx.blast(owner, ball, 55, 4, { kind: 'brew_splash', variant: ['red', 'blue', 'gold'][shard.type] });
         } else {
