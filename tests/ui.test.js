@@ -724,7 +724,7 @@ test('选角预览零污染：主对局暂停、预览独立推进、阶段切�
 
 // ── ⑤ 选角应用全流程（真实引擎 configure→start→推进） ────────────────
 
-test('选角应用全流程：锁定角色上场并开战，3 球混战真实推进', async () => {
+test('选角应用全流程：加席选人并开战，3 球混战真实推进', async () => {
   const shims = installGlobalShims();
   const root = createMockRoot((label) => createStrictCtx([], `apply:${label}`));
   let app;
@@ -738,8 +738,8 @@ test('选角应用全流程：锁定角色上场并开战，3 球混战真实推
     const clickSeats = (dataset) =>
       root.getElementById('seats').onclick({ target: { closest: () => ({ dataset }) } });
 
+    clickSeats({ add: '' });
     clickCards('gravity');
-    clickSeats({ seat: '2' });
     assert.equal(root.getElementById('seat-count').textContent, '3 / 8 人');
     root.getElementById('apply').onclick();
     assert.equal(root._options.open, false);

@@ -6,7 +6,8 @@ import { DEFAULT_VISUAL_FLAGS } from '../design/visual-flags.js';
 import { RoleVisualRegistry } from '../roles/index.js';
 import { SpriteCache } from './sprites.js';
 
-const PORTRAIT_SIZE = 320;
+/** 肖像逻辑画布边长；plugin.portrait 的缩放与偏移以此为准。 */
+export const PORTRAIT_SIZE = 320;
 const DEFAULT_PORTRAIT_TRANSFORM = Object.freeze({
   scale: 2.88,
   offsetX: 160,
@@ -21,6 +22,49 @@ function defaultCreateCanvas(root) {
   canvas.width = PORTRAIT_SIZE;
   canvas.height = PORTRAIT_SIZE;
   return canvas;
+}
+
+/** 在 ctx 当前变换下绘制一张 PORTRAIT_SIZE 见方的角色肖像。 */
+export function drawPortrait(ctx, { roleKey, registry, palette, sprites, time = 0 }) {
+  const meta = ROLE_BY_KEY[roleKey];
+  const plugin = registry.get(roleKey);
+  const { scale, offsetX, offsetY } = { ...DEFAULT_PORTRAIT_TRANSFORM, ...plugin.portrait };
+  const ball = createBallSnapshot({
+    id: 1,
+    slotIndex: 0,
+    roleKey,
+    factionId: 'f0',
+    alive: true,
+    x: 0,
+    y: 0,
+    hp: meta.hp,
+    maxHp: meta.hp,
+  });
+
+  ctx.save();
+  ctx.translate(offsetX, offsetY);
+  ctx.scale(scale, scale);
+  plugin.drawBody(ctx, {
+    ball,
+    snapshot: {
+      tick: 0,
+      elapsed: 0,
+      width: PORTRAIT_SIZE,
+      height: PORTRAIT_SIZE,
+      mode: 'ready',
+      balls: [ball],
+      entities: {},
+    },
+    palette,
+    rolePalette: palette?.[roleKey] ?? getRolePalette(roleKey),
+    time,
+    angle: 0,
+    vfx: null,
+    sprites,
+    visualFlags: DEFAULT_VISUAL_FLAGS,
+    isPortrait: true,
+  });
+  ctx.restore();
 }
 
 export class PortraitCache {
@@ -56,54 +100,7 @@ export class PortraitCache {
     canvas.height = PORTRAIT_SIZE;
 
     const ctx = canvas.getContext?.('2d');
-    if (ctx) {
-      const transform = plugin.portrait ?? DEFAULT_PORTRAIT_TRANSFORM;
-      const scale = Number.isFinite(transform.scale) ? transform.scale : DEFAULT_PORTRAIT_TRANSFORM.scale;
-      const offsetX = Number.isFinite(transform.offsetX)
-        ? transform.offsetX
-        : DEFAULT_PORTRAIT_TRANSFORM.offsetX;
-      const offsetY = Number.isFinite(transform.offsetY)
-        ? transform.offsetY
-        : DEFAULT_PORTRAIT_TRANSFORM.offsetY;
-
-      if (typeof ctx.setTransform === 'function') {
-        ctx.setTransform(scale, 0, 0, scale, offsetX, offsetY);
-      }
-
-      const ball = createBallSnapshot({
-        id: 1,
-        slotIndex: 0,
-        roleKey,
-        factionId: 'f0',
-        alive: true,
-        x: 0,
-        y: 0,
-        hp: meta.hp,
-        maxHp: meta.hp,
-      });
-
-      const rolePalette = this.palette?.[roleKey] ?? getRolePalette(roleKey);
-      plugin.drawBody(ctx, {
-        ball,
-        snapshot: {
-          tick: 0,
-          elapsed: 0,
-          width: PORTRAIT_SIZE,
-          height: PORTRAIT_SIZE,
-          mode: 'ready',
-          balls: [ball],
-          entities: {},
-        },
-        palette: this.palette,
-        rolePalette,
-        time: 0,
-        angle: 0,
-        vfx: null,
-        sprites: this.sprites,
-        visualFlags: DEFAULT_VISUAL_FLAGS,
-        isPortrait: true,
-      });
-    }
+    if (ctx) drawPortrait(ctx, { roleKey, registry: this.registry, palette: this.palette, sprites: this.sprites });
 
     const url = typeof canvas.toDataURL === 'function' ? canvas.toDataURL() : '';
     this._cache.set(roleKey, url);

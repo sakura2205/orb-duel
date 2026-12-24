@@ -1,26 +1,11 @@
-import {
-  ARENA_SIZE_MAX,
-  ARENA_SIZE_MIN,
-  ARENA_SIZE_STEP,
-  DEFAULT_ARENA_HEIGHT,
-  DEFAULT_ARENA_WIDTH,
-  MAX_SEATS,
-  MIN_SEATS,
-} from '../../config/constants.js';
+import { MAX_SEATS, MIN_SEATS } from '../../config/constants.js';
 import { ROLE_BY_KEY, ROLE_BY_LEGACY_ID, ROLE_CATALOG } from '../../config/catalog.js';
 import { createConfigureCommand } from '../../protocol/commands.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { RoleVisualRegistry } from '../roles/index.js';
+import { pickRandomRoles } from '../runtime/random-roster.js';
 
-export function snapSize(value) {
-  const num = Number(value);
-  const clamped = Math.min(
-    ARENA_SIZE_MAX,
-    Math.max(ARENA_SIZE_MIN, Number.isFinite(num) ? num : ARENA_SIZE_MIN),
-  );
-  const snapped = Math.round(clamped / ARENA_SIZE_STEP) * ARENA_SIZE_STEP;
-  return Math.min(ARENA_SIZE_MAX, Math.max(ARENA_SIZE_MIN, snapped));
-}
+const HOVER_PREVIEW_MS = 220;
 
 function resolveRoleKey(dataset) {
   if (!dataset) return null;
@@ -45,6 +30,7 @@ export class PickerView {
     onSelectStage,
     onReplayPreview,
     onClosePreview,
+    getArenaSize,
     onApply,
   } = {}) {
     this.root = root ?? globalThis.document ?? null;
@@ -56,10 +42,13 @@ export class PickerView {
     this.onSelectStage = onSelectStage ?? null;
     this.onReplayPreview = onReplayPreview ?? null;
     this.onClosePreview = onClosePreview ?? null;
+    this.getArenaSize = getArenaSize;
     this.onApply = onApply ?? null;
 
-    this.team = Array.from({ length: MAX_SEATS }, () => null);
-    this.locked = null;
+    /** 出战角色 key，长度恒在 MIN_SEATS～MAX_SEATS 之间，没有空位。 */
+    this.team = [];
+    /** 正在选人的席位下标；点击角色卡会替换该席位。 */
+    this.activeSeat = 0;
     this.shownRoleKey = null;
     this.cardsRendered = false;
     this.isOpen = false;
@@ -70,10 +59,6 @@ export class PickerView {
 
   byId(id) {
     return this.root?.getElementById?.(id) ?? null;
-  }
-
-  getMembers() {
-    return this.team.filter((roleKey) => roleKey != null);
   }
 
   ensureCardsRendered() {
@@ -93,13 +78,8 @@ export class PickerView {
 
   open(snapshot) {
     this.ensureCardsRendered();
-    const balls = snapshot?.balls ?? [];
-    this.team = Array.from({ length: MAX_SEATS }, (_, i) => balls[i]?.roleKey ?? null);
-    this.locked = null;
-    this.setSize(
-      snapshot?.width ?? DEFAULT_ARENA_WIDTH,
-      snapshot?.height ?? DEFAULT_ARENA_HEIGHT,
-    );
+    this.team = snapshot.balls.map((ball) => ball.roleKey);
+    this.activeSeat = 0;
     this.refreshSeats();
 
     const dialog = this.byId('options');
@@ -112,8 +92,7 @@ export class PickerView {
       }
     }
 
-    const initialRole = this.team[0] ?? 'sword';
-    this.show(initialRole, true);
+    this.show(this.team[0], true);
   }
 
   close() {
@@ -210,100 +189,28 @@ export class PickerView {
   }
 
   refreshSeats() {
-    const members = this.getMembers();
-    const count = members.length;
+    const count = this.team.length;
+    const activeRole = this.team[this.activeSeat];
 
-    const cards = this.byId('cards');
-    if (cards?.children) {
-      for (const el of cards.children) {
-        const rk = resolveRoleKey(el.dataset);
-        el.setAttribute?.('aria-pressed', String(this.locked != null && this.locked === rk));
-      }
+    for (const el of this.byId('cards')?.children ?? []) {
+      el.setAttribute?.('aria-pressed', String(resolveRoleKey(el.dataset) === activeRole));
     }
 
     const activeSeat = this.byId('active-seat');
     if (activeSeat) {
-      activeSeat.textContent =
-        this.locked == null
-          ? '点击角色锁定预览'
-          : `${ROLE_BY_KEY[this.locked]?.name ?? this.locked}${count === MAX_SEATS ? ' · 请先腾出空位' : ' · 点击空位上场'}`;
+      activeSeat.textContent = `正在为 P${this.activeSeat + 1} 选人 · ${ROLE_BY_KEY[activeRole].name}`;
     }
 
     const seatCount = this.byId('seat-count');
-    if (seatCount) {
-      seatCount.textContent = `${count} / ${MAX_SEATS} 人`;
-    }
-
-    const applyBtn = this.byId('apply');
-    if (applyBtn) {
-      applyBtn.disabled = count < MIN_SEATS;
-      applyBtn.textContent = count < MIN_SEATS ? '至少选择两人' : `开始对战 · ${count} 人`;
-    }
+    if (seatCount) seatCount.textContent = `${count} / ${MAX_SEATS} 人`;
 
     const seats = this.byId('seats');
     if (seats) {
-      seats.innerHTML = this.team
-        .map((roleKey, i) => {
-          const meta = roleKey ? ROLE_BY_KEY[roleKey] : null;
-          const ready = roleKey == null && this.locked != null;
-          const portraitHtml =
-            roleKey && this.portraits?.getImgHtml ? this.portraits.getImgHtml(roleKey) : '';
-          const seatContent =
-            roleKey == null
-              ? '<span class="vacant">＋</span> 空位'
-              : `${portraitHtml}${meta?.name ?? roleKey}`;
-          const removeBtn =
-            roleKey != null
-              ? `<button type="button" data-remove="${i}" aria-label="移除第${i + 1}位">×</button>`
-              : '';
-          return (
-            `<div class="seat" data-ready="${ready}">` +
-            `<button type="button" data-seat="${i}" ${roleKey != null || this.locked == null ? 'disabled' : ''}>` +
-            `<i>0${i + 1}</i>${seatContent}</button>${removeBtn}</div>`
-          );
-        })
-        .join('');
-    }
-  }
-
-  setSize(w, h) {
-    const widthEl = this.byId('wide');
-    const heightEl = this.byId('tall');
-    const sw = snapSize(w);
-    const sh = snapSize(h);
-    if (widthEl) widthEl.value = String(sw);
-    if (heightEl) heightEl.value = String(sh);
-    this.syncSizeUi();
-  }
-
-  syncSizeUi() {
-    const widthEl = this.byId('wide');
-    const heightEl = this.byId('tall');
-    const w = snapSize(widthEl?.value ?? DEFAULT_ARENA_WIDTH);
-    const h = snapSize(heightEl?.value ?? DEFAULT_ARENA_HEIGHT);
-    if (widthEl) widthEl.value = String(w);
-    if (heightEl) heightEl.value = String(h);
-
-    const ow = this.byId('ow');
-    if (ow) ow.value = String(w);
-    const oh = this.byId('oh');
-    if (oh) oh.value = String(h);
-    const ratio = this.byId('ratio');
-    if (ratio) ratio.textContent = `${w} × ${h}`;
-
-    this.byId('portrait')?.setAttribute?.('aria-pressed', String(w < h));
-    this.byId('landscape')?.setAttribute?.('aria-pressed', String(w > h));
-    this.byId('square')?.setAttribute?.('aria-pressed', String(w === h));
-
-    for (const el of this.root?.querySelectorAll?.('[data-ratio]') ?? []) {
-      el.textContent =
-        h > w
-          ? el.dataset?.ratio === '2'
-            ? '1 : 2'
-            : '2 : 3'
-          : el.dataset?.ratio === '2'
-            ? '2 : 1'
-            : '3 : 2';
+      seats.innerHTML =
+        this.team.map((roleKey, i) => this.#seatHtml(roleKey, i)).join('') +
+        (count < MAX_SEATS
+          ? '<button type="button" class="seat-add" data-add aria-label="加一名角色">＋</button>'
+          : '');
     }
   }
 
@@ -311,20 +218,49 @@ export class PickerView {
     clearTimeout(this.hoverTimer);
     this.hoverTimer = null;
 
-    const ids = ['seats', 'cards', 'wide', 'tall', 'landscape', 'portrait', 'square', 'apply', 'options'];
+    const ids = ['seats', 'cards', 'apply', 'options'];
     for (const id of ids) {
       const el = this.byId(id);
       if (!el) continue;
       el.onclick = null;
-      el.oninput = null;
       el.onpointerover = null;
-      el.onpointerout = null;
+      el.onpointerleave = null;
       el.onfocusin = null;
       el.onclose = null;
     }
-    for (const el of this.root?.querySelectorAll?.('[data-ratio]') ?? []) {
-      el.onclick = null;
-    }
+  }
+
+  #seatHtml(roleKey, i) {
+    const { name, color } = ROLE_BY_KEY[roleKey];
+    const removeBtn =
+      this.team.length > MIN_SEATS
+        ? `<button type="button" class="seat-remove" data-remove="${i}" aria-label="移除 P${i + 1}">×</button>`
+        : '';
+    return (
+      `<div class="seat" style="--t:${this.palette?.[roleKey]?.uiText ?? color}">` +
+      `<button type="button" data-seat="${i}" aria-pressed="${i === this.activeSeat}">` +
+      `<i>P${i + 1}</i>${this.portraits?.getImgHtml?.(roleKey) ?? ''}<span>${name}</span></button>${removeBtn}</div>`
+    );
+  }
+
+  /** 切换到某个席位，并展示该席位的角色。 */
+  #selectSeat(index) {
+    this.activeSeat = Math.min(index, this.team.length - 1);
+    this.refreshSeats();
+    this.byId('seats')?.querySelector?.(`[data-seat="${this.activeSeat}"]`)?.focus?.();
+    this.show(this.team[this.activeSeat]);
+  }
+
+  #removeSeat(index) {
+    if (this.team.length <= MIN_SEATS) return;
+    this.team.splice(index, 1);
+    this.#selectSeat(index < this.activeSeat ? this.activeSeat - 1 : this.activeSeat);
+  }
+
+  #addSeat() {
+    if (this.team.length >= MAX_SEATS) return;
+    this.team.push(...pickRandomRoles(1, { exclude: this.team }));
+    this.#selectSeat(this.team.length - 1);
   }
 
   #getStageButtons() {
@@ -334,22 +270,6 @@ export class PickerView {
       this.root?.querySelectorAll?.('[data-stage], [data-tier]') ??
       [];
     return Array.from(list);
-  }
-
-  #orient(vertical) {
-    const w = snapSize(this.byId('wide')?.value ?? DEFAULT_ARENA_WIDTH);
-    const h = snapSize(this.byId('tall')?.value ?? DEFAULT_ARENA_HEIGHT);
-    const shortSide = Math.min(w, h);
-    let longSide = Math.max(w, h);
-    let side = shortSide;
-    if (longSide === shortSide) {
-      longSide = snapSize(shortSide * 1.8);
-      side = snapSize(Math.min(shortSide, longSide / 1.8));
-      if (longSide === side) {
-        longSide = snapSize(side + ARENA_SIZE_STEP);
-      }
-    }
-    this.setSize(vertical ? side : longSide, vertical ? longSide : side);
   }
 
   #handleClose() {
@@ -367,126 +287,53 @@ export class PickerView {
     if (seats) {
       seats.onclick = (e) => {
         clearTimeout(this.hoverTimer);
-        const button = e?.target?.closest?.('button');
-        if (!button) return;
-        if (button.dataset?.remove != null) {
-          const idx = Number(button.dataset.remove);
-          if (idx >= 0 && idx < MAX_SEATS) this.team[idx] = null;
-        } else if (button.dataset?.seat != null) {
-          const seatIdx = Number(button.dataset.seat);
-          if (this.locked == null || this.team[seatIdx] !== null) return;
-          this.team[seatIdx] = this.locked;
-          this.locked = null;
-        } else {
-          return;
-        }
-        this.refreshSeats();
+        const dataset = e?.target?.closest?.('button')?.dataset;
+        if (!dataset) return;
+        if (dataset.add != null) this.#addSeat();
+        else if (dataset.remove != null) this.#removeSeat(Number(dataset.remove));
+        else if (dataset.seat != null) this.#selectSeat(Number(dataset.seat));
       };
     }
 
     const cards = this.byId('cards');
     if (cards) {
+      // 悬停预览其他角色，离开图鉴后回到当前席位的角色。
       cards.onpointerover = (e) => {
-        const el = e?.target?.closest?.('[data-role], [data-id]');
-        if (
-          this.locked != null ||
-          !el ||
-          el.contains?.(e.relatedTarget) ||
-          e.pointerType === 'touch'
-        ) {
-          return;
-        }
+        if (e.pointerType === 'touch') return;
+        const rk = resolveRoleKey(e?.target?.closest?.('[data-role], [data-id]')?.dataset);
         clearTimeout(this.hoverTimer);
-        const rk = resolveRoleKey(el.dataset);
-        if (rk) {
-          this.hoverTimer = setTimeout(() => this.show(rk), 220);
-        }
+        if (rk) this.hoverTimer = setTimeout(() => this.show(rk), HOVER_PREVIEW_MS);
       };
-
-      cards.onpointerout = (e) => {
-        const el = e?.target?.closest?.('[data-role], [data-id]');
-        if (!el || !el.contains?.(e.relatedTarget)) {
-          clearTimeout(this.hoverTimer);
-        }
+      cards.onpointerleave = () => {
+        clearTimeout(this.hoverTimer);
+        if (this.isOpen) this.show(this.team[this.activeSeat]);
       };
-
       cards.onfocusin = (e) => {
         clearTimeout(this.hoverTimer);
-        if (this.locked != null) return;
-        const el = e?.target?.closest?.('[data-role], [data-id]');
-        const rk = resolveRoleKey(el?.dataset);
+        const rk = resolveRoleKey(e?.target?.closest?.('[data-role], [data-id]')?.dataset);
         if (rk) this.show(rk);
       };
-
       cards.onclick = (e) => {
         clearTimeout(this.hoverTimer);
-        const el = e?.target?.closest?.('[data-role], [data-id]');
-        const rk = resolveRoleKey(el?.dataset);
+        const rk = resolveRoleKey(e?.target?.closest?.('[data-role], [data-id]')?.dataset);
         if (!rk) return;
-        this.locked = this.locked === rk ? null : rk;
+        this.team[this.activeSeat] = rk;
         this.refreshSeats();
         this.show(rk);
       };
     }
 
-    const widthEl = this.byId('wide');
-    const heightEl = this.byId('tall');
-    if (widthEl) widthEl.oninput = () => this.syncSizeUi();
-    if (heightEl) heightEl.oninput = () => this.syncSizeUi();
-
-    const landscapeBtn = this.byId('landscape');
-    if (landscapeBtn) landscapeBtn.onclick = () => this.#orient(false);
-
-    const portraitBtn = this.byId('portrait');
-    if (portraitBtn) portraitBtn.onclick = () => this.#orient(true);
-
-    const squareBtn = this.byId('square');
-    if (squareBtn) {
-      squareBtn.onclick = () => {
-        const w = snapSize(this.byId('wide')?.value ?? DEFAULT_ARENA_WIDTH);
-        const h = snapSize(this.byId('tall')?.value ?? DEFAULT_ARENA_HEIGHT);
-        const d = snapSize(Math.min(w, h));
-        this.setSize(d, d);
-      };
-    }
-
-    for (const el of this.root?.querySelectorAll?.('[data-ratio]') ?? []) {
-      el.onclick = () => {
-        const ratio = Number(el.dataset?.ratio);
-        if (!Number.isFinite(ratio) || ratio <= 0) return;
-        const curW = snapSize(this.byId('wide')?.value ?? DEFAULT_ARENA_WIDTH);
-        const curH = snapSize(this.byId('tall')?.value ?? DEFAULT_ARENA_HEIGHT);
-        const maxShort = Math.floor(ARENA_SIZE_MAX / ratio / ARENA_SIZE_STEP) * ARENA_SIZE_STEP;
-        const shortSide = snapSize(Math.min(curW, curH, maxShort));
-        const longSide = snapSize(shortSide * ratio);
-        if (curH > curW) this.setSize(shortSide, longSide);
-        else this.setSize(longSide, shortSide);
-      };
-    }
-
     const dialog = this.byId('options');
     if (dialog) {
-      dialog.onclick = (e) => {
-        if (e?.target === dialog) this.close();
-      };
       dialog.onclose = () => this.#handleClose();
     }
 
     const applyBtn = this.byId('apply');
     if (applyBtn) {
       applyBtn.onclick = () => {
-        const members = this.getMembers();
-        if (members.length < MIN_SEATS) return;
-        const width = snapSize(this.byId('wide')?.value ?? DEFAULT_ARENA_WIDTH);
-        const height = snapSize(this.byId('tall')?.value ?? DEFAULT_ARENA_HEIGHT);
+        const seats = this.team.map((roleKey) => ({ roleKey }));
         this.close();
-        this.onApply?.(
-          createConfigureCommand({
-            width,
-            height,
-            seats: members.map((roleKey) => ({ roleKey })),
-          }),
-        );
+        this.onApply?.(createConfigureCommand({ ...this.getArenaSize(), seats }));
       };
     }
   }

@@ -8,8 +8,10 @@
     <link rel="stylesheet" href="./styles/tokens.css?v=8d9b9d432be6" />
     <link rel="stylesheet" href="./styles/base.css?v=3e30629a1b8d" />
     <link rel="stylesheet" href="./styles/arena.css?v=3506c7d70add" />
-    <link rel="stylesheet" href="./styles/picker.css?v=9b3f31a6202c" />
+    <link rel="stylesheet" href="./styles/picker.css?v=265f2cf6dcb4" />
     <link rel="stylesheet" href="./styles/rules.css?v=490bfa014ba3" />
+    <link rel="stylesheet" href="./styles/settings.css?v=9283abe1364f" />
+    <link rel="stylesheet" href="./styles/title.css?v=7bc2b49e1447" />
   </head>
   <body>
     <main>
@@ -26,6 +28,9 @@
           <small>ORB DUEL</small>
         </div>
         <div class="row">
+          <button id="home" class="icon" title="主菜单">
+            <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 9v11h12V9" /></svg>
+          </button>
           <button id="sound" class="icon" title="音效">
             <svg viewBox="0 0 24 24">
               <path d="M3 9h4l5-5v16l-5-5H3z" />
@@ -41,7 +46,7 @@
               <circle cx="10" cy="7" r="2.5" />
               <circle cx="14" cy="17" r="2.5" />
             </svg>
-            选角与设置
+            选角
           </button>
         </div>
       </header>
@@ -63,42 +68,63 @@
         </div>
       </footer>
     </main>
+    <dialog id="title" aria-labelledby="title-name">
+      <canvas id="title-backdrop" aria-hidden="true"></canvas>
+      <canvas id="title-fighters" aria-hidden="true"></canvas>
+      <div class="title-panel">
+        <h1 id="title-name">小球对决</h1>
+        <p class="title-sub">ORB DUEL</p>
+        <nav class="title-menu" aria-label="主菜单">
+          <button id="title-continue" type="button" hidden>继续对战</button>
+          <button id="title-start" type="button">开始游戏</button>
+          <button id="title-random" type="button">随机乱斗</button>
+          <button id="title-rules" type="button">角色说明</button>
+          <button id="title-settings" type="button">设置</button>
+        </nav>
+        <p class="title-hint">↑ ↓ 选择　回车确定</p>
+      </div>
+    </dialog>
     <dialog id="options" aria-labelledby="menuHeading">
       <div class="picker-head">
         <h2 id="menuHeading">选择角色</h2>
-        <span id="seat-count"></span><button data-close class="icon" aria-label="关闭">×</button>
+        <span id="seat-count"></span>
+        <button id="picker-settings" type="button">场地与设置</button>
+        <button data-close type="button">返回</button>
       </div>
       <div class="picker-body">
-        <aside>
-          <h3>出战阵容 <span>可重复选择</span></h3>
-          <div id="seats"></div>
-          <div class="arena-controls">
-            <h3>场地 <span id="ratio"></span></h3>
-            <div class="switch">
-              <button id="landscape">横屏</button><button id="portrait">竖屏</button
-              ><button id="square">正方形</button>
-            </div>
-            <div class="switch">
-              <button data-ratio="1.5">3 : 2</button><button data-ratio="2">2 : 1</button>
-            </div>
-            <label for="wide">宽度 <output id="ow"></output></label
-            ><input id="wide" type="range" min="350" max="1500" step="10" />
-            <label for="tall">高度 <output id="oh"></output></label
-            ><input id="tall" type="range" min="350" max="1500" step="10" />
-            <label class="motion"
-              ><input type="checkbox" checked id="motion" /> 命中震屏与设备振动</label
-            >
-          </div>
-        </aside>
-        <div class="gallery">
-          <h3>角色图鉴 <span>点击锁定预览，再点空位上场。再点角色解锁</span></h3>
-          <div id="cards"></div>
-          <div id="detail"></div>
-        </div>
+        <div id="cards" role="group" aria-label="角色图鉴"></div>
+        <div id="detail"></div>
       </div>
       <div class="picker-foot">
-        <span id="active-seat" aria-live="polite"></span><button id="apply" class="primary">应用并开战</button>
+        <div id="seats" role="group" aria-label="出战席位"></div>
+        <div class="launch">
+          <span id="active-seat" aria-live="polite"></span>
+          <button id="apply" type="button" class="primary">开始对战</button>
+        </div>
       </div>
+    </dialog>
+    <dialog id="config" aria-labelledby="config-heading">
+      <h2 id="config-heading">设置</h2>
+      <section>
+        <h3>场地 <span id="ratio"></span></h3>
+        <div class="switch">
+          <button id="landscape" type="button">横屏</button><button id="portrait" type="button">竖屏</button
+          ><button id="square" type="button">正方形</button>
+        </div>
+        <div class="switch">
+          <button data-ratio="1.5" type="button">3 : 2</button><button data-ratio="2" type="button">2 : 1</button>
+        </div>
+        <label for="wide">宽度 <output id="ow"></output></label
+        ><input id="wide" type="range" min="350" max="1500" step="10" />
+        <label for="tall">高度 <output id="oh"></output></label
+        ><input id="tall" type="range" min="350" max="1500" step="10" />
+        <p>场地尺寸从下一局开始生效。</p>
+      </section>
+      <section>
+        <label class="check"><input type="checkbox" checked id="sound-toggle" /> 音效</label>
+        <label class="check"><input type="checkbox" checked id="motion" /> 命中震屏与设备振动</label>
+      </section>
+      <button data-close type="button" class="primary">完成</button>
     </dialog>
     <dialog id="rules">
       <h2>角色说明</h2>
@@ -119,10 +145,12 @@
         "./src/client/design/visual-flags.js": "./src/client/design/visual-flags.js?v=32f46e851730",
         "./src/client/feedback/consumer.js": "./src/client/feedback/consumer.js?v=3d61808716a0",
         "./src/client/render/orb-base.js": "./src/client/render/orb-base.js?v=322e5d70da03",
-        "./src/client/render/portraits.js": "./src/client/render/portraits.js?v=e3f910cb8211",
+        "./src/client/render/portraits.js": "./src/client/render/portraits.js?v=47357587ab65",
         "./src/client/render/primitives.js": "./src/client/render/primitives.js?v=b7f305802829",
         "./src/client/render/scene.js": "./src/client/render/scene.js?v=9cf21505efb6",
         "./src/client/render/sprites.js": "./src/client/render/sprites.js?v=631078ea2b7c",
+        "./src/client/render/title-backdrop.js": "./src/client/render/title-backdrop.js?v=27011822488c",
+        "./src/client/render/title-fighters.js": "./src/client/render/title-fighters.js?v=f14deccda851",
         "./src/client/render/viewport.js": "./src/client/render/viewport.js?v=5ef95048edc1",
         "./src/client/roles/amber.js": "./src/client/roles/amber.js?v=ac72dd338731",
         "./src/client/roles/angler.js": "./src/client/roles/angler.js?v=615de0a71979",
@@ -164,11 +192,14 @@
         "./src/client/roles/time.js": "./src/client/roles/time.js?v=36bda98f4f83",
         "./src/client/roles/vampire.js": "./src/client/roles/vampire.js?v=fb34d8363323",
         "./src/client/roles/wind.js": "./src/client/roles/wind.js?v=d0abbec04ba6",
-        "./src/client/runtime/controller.js": "./src/client/runtime/controller.js?v=b7b340b70fed",
-        "./src/client/ui/controls.js": "./src/client/ui/controls.js?v=f11d340cebd2",
+        "./src/client/runtime/controller.js": "./src/client/runtime/controller.js?v=1dc636b96763",
+        "./src/client/runtime/random-roster.js": "./src/client/runtime/random-roster.js?v=1227b8d7a5b1",
+        "./src/client/ui/controls.js": "./src/client/ui/controls.js?v=d5dd89a16b51",
         "./src/client/ui/hud.js": "./src/client/ui/hud.js?v=abca27fae0d3",
-        "./src/client/ui/picker.js": "./src/client/ui/picker.js?v=bdad5e691b39",
+        "./src/client/ui/picker.js": "./src/client/ui/picker.js?v=9ecaefca027c",
         "./src/client/ui/rules.js": "./src/client/ui/rules.js?v=c972919a214e",
+        "./src/client/ui/settings.js": "./src/client/ui/settings.js?v=e0aac774f8da",
+        "./src/client/ui/title.js": "./src/client/ui/title.js?v=9b8782906842",
         "./src/client/vfx/store.js": "./src/client/vfx/store.js?v=4c8131489fd6",
         "./src/config/balance.js": "./src/config/balance.js?v=0adf98ca4181",
         "./src/config/catalog.js": "./src/config/catalog.js?v=e486c894bb77",

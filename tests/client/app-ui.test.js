@@ -14,6 +14,7 @@ import { EVENT_TYPES, createEvent } from '../../src/protocol/events.js';
 import { createBallSnapshot, createSnapshot } from '../../src/protocol/snapshot.js';
 import { ROLE_PALETTE } from '../../src/client/design/palette.js';
 import { mountApp } from '../../src/client/app.js';
+import { MatchEngine } from '../../src/engine/MatchEngine.js';
 
 function createMockElement(tagName, id = '') {
   const attrs = new Map();
@@ -127,7 +128,7 @@ function createMockElement(tagName, id = '') {
   return el;
 }
 
-function createMockRoot() {
+function createMockRoot({ withTitle = false } = {}) {
   const byId = new Map();
   const listeners = new Map();
   const register = (tag, id) => {
@@ -160,6 +161,12 @@ function createMockRoot() {
     rates.appendChild(b);
   }
 
+  const title = withTitle ? register('dialog', 'title') : null;
+  if (withTitle) {
+    for (const name of ['continue', 'start', 'random', 'rules', 'settings']) register('button', `title-${name}`);
+    for (const name of ['backdrop', 'fighters']) register('canvas', `title-${name}`);
+    register('button', 'home');
+  }
   const options = register('dialog', 'options');
   const rules = register('dialog', 'rules');
   const roleList = register('div', 'role-list');
@@ -249,7 +256,7 @@ function createMockRoot() {
     },
     querySelector: (sel) => {
       if (sel === 'main') return main;
-      if (sel === 'dialog[open]') return options.open ? options : rules.open ? rules : null;
+      if (sel === 'dialog[open]') return [title, options, rules].find((dialog) => dialog?.open) ?? null;
       return null;
     },
     querySelectorAll: (sel) => {
@@ -285,7 +292,8 @@ function makeTelemetry(roleKey, tick) {
     shield: { kind: 'shield', shield: 6, bashDamage: 14 },
     dice: { kind: 'dice', face: 5, rollTicksRemaining: 300, shield: 11 },
   };
-  return base[roleKey] ?? { kind: roleKey };
+  // 「＋」与随机乱斗会抽到任意角色，其余角色取真实引擎的初始遥测。
+  return base[roleKey] ?? new MatchEngine({ seats: [{ roleKey }, { roleKey: 'sword' }] }).snapshot().balls[0].telemetry;
 }
 
 function createMockEngineFactory() {
@@ -506,10 +514,10 @@ test('mountApp 完整端到端流程：惰性肖像、HUD、选角、尺寸对�
         target: { closest: () => ({ dataset }) },
       });
 
+    clickSeats({ add: '' });
     clickCards('sword');
-    clickSeats({ seat: '2' });
+    clickSeats({ add: '' });
     clickCards('shield');
-    clickSeats({ seat: '3' });
     assert.equal(root.getElementById('seat-count').textContent, '4 / 8 人');
 
     root.getElementById('apply').onclick();
@@ -530,5 +538,55 @@ test('mountApp 完整端到端流程：惰性肖像、HUD、选角、尺寸对�
     globalThis.requestAnimationFrame = prevRaf;
     globalThis.cancelAnimationFrame = prevCancelRaf;
     globalThis.matchMedia = prevMatchMedia;
+  }
+});
+
+test('开始页：盖住主对局，菜单可进入选角、随机乱斗，并能从主菜单继续对战', () => {
+  const root = createMockRoot({ withTitle: true });
+  const { createEngine, dispatched } = createMockEngineFactory();
+  const prevRaf = globalThis.requestAnimationFrame;
+  const prevCancelRaf = globalThis.cancelAnimationFrame;
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.cancelAnimationFrame = () => {};
+  const byId = (id) => root.getElementById(id);
+  const app = mountApp({ root, createEngine, listScenarios: () => [], createScenarioEngine: () => createEngine() });
+
+  try {
+    assert.equal(byId('title').open, true, '启动即显示开始页');
+    assert.equal(byId('title-continue').hidden, true, '尚无对局时不提供继续');
+
+    root.dispatchKeyDown({ code: 'Space', target: root.body, repeat: false });
+    assert.equal(app.getSnapshot().mode, 'ready', '开始页打开时空格不得开战');
+    app.tickFrame(16);
+    app.tickFrame(48);
+    assert.ok(app.controller.title.time > 0, '背景与插画随帧推进');
+
+    byId('title-start').onclick();
+    assert.equal(byId('options').open, true);
+    byId('options').close();
+    assert.equal(byId('title').open, true, '从选角返回仍是开始页');
+
+    byId('title-random').onclick();
+    assert.equal(byId('title').open, false);
+    assert.equal(app.getSnapshot().mode, 'running');
+    const seats = dispatched.find((c) => c.type === COMMAND_TYPES.CONFIGURE).seats.map((s) => s.roleKey);
+    assert.equal(new Set(seats).size, 4, '随机乱斗为 4 名互不重复的角色');
+
+    app.tickFrame(80);
+    app.tickFrame(120);
+    byId('home').onclick();
+    const { tick } = app.getSnapshot();
+    app.tickFrame(160);
+    app.tickFrame(200);
+    assert.equal(app.getSnapshot().tick, tick, '回到主菜单时对局暂停');
+    assert.equal(byId('title-continue').hidden, false);
+    byId('title-continue').onclick();
+    app.tickFrame(240);
+    app.tickFrame(280);
+    assert.ok(app.getSnapshot().tick > tick, '继续后对局恢复推进');
+  } finally {
+    app.destroy();
+    globalThis.requestAnimationFrame = prevRaf;
+    globalThis.cancelAnimationFrame = prevCancelRaf;
   }
 });
