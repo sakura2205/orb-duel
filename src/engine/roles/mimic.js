@@ -3,9 +3,9 @@ import { nearestEnemies } from '../rules/targeting.js';
 import { bash } from './shield.js';
 
 const FIRST_COPY_DELAY = 240;
-const COPY_DURATION = 2160;
+const COPY_DURATION = 1620;
 const SWITCH_COOLDOWN = COPY_DURATION;
-const MAX_FORM_DURATION = 3000;
+const MAX_FORM_DURATION = 2400;
 const SWITCH_SHIELD_GAIN = 3;
 const SWITCH_SHIELD_MAX = 9;
 
@@ -203,7 +203,7 @@ export const mimicPlugin = {
       return;
     }
 
-    // 形态满 18 秒且至少已释放过一次技能（或达到 25 秒兜底上限）才切换下一形态。
+    // 形态满 13.5 秒且至少已释放过一次技能（或达到 20 秒兜底上限）才切换下一形态。
     const reachedForceCap = rs.forceSwitchAt > 0 && tick >= rs.forceSwitchAt;
     if ((tick >= rs.copyUntil && rs.hasCastSkill) || reachedForceCap) {
       switchForm(ctx, ball, pickRandomForm(ctx, ball, enemies), ball);
@@ -235,7 +235,7 @@ export const mimicPlugin = {
     }
     if (!ball.alive || !other.alive) return;
 
-    // 接触偷师：未变身时立刻复制；变身期间未到指定时间（18 秒）接触无法模仿其他小球，需满时且至少放过一次技能（或达 25 秒上限）才可换形。
+    // 接触偷师：未变身时立刻复制；变身期间未到指定时间（13.5 秒）接触无法模仿其他小球，需满时且至少放过一次技能（或达 20 秒上限）才可换形。
     const reachedForceCap = rs.forceSwitchAt > 0 && tick >= rs.forceSwitchAt;
     const canSwitch = !rs.copiedKey || ((tick >= rs.copyUntil && rs.hasCastSkill) || reachedForceCap);
     if (canSwitch && other.roleKey !== 'dummy' && other.roleKey !== 'mimic') {

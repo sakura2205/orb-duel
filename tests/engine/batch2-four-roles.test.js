@@ -99,13 +99,13 @@ test('泡泡师：随机吹泡、双泡融合巨泡、包裹敌人且飞弹戳�
   assert.ok(popRes.events.some((e) => e.type === 'damage' && e.kind === 'bubble_pop' && e.amount === 16));
 });
 
-test('模仿者：稳定持续 18 秒、至少放过技能才换形、真实委托执行原角色技能（如缝魂针/剑客斩）', () => {
-  // 1. 定时随机变身并获得 3 点护盾，且形态持续约 18 秒（> 2000 tick）
+test('模仿者：稳定持续 13.5 秒、至少放过技能才换形、真实委托执行原角色技能（如缝魂针/剑客斩）', () => {
+  // 1. 定时随机变身并获得 3 点护盾，且形态持续约 13.5 秒（> 1500 tick）
   const formEngine = MatchEngine.createScenarioEngine('mimic:0', { seed: 81 });
   const formRes = runTicks(formEngine, 50);
   assert.ok(formRes.events.some((e) => e.type === 'mimic_copy' && e.action === 'copy'));
   assert.ok(formRes.snapshot.balls[0].telemetry.copiedKey != null);
-  assert.ok(formRes.snapshot.balls[0].telemetry.copyTicksRemaining > 2000, '单次变身应稳定持续 18 秒');
+  assert.ok(formRes.snapshot.balls[0].telemetry.copyTicksRemaining > 1500, '单次变身应稳定持续 13.5 秒');
   assert.equal(formRes.snapshot.balls[0].shield, 3);
 
   // 2. 模仿缝魂师时真实触发缝魂师的 stitch_needle 射针钉墙，同步缝魂师冷却，并标记 hasCastSkill = true
