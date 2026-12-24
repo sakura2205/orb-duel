@@ -113,6 +113,27 @@ test('磁刃师去程每帧 12、回程每帧 14，割藤演示能清除两株�
   assert.equal(engine.snapshot().entities.thorns.length, 0);
 });
 
+test('磁刃折返瞬间朝本体去向偏转，幅度随种子变化，之后保持直线', () => {
+  const turn = (vy, seed) => {
+    const e = match('magnet', 1, seed);
+    set(e, ([caster]) => { caster.vy = vy; caster.roleState.flux = 780; });
+    const disc = () => e.snapshot().entities.missiles.find((m) => m.kind === 'disc');
+    e.step();
+    while (!disc().back) e.step();
+    const at = disc();
+    const caster = e.snapshot().balls[0];
+    const direct = Math.atan2(caster.y - at.y, caster.x - at.x);
+    e.step(5);
+    assert.equal(disc().angle, at.angle, '返程途中不得转向');
+    // 朝左飞时，角度减小代表偏向下方。
+    return Math.atan2(Math.sin(direct - at.angle), Math.cos(direct - at.angle));
+  };
+  assert.ok(Math.abs(turn(0, 1)) < 1e-9, '本体静止时直飞本体');
+  assert.ok(turn(120, 1) > 0.01);
+  assert.ok(turn(-120, 1) < -0.01);
+  assert.notEqual(turn(120, 1), turn(120, 2));
+});
+
 test('磁刃回程命中和接住分别减冷却，叠加后出刃间隔为 4 秒', () => {
   const g = MatchEngine.createScenarioEngine('magnet:0');
   const { events, snapshot } = g.step(110);

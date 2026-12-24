@@ -32,8 +32,9 @@ export const plugin = Object.freeze({
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {
-    const ruleText = t?.rule ? (RULE_LABELS[t.rule] ?? t.rule) : '吹哨中';
-    const sec = Math.ceil((t?.castTicksRemaining ?? 0) / 120);
+    const ruleText = t?.rule ? (RULE_LABELS[t.rule] ?? t.rule) : '下次吹哨';
+    const ticks = t?.rule ? t.ruleTicksRemaining : t?.castTicksRemaining;
+    const sec = Math.ceil((ticks ?? 0) / 120);
     return `${ruleText} · ${sec} 秒`;
   },
   drawBody(ctx, frame) {
