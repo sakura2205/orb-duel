@@ -36,12 +36,9 @@ export function threadVertex(ball, a, b, width, height) {
   };
 }
 
-function shootNeedle(ctx, ball, target) {
+function shootNeedle(ctx, ball) {
   const rs = ball.roleState;
-  const baseAngle = target
-    ? Math.atan2(target.y - ball.y, target.x - ball.x)
-    : Math.atan2(ball.vy || 0, ball.vx || 1);
-  const angle = baseAngle + (ctx.rng.next() - 0.5) * 0.16;
+  const angle = ctx.rng.next() * Math.PI * 2;
   rs.needles.push({
     x: ball.x,
     y: ball.y,
@@ -76,7 +73,7 @@ export const stitchPlugin = {
 
     const enemies = nearestEnemies(ball, state);
     if (ctx.ready(ball, PERIOD) && enemies.length) {
-      shootNeedle(ctx, ball, enemies[0]);
+      shootNeedle(ctx, ball);
     }
 
     // 推进飞行中的缝魂针：命中敌人造成 5 点伤害，触墙后钉入墙面。
