@@ -91,12 +91,22 @@ test('寄生体：接触植入、窃取治疗与护盾、宿主施法催熟、�
   );
   assert.equal(burstRes.snapshot.balls[0].telemetry.hosts, 0, '破体短时间内不应立刻二次感染原母体');
 
-  // 4. 幼虫弹墙游走命中新宿主并二次寄生
+  // 4. 幼虫弹墙游走命中新宿主并二次寄生，且二次寄生体破体后不再孵化新幼虫（防止无限循环）
   const spreadEngine = MatchEngine.createScenarioEngine('parasite:3', { seed: 34 });
   const spreadRes = runTicks(spreadEngine, 240);
   assert.ok(spreadRes.events.some((e) => e.type === 'parasite_infest' && e.action === 'larva'));
   assert.ok(spreadRes.events.some((e) => e.type === 'damage' && e.kind === 'parasite_larva' && e.amount === 4));
-  assert.ok(spreadRes.snapshot.balls[0].roleState.hosts[3], '幼虫应成功感染 3 号新宿主');
+  const secondGenHost = spreadRes.snapshot.balls[0].roleState.hosts[3];
+  assert.ok(secondGenHost, '幼虫应成功感染 3 号新宿主');
+  assert.equal(secondGenHost.canSpawnLarva, false, '离体幼虫植入的二代寄生虫不应再孵化新幼虫');
+  // 推进至二代寄生虫成熟破体，确认造成 16 伤但不产生新幼虫
+  const savedSecondGen = spreadEngine.exportState();
+  savedSecondGen.balls[0].roleState.hosts = { 3: { ...secondGenHost, growth: 590 } };
+  savedSecondGen.balls[0].roleState.larvae = [];
+  spreadEngine.importState(savedSecondGen);
+  const secondBurst = runTicks(spreadEngine, 20);
+  assert.ok(secondBurst.events.some((e) => e.type === 'parasite_infest' && e.action === 'burst'));
+  assert.equal(secondBurst.snapshot.balls[0].roleState.larvae.length, 0, '二代寄生虫破体后不应再生成新幼虫');
 });
 
 test('折纸师：折痕预警 1 秒镜像翻转敌人与飞行道具、叠压 14 伤、三折同时撕裂', () => {
