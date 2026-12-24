@@ -23,11 +23,11 @@ test('缝魂师：每 3 秒射针钉墙，相邻针连线伤害，移动改变�
   assert.ok(shootRes.events.some((e) => e.type === 'stitch_needle' && e.action === 'pin'));
   assert.equal(stitch.telemetry.pins, 1);
 
-  // 2. 丝线切割敌人（3 点伤害）
+  // 2. 丝线切割敌人（1 点伤害）
   const cutEngine = MatchEngine.createScenarioEngine('stitch:1', { seed: 12 });
   const cutRes = runTicks(cutEngine, 240);
   assert.ok(cutRes.events.some((e) => e.type === 'stitch_needle' && e.action === 'cut'));
-  assert.ok(cutRes.events.some((e) => e.type === 'damage' && e.kind === 'stitch_thread' && e.amount === 3));
+  assert.ok(cutRes.events.some((e) => e.type === 'damage' && e.kind === 'stitch_thread' && e.amount === 1));
 
   // 3. 移动改变丝线角度（纯几何校验 + 实战扫切）
   const v1 = threadVertex({ x: 100, y: 110 }, { x: 300, y: 4 }, { x: 300, y: 216 }, 600, 220);
