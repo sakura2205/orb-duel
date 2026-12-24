@@ -111,17 +111,21 @@ export function moveBalls(ctx) {
     // resolveBarriers 内部已遍历所有建筑师和墙体，每颗移动球仅调用一次。
     const barrier = state.plugins.builder?.resolveBarriers?.(ball, null, ctx) ?? null;
     let wall = barrier !== null;
+    let edgeX = 0;
+    let edgeY = 0;
     if (!ball.alive) continue;
 
     // 边界反弹（clamp + 速度翻转）
     if (ball.x < BALL_RADIUS || ball.x > state.width - BALL_RADIUS) {
       ball.x = Math.min(state.width - BALL_RADIUS, Math.max(BALL_RADIUS, ball.x));
-      ball.vx = Math.abs(ball.vx) * (ball.x === BALL_RADIUS ? 1 : -1);
+      edgeX = ball.x === BALL_RADIUS ? 1 : -1;
+      ball.vx = Math.abs(ball.vx) * edgeX;
       wall = true;
     }
     if (ball.y < BALL_RADIUS || ball.y > state.height - BALL_RADIUS) {
       ball.y = Math.min(state.height - BALL_RADIUS, Math.max(BALL_RADIUS, ball.y));
-      ball.vy = Math.abs(ball.vy) * (ball.y === BALL_RADIUS ? 1 : -1);
+      edgeY = ball.y === BALL_RADIUS ? 1 : -1;
+      ball.vy = Math.abs(ball.vy) * edgeY;
       wall = true;
     }
 
@@ -146,6 +150,7 @@ export function moveBalls(ctx) {
     let stacks = 0;
     if (plugin.onWallBounce) {
       stacks = plugin.onWallBounce(ball, {
+        edgeX, edgeY,
         hitBarrier: barrier !== null,
         normalX: barrier ? barrier.normalX : ball.vx > 0 ? -1 : 1,
         normalY: barrier ? barrier.normalY : ball.vy > 0 ? -1 : 1,

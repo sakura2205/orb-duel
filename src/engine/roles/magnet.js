@@ -1,9 +1,10 @@
+import { launchAngle } from '../rules/ballistics.js';
 // 磁匠（magnet）引擎插件：磁刃（磁盘）去程回程与磁锁。
 // 等价基线 src/skills/magnet.js：充能 780 tick（仅冻结暂停，咬合只挡出刃）后向最近球
 // 掷出磁盘（missiles 集合 kind 'disc'，由本插件自行推进、管线 fly 跳过）；
-// 去程 7/tick 命中 12 + floor(shield×0.95)，抵达目标后直线滑行 26 tick；
-// 触界/目标阵亡/滑行耗尽即回程（命中表清空），回程 9/tick 命中 5 + floor(shield×0.95)，
-// 回程命中"去程最后一个被打球"触发磁锁（充能 +120）并回收（距主人 ≤28）；
+// 去程 9/tick 命中 12 + floor(shield×0.95)，抵达目标后直线滑行 14 tick；
+// 触界或滑行耗尽，朝主人当时的位置直线折返，回程 10/tick 命中 5 + floor(shield×0.95)，
+// 回程命中"去程最后一个被打球"触发磁锁（充能 +120）并回收（距主人 ≤28），未被回收则出界消散；
 // 磁盘经过重力黑洞 210 内减速 0.4，去程进入 55 核心立即折返；
 // 沿途切除 48 内任意存活园丁的荆棘（deployable_destroyed 'thorn' 自动发射）。
 // 契约说明：基线伤害/目标选择均无阵营过滤（FFA 全体其他球），此处保持等价。
@@ -13,14 +14,14 @@ import { applyDamage, releaseGrapple } from '../rules/damage.js';
 const MAGNET_COOLDOWN_TICKS = 780;
 const OUTBOUND_DAMAGE = 12;
 const RETURN_DAMAGE = 5;
-const OUTBOUND_SPEED = 7;
-const RETURN_SPEED = 9;
+export const OUTBOUND_SPEED = 9;
+const RETURN_SPEED = 10;
 const SLOW_FACTOR = 0.4;
 const WELL_CORE_RANGE = 55;
 const WELL_HORIZON = 210;
 const WELL_LIFE_TICKS = 180;
 const DISC_HIT_PADDING = 17;
-const GLIDE_TICKS = 26;
+const GLIDE_TICKS = 14;
 const LOCK_BONUS_TICKS = 120;
 const THORN_CUT_RANGE_SQ = 48 * 48;
 
@@ -72,7 +73,7 @@ export const magnetPlugin = {
         back: false,
         glideTicks: 0,
         tagId: null,
-        angle: 0,
+        angle: launchAngle(ctx, ball, target, OUTBOUND_SPEED * 120, 0.05),
         hitIds: {},
         tail: [],
       });
@@ -115,10 +116,6 @@ export function advanceDisc(ball, ctx, disc) {
   disc.tail ??= [];
   disc.tail.unshift([disc.x, disc.y]);
   if (disc.tail.length > 10) disc.tail.pop();
-  const goal = disc.back ? ball : ctx.ballById(disc.targetId);
-  if (!disc.glideTicks || disc.back) {
-    disc.angle = Math.atan2(goal.y - disc.y, goal.x - disc.x);
-  }
   const slowed = state.entities.wells.some(
     (well) => wellActive(well) && Math.hypot(disc.x - well.x, disc.y - well.y) < WELL_HORIZON,
   );
@@ -127,6 +124,7 @@ export function advanceDisc(ball, ctx, disc) {
     && state.entities.wells.some(
       (well) => wellActive(well) && Math.hypot(disc.x - well.x, disc.y - well.y) < WELL_CORE_RANGE,
     )) {
+    disc.angle = Math.atan2(ball.y - disc.y, ball.x - disc.x);
     disc.back = true;
     disc.hitIds = {};
     return;
@@ -173,6 +171,8 @@ export function advanceDisc(ball, ctx, disc) {
     if (Math.hypot(disc.x - ball.x, disc.y - ball.y) <= BALL_RADIUS) {
       ctx.emit('magnet_catch', { ballId: ball.id, eid: disc.eid });
       ctx.destroyEntity(disc);
+    } else if (disc.x < 0 || disc.x > state.width || disc.y < 0 || disc.y > state.height) {
+      ctx.destroyEntity(disc, { silent: true });
     }
   } else {
     let flip = false;
@@ -180,13 +180,13 @@ export function advanceDisc(ball, ctx, disc) {
       disc.glideTicks -= 1;
       if (disc.glideTicks === 0) flip = true;
     }
-    const target = ctx.ballById(disc.targetId);
-    if (!flip && (!target || !isAlive(target))) flip = true;
+
     if (!flip && (disc.x <= 0 || disc.x >= state.width || disc.y <= 0 || disc.y >= state.height)) {
       flip = true;
     }
     if (flip) {
       ctx.emit('magnet_turnaround', { ballId: ball.id, eid: disc.eid });
+      disc.angle = Math.atan2(ball.y - disc.y, ball.x - disc.x);
       disc.back = true;
       disc.hitIds = {};
     }

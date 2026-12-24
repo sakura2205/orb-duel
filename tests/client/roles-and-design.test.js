@@ -174,8 +174,8 @@ test('全部 27 角色 formatTelemetry 与 formatDemoBadge 正确处理正常值
     ],
     plague: [{ kind: 'plague', infectedCount: 2, spreadTicksRemaining: 480 }],
     tide: [
-      { kind: 'tide', flow: 1, tideTicksRemaining: 240 },
-      { kind: 'tide', flow: -1, tideTicksRemaining: 240 },
+      { kind: 'tide', flow: 1, waveCount: 1, surfTicks: 0 },
+      { kind: 'tide', flow: -1, waveCount: 1, surfTicks: 0 },
     ],
     puppet: [{ kind: 'puppet', castTicksRemaining: 480 }],
     split: [{ kind: 'split', orbCount: 2, fissionTicksRemaining: 240 }],

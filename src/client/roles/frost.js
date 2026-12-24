@@ -65,7 +65,7 @@ export const plugin = Object.freeze({
     const shards = frame?.snapshot?.entities?.shards;
     if (!ball || !Array.isArray(shards) || shards.length === 0) return;
 
-    const balls = frame?.snapshot?.balls;
+
     const sprites = frame?.sprites;
 
     for (const s of shards) {
@@ -73,10 +73,7 @@ export const plugin = Object.freeze({
       if (s.kind != null && s.kind !== 'frost' && s.kind !== 'lance') continue;
       const sx = s.x ?? 0;
       const sy = s.y ?? 0;
-      const target = balls?.find((b) => b.id === s.targetId);
-      const dir = target
-        ? Math.atan2(target.y - sy, target.x - sx)
-        : s.angle ?? Math.atan2(s.vy ?? 0, s.vx ?? 0);
+      const dir = Math.atan2(s.vy ?? 0, s.vx ?? 0);
 
       ctx.save();
       ctx.translate(sx, sy);

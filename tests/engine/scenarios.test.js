@@ -89,7 +89,7 @@ test('97 场景全量：createScenarioEngine 直启 running、全程推进、快
 // demo 类语义断言（迁移基线 expansion.test.js 代表项）：固定 seed 下场景引擎
 // 端到端复现原版演示阶段的核心机制结局——大奖护盾、退潮方向、断弦清理、
 // 镜像召唤记忆、筑墙实体、瘟疫传染。
-test('场景语义：大奖 37 盾、退潮 flow=-1、断弦清链、镜像召唤、筑墙、瘟疫传染', () => {
+test('场景语义：大奖 37 盾、纵浪、断弦清链、镜像召唤、筑墙、瘟疫传染', () => {
   const runScenario = (id) => {
     const def = getScenario(id);
     const engine = MatchEngine.createScenarioEngine(id, { seed: 20260301 });
@@ -115,11 +115,12 @@ test('场景语义：大奖 37 盾、退潮 flow=-1、断弦清链、镜像召�
     assert.equal(events.filter((e) => e.type === 'dice_jackpot').length, 1, '大奖事件恰 1 条');
   }
 
-  // tide:1 退潮（基线：潮汐方向翻转 flow=-1，tide_wave.direction 统一 1/-1）
+  // 底墙向上发浪，第二个木桩在浪宽之外。
   {
     const { snap, events } = runScenario('tide:1');
     assert.equal(snap.balls[0].roleKey, 'tide');
-    assert.equal(snap.balls[0].roleState.flow, -1, '退潮方向 -1');
+    assert.equal(events.find((e) => e.type === 'tide_wave').direction, -2);
+    assert.equal(snap.balls[2].hp, snap.balls[2].maxHp);
     assert.ok(events.some((e) => e.type === 'tide_wave'), '发射潮汐波');
   }
 

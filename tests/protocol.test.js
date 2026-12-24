@@ -155,8 +155,22 @@ function currentBalance(source) {
       '每轮穿过首个敌人造成 6 点伤害，后续敌人各受 5 点伤害'
     ]
   ];
+  changes.push(
+    ['发射追踪最近敌人的冰晶','预判最近敌人的位置，发射直线弹射冰晶'],
+    ['向最近的敌人发射磁刃','向最近的敌人掷出直飞磁刃，折返时朝主人当时的位置直飞'],
+    ['每 4 秒孵出 3 只追击蜂。','每 3.5 秒扇形放出 3 只工蜂，沿直线飞行，撞墙反弹。'],
+    ['三轮追踪金币','三轮直线弹射金币'],
+    ['涨潮时浪头从左向右，退潮时反向。每波对首个敌人造成 9 点伤害，后续敌人各受 4 点伤害。命中后改变方向并加速 1 秒。自身可冲浪加速。','每次撞墙，从碰撞处向对面推出一道宽 190 像素的浪花。每道浪对首个敌人造成 9 点伤害，其余各 4 点，并将敌人冲偏。自身触浪提速 55%，持续 0.5 秒。'],
+    ['每 4 秒本体与子球发射追踪飞胞','每 3.7 秒本体与子球射出可反弹的飞胞'],
+    ['依次投出红、蓝、金药，落地溅射','依次投出红、蓝、金药，出手时预判落点，落地溅射'],
+    ['现形时向最近敌人射出造成 13 点伤害的灵火','现形时向最近敌人射出直飞灵火，撞墙反弹，命中造成 13 点伤害'],
+  );
   const description = changes.reduce((text, [before, after]) => text.replace(before, after), source.description);
-  return { ...source, description, hp: source.key === 'hive' ? 88 : source.hp };
+  const specialty = source.specialty?.map((label) => ({
+    '蜂巢追猎': '蜂群散射', '4 秒孵化': '3.5 秒孵化',
+    '潮汐往复': '撞墙起浪', '全场改向': '浪头冲击', '每 4 秒换潮': '踏浪加速',
+  })[label] ?? label);
+  return { ...source, specialty, description, hp: source.key === 'hive' ? 88 : source.hp };
 }
 
 test('原 13 角色符合基线及平衡调整', () => {
@@ -186,11 +200,11 @@ test('扩展 12 角色符合基线及平衡调整', () => {
   });
 });
 
-test('原 13 角色 specialty 与黄金基线逐字一致', () => {
+test('原 13 角色 specialty 符合基线及磁刃直飞调整', () => {
   for (let id = 0; id < 13; id++) {
     assert.deepEqual(
       ROLE_CATALOG[id].specialty,
-      ORIGINAL_13_SPECIALTY[id],
+      id === 11 ? ['磁刃回旋', '直线折返', '6.5 秒出刃'] : ORIGINAL_13_SPECIALTY[id],
       `role ${id} (${ROLE_CATALOG[id].key}) specialty`,
     );
   }
@@ -592,7 +606,7 @@ const sampleTelemetry = Object.freeze({
   mirror: { kind: 'mirror', mirrorActive: true, castTicksRemaining: 100 },
   dice: { kind: 'dice', face: null, rollTicksRemaining: 60, shield: 5 },
   plague: { kind: 'plague', infectedCount: 2, spreadTicksRemaining: 90 },
-  tide: { kind: 'tide', flow: 1, tideTicksRemaining: 130 },
+  tide: { kind: 'tide', flow: 1, waveCount: 1, surfTicks: 0 },
   puppet: { kind: 'puppet', castTicksRemaining: 140 },
   split: { kind: 'split', orbCount: 2, fissionTicksRemaining: 160 },
   rage: { kind: 'rage', bloodthirsting: true, dashTicksRemaining: 80, undyingTicksRemaining: 0 },

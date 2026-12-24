@@ -1,3 +1,4 @@
+import { launchAngle, advanceShot } from '../rules/ballistics.js';
 // 霜法（frost）引擎插件：冰晶蓄力、寒气叠加与冻结。
 // 等价基线 src/skills/frost.js（视觉/音效省略）：
 // - 契约 helper：模块级导出 processFrozen（全局相位 60，先于本插件 onTick）——
@@ -6,11 +7,11 @@
 //   碎冰伤害 31 + 破裂(fractured) 7 + 低血(≤60) 1（frost_shatter 通道，来源为 freezeCasterId，
 //   施法者阵亡仍结算——等价基线 hurt 不检查来源存活）→ 清 fractured。
 // - onTick 只做施法：非冻结蓄力（515 tick 满；被咬合 +0.125/tick 慢充，等价基线 held 分支），
-//   满充且未被咬合时向最近存活球发射追踪冰晶（frost_lance）。本 tick 刚解冻的球不蓄力
+//   满充且未被咬合时向最近存活球发射直飞冰晶（frost_lance）。本 tick 刚解冻的球不蓄力
 //   （等价基线主循环 frozen 分支 continue——thawedTick 标记补齐跨相位时序）。
 // - 冰晶为 entities.shards 中 kind 'lance' 的投射物：管线 fly 跳过，由本插件推进——
 //   由数组序最后的存活霜法球在 onTick 统一推进一次（等价基线 shards 循环位于主循环之后）：
-//   每 tick 朝目标移动 6px；目标/施法者阵亡即消散；命中未冻结球叠 1 层寒气（frost_chill），
+//   每 tick 移动 6px，撞墙反弹，300 tick 后或施法者阵亡即消散；命中未冻结球叠 1 层寒气（frost_chill），
 //   第 3 层冻结 180 tick（frost_freeze：chill 清零、记录 freezeCasterId、清轨迹、释放咬人目标）。
 // - 冻结/寒气为引擎级字段（frozenTicks/fractured/freezeCasterId/chill），不进 roleState；
 //   碰撞碎裂（frozenTicks 置 1 + fractured）由引擎碰撞管线负责。
@@ -119,7 +120,7 @@ export function applyChill(ctx, mage, target) {
 }
 
 /**
- * 冰晶推进（等价基线 frost() 的 shards 循环）：追踪 → 命中 → 消散判定。
+ * 冰晶推进：直飞反射 → 命中 → 消散判定。
  * 由数组序最后的存活霜法球每 tick 恰好调用一次。
  */
 function processLances(ctx) {
@@ -128,22 +129,14 @@ function processLances(ctx) {
     const shard = shards[i];
     if (shard.kind !== 'lance') continue;
     const mage = ctx.ballById(shard.ownerId);
-    const target = shard.targetId != null ? ctx.ballById(shard.targetId) : null;
-    // 目标或施法者阵亡：冰晶消散（等价基线 !b.hp || !s.mage.hp）
-    if (!mage || !isLiving(mage) || !target || !isLiving(target)) {
+    if (!mage || !isLiving(mage) || --shard.lifeTicks <= 0) {
       ctx.destroyEntity(shard, { silent: true });
       continue;
     }
-    const dx = target.x - shard.x;
-    const dy = target.y - shard.y;
-    const d = Math.hypot(dx, dy);
-    if (d > LANCE_HIT_RANGE) {
-      shard.vx = (dx * LANCE_STEP_PER_TICK) / d;
-      shard.vy = (dy * LANCE_STEP_PER_TICK) / d;
-      shard.x += shard.vx;
-      shard.y += shard.vy;
-      continue;
-    }
+    advanceShot(shard, ctx.state);
+    const target = ctx.state.balls.find((b) => b.factionId !== mage.factionId && isLiving(b)
+      && Math.hypot(b.x - shard.x, b.y - shard.y) <= LANCE_HIT_RANGE);
+    if (!target) continue;
     ctx.destroyEntity(shard, { silent: true });
     applyChill(ctx, mage, target);
   }
@@ -175,10 +168,10 @@ export const frostPlugin = {
         if (target) {
           rs.charge = 0;
           rs.lastAt = tick;
-          const angle = Math.atan2(target.y - ball.y, target.x - ball.x);
+          const angle = launchAngle(ctx, ball, target, LANCE_STEP_PER_TICK * 120);
           const shard = ctx.launchShard(ball, ball, angle, {
             kind: 'lance',
-            targetId: target.id,
+            life: 300,
             speed: LANCE_STEP_PER_TICK * 120,
           });
           ctx.emit('frost_lance', { ballId: ball.id, eid: shard.eid, x: ball.x, y: ball.y });

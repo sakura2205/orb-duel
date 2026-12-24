@@ -39,8 +39,8 @@ function castOnce(roleKey, xs, age, ticks) {
 test('敌人从两名增加到三名时，蜂群和飞胞获得混战加成', () => {
   for (const count of [2, 3]) {
     const xs = [100, 400, 600, 800].slice(0, count + 1);
-    const hive = castOnce('hive', xs, 479, 1);
-    const split = castOnce('split', xs, 479, 1);
+    const hive = castOnce('hive', xs, 419, 1);
+    const split = castOnce('split', xs, 443, 1);
     const spawn = hive.events.find((e) => e.type === 'hive_spawn');
     const shot = split.events.find((e) => e.type === 'split_shoot');
     assert.equal(spawn.beeEids.length, count === 3 ? 4 : 3);
@@ -50,7 +50,7 @@ test('敌人从两名增加到三名时，蜂群和飞胞获得混战加成', ()
 });
 
 test('浪头先扫过施法者时，首个敌人仍受完整伤害', () => {
-  const { snapshot } = castOnce('tide', [70, 210, 450], 479, 100);
+  const { snapshot } = MatchEngine.createScenarioEngine('tide:0').step(180);
   assert.deepEqual(snapshot.balls.map((b) => b.maxHp - b.hp), [0, 9, 4]);
 });
 

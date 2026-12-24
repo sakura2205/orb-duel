@@ -166,7 +166,7 @@ function buildAll27BallsSnapshot(mode = 'running') {
     mirror: { kind: 'mirror', mirrorActive: true, castTicksRemaining: 180 },
     dice: { kind: 'dice', face: 6, rollTicksRemaining: 520, shield: 15 },
     plague: { kind: 'plague', infectedCount: 2, spreadTicksRemaining: 360 },
-    tide: { kind: 'tide', flow: 1, tideTicksRemaining: 240 },
+    tide: { kind: 'tide', flow: 1, waveCount: 1, surfTicks: 0 },
     puppet: { kind: 'puppet', castTicksRemaining: 360 },
     split: { kind: 'split', orbCount: 2, fissionTicksRemaining: 240 },
     rage: { kind: 'rage', bloodthirsting: true, dashTicksRemaining: 180, undyingTicksRemaining: 120 },
@@ -201,7 +201,7 @@ function buildAll27BallsSnapshot(mode = 'running') {
       meta.key === 'wind'
         ? { wake: [{ x: 100, y: 120, age: 0 }, { x: 120, y: 130, age: 10 }, { x: 140, y: 145, age: 20 }] }
         : meta.key === 'tide'
-          ? { wave: 420, flow: 1 }
+          ? { waves: [{ x: 420, y: 130, dx: 1, dy: 0, width: 210 }], flow: 1 }
           : meta.key === 'plague'
             ? { infectedIds: [1, 2] }
             : {};

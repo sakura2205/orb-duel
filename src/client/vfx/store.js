@@ -823,7 +823,7 @@ export class ClientVfxStore {
           const caster = ballById.get(e.ballId);
           if (caster) {
             this.emitParticles(caster.x, caster.y, accentOf('tide'), 10, 1);
-            this.emitText(caster, e.direction >= 0 ? '涨潮' : '退潮', accentOf('tide'), snapshot);
+            this.emitText(caster, ({ 1: '浪涌 →', '-1': '浪涌 ←', 2: '浪涌 ↓', '-2': '浪涌 ↑' })[e.direction] ?? '浪涌', accentOf('tide'), snapshot);
           }
           break;
         }
