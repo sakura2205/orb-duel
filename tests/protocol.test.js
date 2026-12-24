@@ -181,6 +181,7 @@ function currentBalance(source) {
     ["工蜂，沿直线飞行，撞墙反弹。","工蜂，直线飞行最多 5.5 秒，撞墙反弹。"],
     ["蜂蜜保留 2.5 秒，减速 35%。","蜂蜜保留 2.5 秒，半径 42 像素内减速 35%。"],
   );
+  changes.push(["回程再次击中去程最后命中的敌人会触发磁锁，下一次出刃提前 1 秒。","回程每命中一名不同敌人触发磁锁，冷却减少 1 秒。成功接住磁刃再减 1.5 秒，两项可叠加，冷却最低为 0。"]);
   const description = changes.reduce((text, [before, after]) => text.replace(before, after), source.description);
   const specialty = source.specialty?.map((label) => ({
     '8.2 秒雷击': '7.5 秒雷击',

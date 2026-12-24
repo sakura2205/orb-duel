@@ -4,7 +4,7 @@ import { launchAngle } from '../rules/ballistics.js';
 // 掷出磁盘（missiles 集合 kind 'disc'，由本插件自行推进、管线 fly 跳过）；
 // 去程 12/tick 命中 12 + floor(shield×0.95)，抵达目标后直线滑行 14 tick；
 // 触界或滑行耗尽，朝主人当时的位置直线折返，回程 14/tick 命中 5 + floor(shield×0.95)，
-// 回程命中"去程最后一个被打球"触发磁锁（充能 +120）并回收（距主人 ≤28），未被回收则出界消散；
+// 回程每命中一名敌人充能 +120，成功接住再 +180；未被回收则出界消散。
 // 磁盘经过重力黑洞 210 内减速 0.4，去程进入 55 核心立即折返；
 // 沿途切除 48 内任意存活园丁的荆棘（deployable_destroyed 'thorn' 自动发射）。
 // 契约说明：基线伤害/目标选择均无阵营过滤（FFA 全体其他球），此处保持等价。
@@ -24,6 +24,7 @@ const WELL_LIFE_TICKS = 180;
 const DISC_HIT_PADDING = 17;
 const GLIDE_TICKS = 14;
 const LOCK_BONUS_TICKS = 120;
+const CATCH_BONUS_TICKS = 180;
 const THORN_CUT_RANGE_SQ = 48 * 48;
 
 /** 存活判断（等价基线 hp 真值检查）。 */
@@ -73,7 +74,6 @@ export const magnetPlugin = {
         targetId: target.id,
         back: false,
         glideTicks: 0,
-        tagId: null,
         angle: launchAngle(ctx, ball, target, OUTBOUND_SPEED * 120, 0.05),
         hitIds: {},
         tail: [],
@@ -147,15 +147,14 @@ export function advanceDisc(ball, ctx, disc) {
     if (target === ball || !isAlive(target) || disc.hitIds[target.id]) continue;
     if (Math.hypot(disc.x - target.x, disc.y - target.y) > BALL_RADIUS + DISC_HIT_PADDING) continue;
     disc.hitIds[target.id] = true;
-    if (!disc.back) disc.tagId = target.id;
-    const combo = disc.back && disc.tagId === target.id;
-    if (combo && ball.roleKey === 'magnet') {
-      // 磁锁：回程补中去程末球 → 充能 +120
-      rs.flux = Math.min(MAGNET_COOLDOWN_TICKS, rs.flux + LOCK_BONUS_TICKS);
+    // 折返时已清空 hitIds，回程每名敌人只奖励一次。
+    if (disc.back && ball.roleKey === 'magnet' && target.factionId !== ball.factionId) {
+      const bonus = Math.min(LOCK_BONUS_TICKS, MAGNET_COOLDOWN_TICKS - rs.flux);
+      rs.flux += bonus;
       ctx.emit('magnet_lock', {
         ballId: ball.id,
         targetId: target.id,
-        cooldownReductionTicks: LOCK_BONUS_TICKS,
+        cooldownReductionTicks: bonus,
       });
     }
     if (target.id === disc.targetId && !disc.back) disc.glideTicks = GLIDE_TICKS;
@@ -171,6 +170,9 @@ export function advanceDisc(ball, ctx, disc) {
   // ⑥ 回收 / 折返判定
   if (disc.back) {
     if (Math.hypot(disc.x - ball.x, disc.y - ball.y) <= BALL_RADIUS) {
+      if (ball.roleKey === 'magnet') {
+        rs.flux = Math.min(MAGNET_COOLDOWN_TICKS, rs.flux + CATCH_BONUS_TICKS);
+      }
       ctx.emit('magnet_catch', { ballId: ball.id, eid: disc.eid });
       ctx.destroyEntity(disc);
     } else if (disc.x < 0 || disc.x > state.width || disc.y < 0 || disc.y > state.height) {

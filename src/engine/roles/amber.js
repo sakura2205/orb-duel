@@ -67,7 +67,7 @@ function release(ctx, ball, c, target) {
     // 收藏家释放的磁刃保留原速。
     const outboundSpeed = 9;
     ctx.spawnEntity('missiles', { ...from, outboundSpeed, returnSpeed: 10, targetId: target.id, back: false, glideTicks: 0,
-      tagId: null, angle: launchAngle(ctx, c, target, outboundSpeed * 120, 0.05), hitIds: {}, tail: [] });
+      angle: launchAngle(ctx, c, target, outboundSpeed * 120, 0.05), hitIds: {}, tail: [] });
   } else {
     const angle = launchAngle(ctx, c, target, 720);
     const shot = ctx.launchShard(ball, c, angle, {
