@@ -51,7 +51,7 @@ export const plugin = Object.freeze({
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {
-    return '宝箱 ' + (t?.chests ?? 0) + '/3' + (t?.enraged > 0 ? ' · 狂暴 ' + t.enraged : '');
+    return '宝箱 ' + (t?.chests ?? 0) + '/5' + (t?.enraged > 0 ? ' · 狂暴 ' + t.enraged : '');
   },
   drawBody(ctx, frame) {
     const t = frame.time ?? 0;

@@ -13,7 +13,7 @@ function runTicks(engine, ticks) {
   return { snapshot: engine.snapshot(), events };
 }
 
-test('裁判：吹哨随机禁令，违例吃黄牌，两张黄牌亮红牌扣 16 伤并罚入禁闭红框定身 1.5 秒', () => {
+test('裁判：吹哨随机禁令，违例吃黄牌，两张黄牌亮红牌扣 9 伤并罚入禁闭红框定身 1.5 秒', () => {
   // 1. 定时吹哨颁布随机禁令
   const decreeEngine = MatchEngine.createScenarioEngine('referee:0', { seed: 91 });
   const decreeRes = runTicks(decreeEngine, 50);
@@ -27,11 +27,11 @@ test('裁判：吹哨随机禁令，违例吃黄牌，两张黄牌亮红牌扣 1
   assert.equal(yellowRes.snapshot.balls[0].telemetry.yellowCount, 1);
   assert.ok(yellowRes.events.some((e) => e.type === 'damage' && e.kind === 'referee_red' && e.amount === 3));
 
-  // 3. 叠满 2 张黄牌立刻出示红牌：16 点重伤 + 1.5 秒定身
+  // 3. 叠满 2 张黄牌立刻出示红牌：9 点伤害 + 1.5 秒定身
   const redEngine = MatchEngine.createScenarioEngine('referee:2', { seed: 93 });
   const redRes = runTicks(redEngine, 80);
   assert.ok(redRes.events.some((e) => e.type === 'referee_whistle' && e.action === 'red'));
-  assert.ok(redRes.events.some((e) => e.type === 'damage' && e.kind === 'referee_red' && e.amount === 16));
+  assert.ok(redRes.events.some((e) => e.type === 'damage' && e.kind === 'referee_red' && e.amount === 9));
   assert.ok(redRes.snapshot.balls[1].status.stasisTicks > 0, '红牌目标应进入禁闭定身状态');
 });
 

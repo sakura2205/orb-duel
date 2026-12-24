@@ -60,6 +60,20 @@ test('爆破手：装弹不传弹、每传一次 +5 伤害、自持爆炸仅受 
 
 test('拟态箱：真宝回血加盾、敌人撞开拟态怪受 15 伤、本体激怒变成移动咬人箱', () => {
   // 1. 真宝回血 5 + 护盾 3
+  const spawnEngine = new MatchEngine({ seed: 5, seats: [{ roleKey: 'chest' }, { roleKey: 'ghost' }] });
+  spawnEngine.dispatch({ type: 'start' });
+  const spawnTicks = [];
+  for (let i = 0; i < 2160; i++) {
+    // 清除碰撞，只看刷箱节奏与上限。
+    const saved = spawnEngine.exportState();
+    saved.balls.forEach((b, n) => Object.assign(b, { x: n ? 960 : 30, y: n ? 30 : 30, vx: 0, vy: 0, hp: b.maxHp }));
+    spawnEngine.importState(saved);
+    const { events, snapshot } = spawnEngine.step(1);
+    for (const e of events) if (e.type === 'chest_trigger' && e.action === 'spawn') spawnTicks.push(e.tick);
+    assert.ok(snapshot.balls[0].telemetry.chests <= 5);
+  }
+  assert.deepEqual(spawnTicks.slice(1).map((t, i) => t - spawnTicks[i]), [360, 360, 360, 360]);
+
   const treasureEngine = MatchEngine.createScenarioEngine('chest:1', { seed: 61 });
   const treasureRes = runTicks(treasureEngine, 120);
   assert.ok(treasureRes.events.some((e) => e.type === 'chest_trigger' && e.action === 'treasure'));
