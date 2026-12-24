@@ -58,6 +58,27 @@ test('裁判：每 12 秒吹哨一次，禁令持续 10 秒，间歇期不判罚
   assert.deepEqual(cardsOffDuty, []);
 });
 
+test('裁判：禁止碰人对任意席位生效，每次新接触判一次', () => {
+  const cardsFor = (seats, place) => {
+    const engine = new MatchEngine({ seed: 7, seats: seats.map((roleKey) => ({ roleKey })) });
+    engine.dispatch({ type: 'start' });
+    engine.step(1);
+    const saved = engine.exportState();
+    const ref = saved.balls[seats.indexOf('referee')];
+    Object.assign(ref.roleState, { age: 0, rule: 'no_touch', ruleUntil: 1200 });
+    saved.balls.forEach((b, i) => Object.assign(b, { y: 250, vx: 0, vy: 0, ...place[i] }));
+    engine.importState(saved);
+    const events = [];
+    for (let i = 0; i < 40; i++) events.push(...engine.step(1).events);
+    return events.filter((e) => e.type === 'referee_whistle' && e.action === 'yellow').length;
+  };
+  const near = [{ x: 300 }, { x: 380, vx: -210 }];
+  assert.equal(cardsFor(['referee', 'time'], near), 1, '裁判在前席，敌人撞裁判');
+  assert.equal(cardsFor(['time', 'referee'], near), 1, '裁判在后席');
+  assert.equal(cardsFor(['referee', 'time', 'time'], [{ x: 800 }, ...near]), 2, '两名敌人相撞各吃一张');
+  assert.equal(cardsFor(['referee', 'time'], [{ x: 300 }, { x: 700 }]), 0, '没碰人不判罚');
+});
+
 test('垂钓者：随机抛竿漂浮 4.5 秒（540 tick）、咬钩猛拽 13 伤、空军随机钓起河豚/锦鲤/破靴子', () => {
   // 1. 抛竿落点随机且鱼钩漂浮正好 4.5 秒（540 tick）
   const castEngine = MatchEngine.createScenarioEngine('angler:0', { seed: 101 });
