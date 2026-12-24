@@ -13,18 +13,20 @@ function runTicks(engine, ticks) {
   return { snapshot: engine.snapshot(), events };
 }
 
-test('爆破手：每 6 秒装弹、碰撞传弹不重置倒计时、归零剧烈引爆并波及周围敌人', () => {
-  // 1. 装弹
+test('爆破手：装弹不传弹、每传一次 +5 伤害、自持爆炸仅受 25% 伤害且波及周围敌人', () => {
+  // 1. 装弹演示全程不触发传弹
   const armEngine = MatchEngine.createScenarioEngine('bomber:0', { seed: 51 });
-  const armRes = runTicks(armEngine, 45);
+  const armRes = runTicks(armEngine, 312);
   assert.ok(armRes.events.some((e) => e.type === 'bomber_bomb' && e.action === 'arm'));
+  assert.equal(armRes.events.some((e) => e.type === 'bomber_bomb' && e.action === 'pass'), false, '装弹演示不应出现传弹');
   assert.equal(armRes.snapshot.balls[0].telemetry.carrierId, 1);
 
-  // 2. 碰撞传弹且倒计时不重置
+  // 2. 碰撞传弹且倒计时不重置、passes 递增
   const passEngine = MatchEngine.createScenarioEngine('bomber:1', { seed: 52 });
   const passRes = runTicks(passEngine, 120);
   assert.ok(passRes.events.some((e) => e.type === 'bomber_bomb' && e.action === 'pass'));
   assert.equal(passRes.snapshot.balls[0].telemetry.carrierId, 2);
+  assert.ok(passRes.snapshot.balls[0].roleState.bomb.passes >= 1);
   assert.ok(passRes.snapshot.balls[0].telemetry.bombTicks < 360, '传弹后倒计时应继续递减不重置');
 
   // 3. 归零引爆：持有者受 20 伤、波及周围敌人受 14 伤
@@ -34,6 +36,24 @@ test('爆破手：每 6 秒装弹、碰撞传弹不重置倒计时、归零剧�
   const damages = blastRes.events.filter((e) => e.type === 'damage' && e.kind === 'bomber_blast');
   assert.ok(damages.some((d) => d.targetId === 2 && d.amount === 20));
   assert.ok(damages.some((d) => d.targetId === 3 && d.amount === 14));
+
+  // 4. 传递 2 次后在自己身上引爆：伤害基准 20 + 2×5 = 30，自身仅吃 25%（8 点），周围敌人照常吃 14 + 2×5 = 24 点
+  const selfEngine = new MatchEngine({
+    width: 600,
+    height: 360,
+    seed: 54,
+    seats: [{ roleKey: 'bomber' }, { roleKey: 'sword' }],
+  });
+  selfEngine.dispatch({ type: 'start' });
+  const saved = selfEngine.exportState();
+  saved.balls[0].x = 260; saved.balls[0].y = 180; saved.balls[0].vx = 0; saved.balls[0].vy = 0;
+  saved.balls[0].roleState.bomb = { carrierId: 1, explodeAt: 10, passReadyAt: 100, passes: 2 };
+  saved.balls[1].x = 340; saved.balls[1].y = 180; saved.balls[1].vx = 0; saved.balls[1].vy = 0;
+  selfEngine.importState(saved);
+  const selfRes = runTicks(selfEngine, 12);
+  const selfDamages = selfRes.events.filter((e) => e.type === 'damage' && e.kind === 'bomber_blast');
+  assert.ok(selfDamages.some((d) => d.targetId === 1 && d.amount === 8), '自爆自身应仅受 25%（round(30*0.25)=8）');
+  assert.ok(selfDamages.some((d) => d.targetId === 2 && d.amount === 24), '周围敌人应受 14 + 2*5 = 24 点范围伤害');
 });
 
 test('拟态箱：真宝回血加盾、敌人撞开拟态怪受 15 伤、本体激怒变成移动咬人箱', () => {
