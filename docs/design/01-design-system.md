@@ -16,15 +16,17 @@ The refactor preserves the exact high-contrast arcade identity of **小球对决
 
 ## 2. Unified CSS Architecture & Design Tokens
 
-Split the monolithic/duplicated `styles/game.css` + `styles/picker.css` into 5 clean, single-responsibility stylesheets loaded in order:
+Split the monolithic/duplicated `styles/game.css` + `styles/picker.css` into 7 clean, single-responsibility stylesheets loaded in order:
 
 ```text
 styles/
 ├── tokens.css    # Root CSS custom properties (surfaces, borders, inks, semantics, motion)
 ├── base.css      # Reset, typography (tabular-nums), focus-visible, button/input primitives
 ├── arena.css     # Main viewport shell, header, HUD (2/3/4-8 squad grids), stage, footer
-├── picker.css    # Role picker dialog, seats, gallery cards, bio/demo showcase, breakpoints
-└── rules.css     # Rules/help dialog layout & role reference cards
+├── picker.css    # Full-screen role select: roster, bio/demo showcase, bottom seat row, breakpoints
+├── rules.css     # Rules/help dialog layout & role reference cards
+├── settings.css  # Settings dialog: arena size, sound, motion
+└── title.css     # Title screen: backdrop and illustration canvases, menu
 ```
 
 ### 2.1 Core Token Taxonomy (`styles/tokens.css`)

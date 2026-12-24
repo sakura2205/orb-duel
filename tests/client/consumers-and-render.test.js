@@ -573,11 +573,13 @@ test('PortraitCache 按需惰性渲染全部 27 角色肖像并使用 plugin.por
     createCanvas: (w, h) => {
       createdCanvases += 1;
       const ctx = createMockCanvasContext();
-      const origSetTransform = ctx.setTransform;
-      ctx.setTransform = (...args) => {
-        transforms.push(args);
-        origSetTransform(...args);
-      };
+      for (const name of ['translate', 'scale']) {
+        const original = ctx[name];
+        ctx[name] = (...args) => {
+          transforms.push([name, ...args]);
+          original(...args);
+        };
+      }
       return {
         width: w,
         height: h,
@@ -595,7 +597,10 @@ test('PortraitCache 按需惰性渲染全部 27 角色肖像并使用 plugin.por
   const swordUrl = cache.getDataUrl('sword');
   assert.match(swordUrl, /^data:image\/png;base64,/);
   assert.equal(createdCanvases, 1);
-  assert.deepEqual(transforms[0], [2.48, 0, 0, 2.48, 110, 186]);
+  assert.deepEqual(transforms.slice(0, 2), [
+    ['translate', 110, 186],
+    ['scale', 2.48, 2.48],
+  ]);
 
   // 重复读取命中缓存
   assert.equal(cache.getDataUrl('sword'), swordUrl);

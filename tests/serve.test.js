@@ -143,7 +143,7 @@ test('tools/serve.js serves allowed static assets with no-store and blocks disal
   assert.match(String(jsRes.headers['content-type'] || ''), /javascript/i);
   assert.match(String(jsRes.headers['cache-control'] || ''), /no-store/i);
 
-  // 组合根直接依赖的引擎与客户端入口、五层样式层全部可服务
+  // 组合根直接依赖的引擎与客户端入口、各样式层全部可服务
   for (const path of [
     '/src/engine/MatchEngine.js',
     '/src/client/app.js',
@@ -152,6 +152,8 @@ test('tools/serve.js serves allowed static assets with no-store and blocks disal
     '/styles/arena.css',
     '/styles/picker.css',
     '/styles/rules.css',
+    '/styles/settings.css',
+    '/styles/title.css',
   ]) {
     const res = await httpGetRaw(port, path);
     assert.equal(res.status, 200, `${path} should be served`);

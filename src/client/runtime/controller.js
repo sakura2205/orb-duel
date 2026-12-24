@@ -9,6 +9,7 @@ import {
 } from '../../config/constants.js';
 import {
   COMMAND_TYPES,
+  createConfigureCommand,
   createPauseCommand,
   createResetCommand,
   createResumeCommand,
@@ -24,12 +25,18 @@ import { ArenaViewport } from '../render/viewport.js';
 import { SpriteCache } from '../render/sprites.js';
 import { ArenaRenderer } from '../render/scene.js';
 import { PortraitCache } from '../render/portraits.js';
+import { TitleBackdrop } from '../render/title-backdrop.js';
+import { TitleFighters } from '../render/title-fighters.js';
 import { HudView } from '../ui/hud.js';
 import { PickerView } from '../ui/picker.js';
 import { RulesView } from '../ui/rules.js';
+import { SettingsView } from '../ui/settings.js';
+import { TitleView } from '../ui/title.js';
 import { bindAppControls } from '../ui/controls.js';
+import { pickRandomRoles } from './random-roster.js';
 
 const DEFAULT_SEATS = Object.freeze([{ roleKey: 'sword' }, { roleKey: 'vampire' }]);
+const RANDOM_BRAWL_SEATS = 4;
 
 function nextBrowserSeed() {
   return (Math.random() * 0x7fffffff) >>> 0 || 1;
@@ -125,6 +132,7 @@ export class GameController {
       root: this.root,
       palette: this.palette,
     });
+    this.settings = new SettingsView({ root: this.root });
     this.picker = new PickerView({
       root: this.root,
       registry: this.registry,
@@ -136,15 +144,38 @@ export class GameController {
       onSelectStage: (stageIndex) => this.#selectPreviewStage(stageIndex),
       onReplayPreview: () => this.#replayPreview(),
       onClosePreview: () => this.#closePreview(),
+      getArenaSize: () => this.settings.getArenaSize(),
       onApply: (command) => this.#applyConfig(command),
+    });
+    this.title = new TitleView({
+      root: this.root,
+      layers: [
+        new TitleBackdrop(this.root?.getElementById?.('title-backdrop')),
+        new TitleFighters({
+          canvas: this.root?.getElementById?.('title-fighters'),
+          registry: this.registry,
+          palette: this.palette,
+          sprites: this.sprites,
+          pickPair: () => pickRandomRoles(2),
+        }),
+      ],
+      actions: {
+        continue: () => this.title.close(),
+        start: () => this.#openPicker(),
+        random: () => this.#startRandomBrawl(),
+        rules: () => this.rules.open(),
+        settings: () => this.settings.open(),
+      },
     });
 
     this.controls = bindAppControls({
       root: this.root,
       onTogglePlay: () => this.togglePlay(),
       onReset: () => this.resetMatch(true),
-      onOpenSettings: () => this.#openSettings(),
+      onOpenPicker: () => this.#openPicker(),
+      onOpenSettings: () => this.settings.open(),
       onOpenRules: () => this.rules.open(),
+      onOpenTitle: () => this.#openTitle(),
       onRateChange: (rate) => this.setRate(rate),
       onToggleSound: () => this.#toggleSound(),
       onMotionChange: (enabled) => this.#setMotion(enabled),
@@ -156,6 +187,9 @@ export class GameController {
   start() {
     if (this.destroyed) return;
     this.#syncMainView(true);
+    const { width, height } = this.getSnapshot();
+    this.settings.setSize(width, height);
+    this.#openTitle();
     this.viewport?.observe?.(() => {
       const snap = this.getSnapshot();
       if (!snap) return;
@@ -283,8 +317,10 @@ export class GameController {
       }
     }
 
-    if (optionsOpen && this.preview) {
-      this.#tickPreview(currentNow);
+    if (optionsOpen) {
+      if (this.preview) this.#tickPreview(currentNow);
+    } else {
+      this.title.tick(currentNow);
     }
   }
 
@@ -297,6 +333,8 @@ export class GameController {
     this.controls?.dispose?.();
     this.picker?.destroy?.();
     this.rules?.destroy?.();
+    this.settings.destroy();
+    this.title.destroy();
   }
 
   #scheduleFrame() {
@@ -371,13 +409,24 @@ export class GameController {
     this.mainRenderer?.draw?.(snap, this.mainVfx, { motionEnabled: this.motionEnabled });
   }
 
-  #openSettings() {
+  #openPicker() {
     const snap = this.getSnapshot();
     if (!snap) return;
     this.picker.open(snap);
   }
 
+  #openTitle() {
+    const mode = this.getSnapshot()?.mode;
+    this.title.open({ canContinue: mode === 'running' || mode === 'paused' });
+  }
+
+  #startRandomBrawl() {
+    const seats = pickRandomRoles(RANDOM_BRAWL_SEATS).map((roleKey) => ({ roleKey }));
+    this.#applyConfig(createConfigureCommand({ ...this.settings.getArenaSize(), seats }));
+  }
+
   #applyConfig(configureCommand) {
+    this.title.close();
     this.dispatch(configureCommand);
     this.dispatch(createStartCommand());
   }

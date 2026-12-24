@@ -260,8 +260,8 @@ test('全部 27 角色 formatTelemetry 与 formatDemoBadge 正确处理正常值
   }
 });
 
-test('5 份分层设计系统样式表遵守视觉红线（无 transition: all / Arial / font-weight: 1000）', () => {
-  const files = ['tokens.css', 'base.css', 'arena.css', 'picker.css', 'rules.css'];
+test('分层设计系统样式表遵守视觉红线（无 transition: all / Arial / font-weight: 1000）', () => {
+  const files = ['tokens.css', 'base.css', 'arena.css', 'picker.css', 'rules.css', 'settings.css', 'title.css'];
   let combined = '';
   for (const file of files) {
     const css = readFileSync(resolve('styles', file), 'utf8');

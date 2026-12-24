@@ -27,8 +27,10 @@ export function bindAppControls({
   root = globalThis.document,
   onTogglePlay,
   onReset,
+  onOpenPicker,
   onOpenSettings,
   onOpenRules,
+  onOpenTitle,
   onRateChange,
   onToggleSound,
   onMotionChange,
@@ -40,16 +42,20 @@ export function bindAppControls({
   const soundBtn = byId('sound');
   const fullBtn = byId('full');
   const helpBtn = byId('help');
+  const homeBtn = byId('home');
+  const soundToggle = byId('sound-toggle');
   const resetBtn = byId('reset');
   const playBtn = byId('play');
   const arenaEl = byId('arena');
-  const settingsBtn = byId('settings');
+  const pickerBtn = byId('settings');
+  const settingsBtn = byId('picker-settings');
   const ratesEl = byId('rates');
   const motionEl = byId('motion');
 
   ensureAriaLabel(soundBtn, '音效');
   ensureAriaLabel(fullBtn, '全屏');
   ensureAriaLabel(helpBtn, '角色说明');
+  ensureAriaLabel(homeBtn, '主菜单');
   ensureAriaLabel(resetBtn, '重新开始');
 
   for (const svg of root?.querySelectorAll?.('header svg, button svg') ?? []) {
@@ -67,8 +73,10 @@ export function bindAppControls({
     onReset?.();
     resetBtn.blur?.();
   };
+  if (pickerBtn) pickerBtn.onclick = () => onOpenPicker?.();
   if (settingsBtn) settingsBtn.onclick = () => onOpenSettings?.();
   if (helpBtn) helpBtn.onclick = () => onOpenRules?.();
+  if (homeBtn) homeBtn.onclick = () => onOpenTitle?.();
 
   const rateButtons = Array.from(ratesEl?.children ?? []);
   function syncRate(rate) {
@@ -97,15 +105,21 @@ export function bindAppControls({
     const wave = byId('wave');
     wave?.setAttribute?.('d', on ? SOUND_ON_WAVE_PATH : SOUND_OFF_WAVE_PATH);
     soundBtn?.setAttribute?.('aria-pressed', String(on));
+    if (soundToggle) soundToggle.checked = on;
+  }
+
+  function toggleSound() {
+    const enabled = onToggleSound?.();
+    if (enabled !== undefined) syncSound(enabled);
   }
 
   if (soundBtn) {
     soundBtn.onclick = () => {
-      const enabled = onToggleSound?.();
-      if (enabled !== undefined) syncSound(enabled);
+      toggleSound();
       soundBtn.blur?.();
     };
   }
+  if (soundToggle) soundToggle.onchange = toggleSound;
   syncSound(initialSoundEnabled);
 
   const canFullscreen =
@@ -174,8 +188,11 @@ export function bindAppControls({
     if (playBtn) playBtn.onclick = null;
     if (arenaEl) arenaEl.onclick = null;
     if (resetBtn) resetBtn.onclick = null;
+    if (pickerBtn) pickerBtn.onclick = null;
     if (settingsBtn) settingsBtn.onclick = null;
     if (helpBtn) helpBtn.onclick = null;
+    if (homeBtn) homeBtn.onclick = null;
+    if (soundToggle) soundToggle.onchange = null;
     if (soundBtn) soundBtn.onclick = null;
     if (fullBtn) fullBtn.onclick = null;
     if (motionEl) motionEl.onchange = null;
