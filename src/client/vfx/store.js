@@ -995,6 +995,29 @@ export class ClientVfxStore {
           break;
         }
 
+        case EVENT_TYPES.STITCH_NEEDLE:
+        case EVENT_TYPES.GLADIATOR_THROW:
+        case EVENT_TYPES.PARASITE_INFEST:
+        case EVENT_TYPES.ORIGAMI_FOLD: {
+          const labels = {
+            shoot: '缝针', pin: '钉墙', cut: '切割',
+            stance: '蓄势', grab: '抓取', throw: '甩出', slam: '砸墙', crash: '撞击',
+            implant: '寄生', siphon: '窃取', grow: '催熟', burst: '破体', larva: '幼虫',
+            crease: '折痕', fold: '折叠', crush: '挤压', tear: '撕裂',
+          };
+          const colorByType = {
+            [EVENT_TYPES.STITCH_NEEDLE]: '#b87cff',
+            [EVENT_TYPES.GLADIATOR_THROW]: '#dfe6f0',
+            [EVENT_TYPES.PARASITE_INFEST]: '#39ff6a',
+            [EVENT_TYPES.ORIGAMI_FOLD]: '#f2eee6',
+          };
+          const color = colorByType[e.type] ?? '#ffffff';
+          const text = labels[e.action] ?? '';
+          if (text) this.emitText(e, text, color, snapshot);
+          this.emitParticles(e.x, e.y, color, e.action === 'burst' || e.action === 'tear' ? 18 : 12, 2);
+          break;
+        }
+
         case EVENT_TYPES.GHOST_PHASE: {
           const caster = ballById.get(e.ballId);
           if (caster) {
