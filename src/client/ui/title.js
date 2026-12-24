@@ -48,7 +48,9 @@ export class TitleView {
     const continueButton = this.byId('title-continue');
     if (continueButton) continueButton.hidden = !canContinue;
     this.lastNow = null;
-    if (!this.dialog.open) this.dialog.showModal();
+    // 页面里默认 open，脚本接手后要转为模态，才能挡住下面的对战界面。
+    if (this.dialog.open) this.dialog.close();
+    this.dialog.showModal();
     this.buttons.find((button) => !button.hidden)?.focus?.();
   }
 

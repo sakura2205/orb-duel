@@ -1,5 +1,8 @@
 /* Arcade title screen: moving pixel backdrop, fighter illustrations, menu */
+/* Open in the markup so it is the first thing painted, before any script runs */
 #title {
+  position: fixed;
+  inset: 0;
   width: 100vw;
   max-width: none;
   height: 100dvh;
@@ -21,6 +24,12 @@
 
 #title-backdrop {
   image-rendering: pixelated;
+}
+
+/* The menu appears once the scripts have taken over and it can respond */
+#title:not(:modal) .title-menu,
+#title:not(:modal) .title-hint {
+  visibility: hidden;
 }
 
 /* Scanlines sit above the artwork and below the menu */

@@ -210,6 +210,7 @@ docs/             # 架构 / 设计 / 工程文档
 
 ### 前端设计与渲染编码标准
 
+- **首帧即开始页**：`#title` 在 `index.html` 中默认 `open`，脚本就绪后由 `TitleView` 转为模态；`npm run version:assets` 同时生成全部模块的 `modulepreload`。
 - **开始页画面可替换**：背景在 `src/client/render/title-backdrop.js`，插画在 `src/client/render/title-fighters.js`，二者只需提供 `draw(time)`。换成图片或视频时只改对应模块，菜单逻辑（`src/client/ui/title.js`）不动。
 - **视觉基因**：保留原版黑底 `#000000` 竞技场 + 纯白 `0px` 圆角硬框 + 金黄 `#FFDB39` 街机强调色；全部角色的徽记、头像、武器与场地特效全部为程序化矢量绘制，零外部位图/字体。
 - **CSS 分层**：`tokens.css`（设计令牌）→ `base.css`（重置/排版/焦点/控件）→ `arena.css`（主视口/HUD）→ `picker.css`（选角界面）→ `rules.css`（规则弹窗）→ `settings.css`（设置弹窗）→ `title.css`（开始页），禁止跨层倾倒规则。**禁用 `transition: all`**；动态数字统一 `font-variant-numeric: tabular-nums` 防抖动。
