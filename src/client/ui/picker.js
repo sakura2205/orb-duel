@@ -51,6 +51,8 @@ export class PickerView {
     this.activeSeat = null;
     /** 已点选、等待「＋」上场的角色；与 activeSeat 不会同时存在。 */
     this.pickedRole = null;
+    /** 选中的角色已用「＋」上场：可继续点＋，但点席位不再直接换成它。 */
+    this.pickAdded = false;
     /** 最近点击的角色，悬停预览结束后恢复展示它。 */
     this.restingRole = null;
     this.shownRoleKey = null;
@@ -250,9 +252,13 @@ export class PickerView {
     if (this.activeSeat != null) {
       return `P${this.activeSeat + 1} ${ROLE_BY_KEY[this.team[this.activeSeat]].name} · 点角色更换`;
     }
-    if (this.team.length >= MAX_SEATS) return `已满 ${MAX_SEATS} 人 · 点席位换人`;
-    if (this.pickedRole) return `已选 ${ROLE_BY_KEY[this.pickedRole].name} · 点＋上场`;
-    return '点角色再点＋，或点席位换人';
+    const isFull = this.team.length >= MAX_SEATS;
+    const pickedName = ROLE_BY_KEY[this.pickedRole]?.name;
+    if (pickedName && !this.pickAdded) {
+      return `已选 ${pickedName} · ${isFull ? '' : '点＋上场或'}点席位换人`;
+    }
+    if (isFull) return `已满 ${MAX_SEATS} 人 · 点席位换人`;
+    return pickedName ? `再点＋可多加一个 ${pickedName}` : '点角色再点＋上场，或点席位换人';
   }
 
   /** 有席位在等待换人时替换它，否则选中该角色等待「＋」。 */
@@ -262,15 +268,17 @@ export class PickerView {
       this.activeSeat = null;
     } else {
       this.pickedRole = roleKey;
+      this.pickAdded = false;
     }
     this.restingRole = roleKey;
     this.refreshSeats();
     this.show(roleKey);
   }
 
-  /** 选中席位等待换人；再点一次取消。 */
-  #toggleSeat(index) {
-    this.activeSeat = index === this.activeSeat ? null : index;
+  /** 刚点选过角色时直接换上它，否则选中席位等待换人；再点一次取消。 */
+  #clickSeat(index) {
+    if (this.pickedRole && !this.pickAdded) this.team[index] = this.pickedRole;
+    else this.activeSeat = index === this.activeSeat ? null : index;
     this.pickedRole = null;
     this.restingRole = this.team[index];
     this.refreshSeats();
@@ -290,6 +298,7 @@ export class PickerView {
   #addSeat() {
     if (!this.pickedRole || this.team.length >= MAX_SEATS) return;
     this.team.push(this.pickedRole);
+    this.pickAdded = true;
     this.refreshSeats();
     this.#focusSeat(this.team.length < MAX_SEATS ? '[data-add]' : `[data-seat="${MAX_SEATS - 1}"]`);
   }
@@ -327,7 +336,7 @@ export class PickerView {
         if (!dataset) return;
         if (dataset.add != null) this.#addSeat();
         else if (dataset.remove != null) this.#removeSeat(Number(dataset.remove));
-        else if (dataset.seat != null) this.#toggleSeat(Number(dataset.seat));
+        else if (dataset.seat != null) this.#clickSeat(Number(dataset.seat));
       };
     }
 

@@ -53,7 +53,7 @@ test('选角：点角色只是选中，再点＋才上场；未选中时＋不�
 
   click('cards', { role: 'gravity' });
   assert.deepEqual(picker.team, ['sword', 'vampire'], '点角色不改动阵容');
-  assert.equal(elements['active-seat'].textContent, '已选 引力使 · 点＋上场');
+  assert.equal(elements['active-seat'].textContent, '已选 引力使 · 点＋上场或点席位换人');
   assert.doesNotMatch(elements.seats.innerHTML, / disabled/);
 
   click('seats', { add: '' });
@@ -63,7 +63,6 @@ test('选角：点角色只是选中，再点＋才上场；未选中时＋不�
 
 test('选角：点席位再点角色只换这一席，换完后点角色恢复为选中', () => {
   const { picker, elements, applied, click } = openPicker();
-  click('cards', { role: 'frost' });
   click('seats', { seat: '1' });
   assert.equal(elements['active-seat'].textContent, 'P2 吸血鬼 · 点角色更换');
   assert.match(elements.seats.innerHTML, / disabled/, '等待换人时＋不可用');
@@ -73,15 +72,47 @@ test('选角：点席位再点角色只换这一席，换完后点角色恢复�
   click('cards', { role: 'time' });
   assert.deepEqual(picker.team, ['sword', 'gravity'], '不会继续替换刚换过的席位');
 
-  click('seats', { seat: '0' });
-  click('seats', { seat: '0' });
-  click('cards', { role: 'time' });
-  assert.deepEqual(picker.team, ['sword', 'gravity'], '再点一次席位取消换人');
-
   elements.apply.onclick();
   assert.equal(elements.options.open, false);
   assert.deepEqual(applied[0].seats.map((seat) => seat.roleKey), ['sword', 'gravity']);
   assert.equal(applied[0].width, 900);
+});
+
+test('选角：再点一次席位取消换人', () => {
+  const { picker, click } = openPicker();
+  click('seats', { seat: '0' });
+  click('seats', { seat: '0' });
+  click('cards', { role: 'time' });
+  assert.deepEqual(picker.team, ['sword', 'vampire']);
+});
+
+test('选角：先点角色再点席位也能换人，且只换一次', () => {
+  const { picker, elements, click } = openPicker();
+  click('cards', { role: 'gravity' });
+  click('seats', { seat: '1' });
+  assert.deepEqual(picker.team, ['sword', 'gravity']);
+  assert.equal(picker.activeSeat, null);
+
+  click('seats', { seat: '0' });
+  assert.deepEqual(picker.team, ['sword', 'gravity'], '换完后点席位只是选中');
+  assert.equal(elements['active-seat'].textContent, 'P1 剑客 · 点角色更换');
+});
+
+test('选角：角色用＋上场后点席位不会被误换，重新点选后可以换', () => {
+  const { picker, elements, click } = openPicker();
+  click('cards', { role: 'gravity' });
+  click('seats', { add: '' });
+  assert.equal(elements['active-seat'].textContent, '再点＋可多加一个 引力使');
+  click('seats', { seat: '0' });
+  assert.deepEqual(picker.team, ['sword', 'vampire', 'gravity']);
+  click('seats', { seat: '0' });
+
+  click('cards', { role: 'time' });
+  for (let i = 0; i < MAX_SEATS; i++) click('seats', { add: '' });
+  click('cards', { role: 'frost' });
+  assert.equal(elements['active-seat'].textContent, '已选 霜法师 · 点席位换人', '满员时只提示换人');
+  click('seats', { seat: '7' });
+  assert.equal(picker.team[7], 'frost');
 });
 
 test('选角席位：最多 8 人、最少 2 人，移除前面的席位不影响等待换人的席位', () => {
