@@ -23,13 +23,14 @@ function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
 }
 
-function implant(ctx, ball, target) {
+function implant(ctx, ball, target, canSpawnLarva = true) {
   ball.roleState.hosts[target.id] = {
     growth: 0,
     lastShield: target.shield,
     lastCastAt: target.roleState?.lastAt ?? -1,
     lastAge: target.roleState?.age ?? 0,
     born: ctx.tick,
+    canSpawnLarva,
   };
 }
 
@@ -101,26 +102,29 @@ export const parasitePlugin = {
 
       host.growth += 1;
       if (host.growth >= MATURE_GROWTH) {
+        const shouldSpawnLarva = host.canSpawnLarva !== false;
         delete rs.hosts[idStr];
         rs.bursts.push({ x: target.x, y: target.y, tick });
         ctx.cast(ball);
         signal(ctx, ball, 'burst', target);
         ctx.hit(ball, target, BURST_DAMAGE, { kind: 'parasite_burst', reportHit: true });
         if (!ball.alive) return;
-        // 破体后立即沿随机方向从母体外缘高速弹射脱离，避免留在原地二次感染。
-        const escapeAngle = ctx.rng.next() * Math.PI * 2;
-        const spawnX = clamp(target.x + Math.cos(escapeAngle) * LARVA_OFFSET, 14, width - 14);
-        const spawnY = clamp(target.y + Math.sin(escapeAngle) * LARVA_OFFSET, 14, height - 14);
-        rs.larvae.push({
-          x: spawnX,
-          y: spawnY,
-          vx: Math.cos(escapeAngle) * LARVA_SPEED,
-          vy: Math.sin(escapeAngle) * LARVA_SPEED,
-          born: tick,
-          ignoreId: target.id,
-          ignoreUntil: tick + LARVA_IGNORE_TICKS,
-          lifeTicks: LARVA_LIFE,
-        });
+        // 仅本体植入的一代寄生虫破体时弹射离体幼虫；幼虫二次寄生体破体后不再孵化，防止无限循环。
+        if (shouldSpawnLarva) {
+          const escapeAngle = ctx.rng.next() * Math.PI * 2;
+          const spawnX = clamp(target.x + Math.cos(escapeAngle) * LARVA_OFFSET, 14, width - 14);
+          const spawnY = clamp(target.y + Math.sin(escapeAngle) * LARVA_OFFSET, 14, height - 14);
+          rs.larvae.push({
+            x: spawnX,
+            y: spawnY,
+            vx: Math.cos(escapeAngle) * LARVA_SPEED,
+            vy: Math.sin(escapeAngle) * LARVA_SPEED,
+            born: tick,
+            ignoreId: target.id,
+            ignoreUntil: tick + LARVA_IGNORE_TICKS,
+            lifeTicks: LARVA_LIFE,
+          });
+        }
       }
     }
 
@@ -159,7 +163,7 @@ export const parasitePlugin = {
       );
       if (victim) {
         rs.larvae.splice(i, 1);
-        implant(ctx, ball, victim);
+        implant(ctx, ball, victim, false);
         signal(ctx, ball, 'larva', victim);
         ctx.hit(ball, victim, LARVA_DAMAGE, { kind: 'parasite_larva', reportHit: true });
       }
@@ -169,7 +173,7 @@ export const parasitePlugin = {
   onBallCollision(ball, other, ctx) {
     if (!other.alive || other.factionId === ball.factionId) return;
     if (!ball.roleState.hosts[other.id]) {
-      implant(ctx, ball, other);
+      implant(ctx, ball, other, true);
       signal(ctx, ball, 'implant', other);
     }
   },
