@@ -31,7 +31,7 @@ main (protected release branch)
 - Create topic branches (`chore/*`, `refactor/*`, `feat/*`, `fix/*`) from `main` and use separate worktrees for parallel work.
 - Update `main` only through reviewed PRs that have passed all CI checks.
 - Keep `v0.1.0-baseline` pinned to `7ce5330` for statistical equivalence benchmarking and visual regression comparison.
-- Open a release PR into `main` with the version metadata and docs. After it merges, tag the release commit on `main`, push the tag to `origin`, and publish a GitHub Release for that tag.
+- Follow section 6 for every release.
 
 ---
 
@@ -58,7 +58,7 @@ Before pushing any branch or requesting PR merge:
    - `npm run check:deps`: enforces all layered import boundaries, zero browser globals in `config`/`protocol`/`engine`, and zero `Math.random(` in `engine`.
    - `npm test`: runs the complete native `node --test` suite (baseline gameplay/UI tests + `serve.test.js` + `check-deps.test.js` + new Stage 2 unit/counterplay tests).
 2. **GitHub Actions CI (`.github/workflows/ci.yml`)**:
-   - Runs `npm run verify` on `ubuntu-latest` across Node `20` and `22`.
+   - Runs `npm run verify` on `ubuntu-latest` across Node `20` and `22`, for every pull request and every push to `main`.
    - PRs into `main` MUST have green CI checks across the full matrix before merge.
 3. **Zero External Dependencies**:
    - `package.json` MUST NOT introduce `dependencies` or `devDependencies` without explicit owner approval.
@@ -76,3 +76,21 @@ To allow **Engine** (`便宜开发`) and **Client** (`前端`) workers to execut
 | `src/client/**`, `styles/**`, `tests/client/**` | Client (`前端`) | Exclusive ownership of design tokens/CSS, `palette.js`, 8-layer renderer, VFX/audio/feedback, 25 client role art modules, UI, and client tests |
 | `index.html`, `src/main.js`, legacy `src/{core,skills,render,ui,effects}/**` | Integration (`refactor/p2-2-integration`) | Untouched during Stage 2.0 and parallel Stage 2.1; wired and cleaned up strictly during Stage 2.2 integration |
 | `.editorconfig`, `.gitattributes`, `.gitignore`, `tools/**`, `.github/**`, `docs/**` | Engineering Infrastructure / Coordinator | Maintained via dedicated `chore/*` or `docs/*` PRs |
+
+---
+
+## 6. Versioning & Releases
+
+Each release raises the last digit of the version by one (`2.1.0` → `2.1.1`).
+
+1. Raise `version` in `package.json` on the release branch, run `npm run verify`, and merge the PR into `main`.
+2. Create an **annotated** tag on the merge commit. Its first line becomes the release title and the rest becomes the release notes:
+
+   ```sh
+   git tag -a v2.1.1 --cleanup=verbatim -F notes.md
+   git push origin v2.1.1
+   ```
+
+3. `.github/workflows/release.yml` runs the full gate and publishes the GitHub Release. It refuses a lightweight tag, a tag that differs from `package.json`, and a tag that is not on `main`.
+
+GitHub Pages deploys `main` on every push, so merge only when CI is green.
