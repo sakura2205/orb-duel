@@ -4,10 +4,22 @@ import { bash } from './shield.js';
 
 const FIRST_COPY_DELAY = 240;
 const COPY_DURATION = 2160;
-const SWITCH_COOLDOWN = 1200;
+const SWITCH_COOLDOWN = COPY_DURATION;
 const MAX_FORM_DURATION = 3000;
 const SWITCH_SHIELD_GAIN = 3;
 const SWITCH_SHIELD_MAX = 9;
+
+function extractSkillCooldownTicks(subT) {
+  if (!subT || typeof subT !== 'object') return 0;
+  if (typeof subT.bombTicks === 'number' && subT.bombTicks > 0) return subT.bombTicks;
+  if (typeof subT.castTicksRemaining === 'number') return Math.max(0, subT.castTicksRemaining);
+  for (const [k, v] of Object.entries(subT)) {
+    if (typeof v === 'number' && Number.isFinite(v) && k.endsWith('TicksRemaining')) {
+      return Math.max(0, v);
+    }
+  }
+  return 0;
+}
 
 // 依赖全局独立管线相位或复活替身的 4 个角色不纳入直委池，其余 31 个角色均 100% 真实委托执行原技能。
 const EXCLUDED_KEYS = new Set(['mimic', 'split', 'vampire', 'charm']);
@@ -223,9 +235,9 @@ export const mimicPlugin = {
     }
     if (!ball.alive || !other.alive) return;
 
-    // 接触偷师：未变身时立刻复制；已变身时需满 10 秒冷却且至少放过一次技能（或达 25 秒上限）才换形。
+    // 接触偷师：未变身时立刻复制；变身期间未到指定时间（18 秒）接触无法模仿其他小球，需满时且至少放过一次技能（或达 25 秒上限）才可换形。
     const reachedForceCap = rs.forceSwitchAt > 0 && tick >= rs.forceSwitchAt;
-    const canSwitch = !rs.copiedKey || (tick >= rs.switchReadyAt && (rs.hasCastSkill || reachedForceCap));
+    const canSwitch = !rs.copiedKey || ((tick >= rs.copyUntil && rs.hasCastSkill) || reachedForceCap);
     if (canSwitch && other.roleKey !== 'dummy' && other.roleKey !== 'mimic') {
       const targetKey = EXCLUDED_KEYS.has(other.roleKey)
         ? pickRandomForm(ctx, ball, nearestEnemies(ball, ctx.state))
@@ -247,11 +259,17 @@ export const mimicPlugin = {
   getTelemetry(ball, ctx) {
     const rs = ball.roleState;
     const remaining = rs.copiedKey ? Math.max(0, rs.copyUntil - ctx.tick) : 0;
+    const subT = rs.copiedKey && rs.subState
+      ? runDelegated(ball, ctx, (plugin, dCtx) => plugin.getTelemetry?.(ball, dCtx), false)
+      : null;
+    const skillCd = rs.copiedKey
+      ? extractSkillCooldownTicks(subT)
+      : Math.max(0, FIRST_COPY_DELAY - rs.age);
     return {
       kind: 'mimic',
       copiedKey: rs.copiedKey,
       copyTicksRemaining: remaining,
-      castTicksRemaining: rs.copiedKey ? remaining : Math.max(0, FIRST_COPY_DELAY - rs.age),
+      castTicksRemaining: skillCd,
     };
   },
 };
