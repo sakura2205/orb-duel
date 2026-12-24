@@ -89,6 +89,10 @@ export const EVENT_TYPES = Object.freeze({
   GLADIATOR_THROW: 'gladiator_throw',
   PARASITE_INFEST: 'parasite_infest',
   ORIGAMI_FOLD: 'origami_fold',
+  BOMBER_BOMB: 'bomber_bomb',
+  CHEST_TRIGGER: 'chest_trigger',
+  BUBBLE_POP: 'bubble_pop',
+  MIMIC_COPY: 'mimic_copy',
   GHOST_PHASE: 'ghost_phase',
   GHOST_WISP: 'ghost_wisp',
 
@@ -229,6 +233,10 @@ export const EVENT_PAYLOAD_FIELDS = Object.freeze({
   gladiator_throw: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   parasite_infest: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   origami_fold: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  bomber_bomb: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  chest_trigger: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  bubble_pop: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  mimic_copy: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', roleKey: 'string', x: 'number', y: 'number' }),
   ghost_phase: Object.freeze({ tick: 'number', ballId: 'number', durationTicks: 'number' }),
   ghost_wisp: Object.freeze({ tick: 'number', ballId: 'number', targetId: 'number', damage: 'number' }),
 
@@ -310,6 +318,10 @@ export const DAMAGE_KINDS = Object.freeze([
   'parasite_larva',
   'origami_crush',
   'origami_tear',
+  'bomber_blast',
+  'chest_bite',
+  'bubble_pop',
+  'mimic_skill',
 ]);
 
 /** 基础事件工厂：校验类型与 payload 后返回冻结的 plain object。 */
