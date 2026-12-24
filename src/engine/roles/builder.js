@@ -49,8 +49,12 @@ export function resolveBarriers(ball, _barrierHint, ctx) {
   const tick = ctx.tick;
   let normal = null;
   for (const builderBall of state.balls) {
-    if (builderBall.roleKey !== 'builder' || builderBall === ball || !builderBall.alive) continue;
-    const collapsing = builderBall.roleState.collapse > 0;
+    const isBuilder =
+      builderBall.roleKey === 'builder'
+      || (builderBall.roleKey === 'mimic' && builderBall.roleState?.copiedKey === 'builder');
+    if (!isBuilder || builderBall === ball || !builderBall.alive) continue;
+    const builderRs = builderBall.roleKey === 'mimic' ? builderBall.roleState.subState : builderBall.roleState;
+    const collapsing = (builderRs?.collapse ?? 0) > 0;
     const walls = ownedWalls(state, builderBall.id);
     for (let i = walls.length - 1; i >= 0; i--) {
       const wall = walls[i];

@@ -28,8 +28,11 @@ export const bomberPlugin = {
     // 带弹者略微加速（+25% 额外位移），方便甩锅传弹。
     const tick = ctx.tick;
     for (const owner of ctx.state.balls) {
-      if (!owner.alive || owner.roleKey !== 'bomber') continue;
-      const bomb = owner.roleState?.bomb;
+      const isBomber =
+        owner.roleKey === 'bomber'
+        || (owner.roleKey === 'mimic' && owner.roleState?.copiedKey === 'bomber');
+      if (!owner.alive || !isBomber) continue;
+      const bomb = owner.roleKey === 'mimic' ? owner.roleState?.subState?.bomb : owner.roleState?.bomb;
       if (bomb && bomb.carrierId === ball.id && bomb.explodeAt > tick) {
         ball.x += ball.vx * DT * CARRIER_SPEED_BONUS;
         ball.y += ball.vy * DT * CARRIER_SPEED_BONUS;
