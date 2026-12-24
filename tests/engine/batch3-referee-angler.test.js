@@ -13,7 +13,7 @@ function runTicks(engine, ticks) {
   return { snapshot: engine.snapshot(), events };
 }
 
-test('裁判：吹哨随机禁令，违例吃黄牌，两张黄牌亮红牌扣 9 伤并罚入禁闭红框定身 1.5 秒', () => {
+test('裁判：吹哨随机禁令，违例吃黄牌，两张黄牌亮红牌扣 12 伤并罚入禁闭红框定身 1.5 秒', () => {
   // 1. 定时吹哨颁布随机禁令
   const decreeEngine = MatchEngine.createScenarioEngine('referee:0', { seed: 91 });
   const decreeRes = runTicks(decreeEngine, 50);
@@ -27,21 +27,21 @@ test('裁判：吹哨随机禁令，违例吃黄牌，两张黄牌亮红牌扣 9
   assert.equal(yellowRes.snapshot.balls[0].telemetry.yellowCount, 1);
   assert.ok(yellowRes.events.some((e) => e.type === 'damage' && e.kind === 'referee_red' && e.amount === 3));
 
-  // 3. 叠满 2 张黄牌立刻出示红牌：9 点伤害 + 1.5 秒定身
+  // 3. 叠满 2 张黄牌立刻出示红牌：12 点伤害 + 1.5 秒定身
   const redEngine = MatchEngine.createScenarioEngine('referee:2', { seed: 93 });
   const redRes = runTicks(redEngine, 80);
   assert.ok(redRes.events.some((e) => e.type === 'referee_whistle' && e.action === 'red'));
-  assert.ok(redRes.events.some((e) => e.type === 'damage' && e.kind === 'referee_red' && e.amount === 9));
+  assert.ok(redRes.events.some((e) => e.type === 'damage' && e.kind === 'referee_red' && e.amount === 12));
   assert.ok(redRes.snapshot.balls[1].status.stasisTicks > 0, '红牌目标应进入禁闭定身状态');
 });
 
-test('裁判：每 12 秒吹哨一次，禁令持续 10 秒，间歇期不判罚', () => {
+test('裁判：禁令持续 10 秒，结束后才冷却 7 秒，间歇期不判罚', () => {
   const engine = new MatchEngine({ seed: 7, seats: [{ roleKey: 'referee' }, { roleKey: 'sword' }] });
   engine.dispatch({ type: 'start' });
   const decrees = [];
   const cardsOffDuty = [];
   let ruleTicks = 0;
-  for (let i = 0; i < 1800; i++) {
+  for (let i = 0; i < 2400; i++) {
     const { snapshot, events } = engine.step(1);
     const { rule } = snapshot.balls[0].telemetry;
     if (rule && decrees.length === 1) ruleTicks += 1;
@@ -52,7 +52,7 @@ test('裁判：每 12 秒吹哨一次，禁令持续 10 秒，间歇期不判罚
     }
   }
   assert.equal(decrees.length, 2);
-  assert.equal(decrees[1].tick - decrees[0].tick, 1440);
+  assert.equal(decrees[1].tick - decrees[0].tick, 1200 + 840);
   assert.notEqual(decrees[0].rule, decrees[1].rule, '连续两次禁令不重复');
   assert.equal(ruleTicks, 1200);
   assert.deepEqual(cardsOffDuty, []);
