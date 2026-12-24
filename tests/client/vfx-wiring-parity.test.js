@@ -519,9 +519,9 @@ test('picker demos stage real ghost wisps, vampire mimic healing and guaranteed 
   assert.equal(play('mirror:3').until('mirror_swap').ballId, 1);
 });
 
-test('all 129 previews have deterministic staging and deliver initial events exactly once', () => {
+test('all 128 previews have deterministic staging and deliver initial events exactly once', () => {
   const scenarios = ROLE_CATALOG.flatMap((role) => listScenarios(role.key));
-  assert.equal(scenarios.length, 129);
+  assert.equal(scenarios.length, 128);
   for (const { id } of scenarios) {
     const engine = MatchEngine.createScenarioEngine(id);
     const other = MatchEngine.createScenarioEngine(id, { seed: 42 });
