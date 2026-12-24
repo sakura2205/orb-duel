@@ -15,6 +15,7 @@ import {
 import { SHIELD_PARRY_TICKS } from '../../config/constants.js';
 import { DEPLOYABLE_ENTITY_KINDS } from '../../protocol/events.js';
 import { dist } from './targeting.js';
+import { interceptParasiteHeal } from '../roles/parasite.js';
 
 function furyActive(ctx, ball) {
   return ball.furyUntil > ctx.state.tick;
@@ -48,7 +49,9 @@ export function applyPiercingDamage(ctx, target, amount, opts = {}) {
 /** 治疗通道（等价基线 restore(p, n)）：目标存活时回复，发出 heal 事件。 */
 export function healBall(ctx, ball, amount, sourceKind) {
   if (!ball.alive || ball.hp <= 0 || amount <= 0) return 0;
-  const healed = Math.min(ball.maxHp - ball.hp, amount);
+  const effective = interceptParasiteHeal(ctx, ball, amount, sourceKind, healBall);
+  if (effective <= 0) return 0;
+  const healed = Math.min(ball.maxHp - ball.hp, effective);
   ball.hp += healed;
   if (healed > 0) {
     ctx.emit('heal', {

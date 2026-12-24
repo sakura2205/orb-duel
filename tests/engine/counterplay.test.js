@@ -311,14 +311,14 @@ test('克制⑧a：镜像复刻分桶与冻结契约逐角色对齐', () => {
   // restore=[1,4,12,22] shield=[3,16] slow=[5,7,14,17] reverse=[8,9,18]
   // glass=[6,10,11,15,20,23,24] none=其余（基线 expansion/mirror.js 五桶 + none）
   const tagByLegacyId = {
-    25: 'restore', 26: 'glass',
+    25: 'restore', 26: 'glass', 27: 'glass', 28: 'reverse', 29: 'restore', 30: 'reverse',
     1: 'restore', 4: 'restore', 12: 'restore', 22: 'restore',
     3: 'shield', 16: 'shield',
     5: 'slow', 7: 'slow', 14: 'slow', 17: 'slow',
     8: 'reverse', 9: 'reverse', 18: 'reverse',
     6: 'glass', 10: 'glass', 11: 'glass', 15: 'glass', 20: 'glass', 23: 'glass', 24: 'glass',
   };
-  assert.equal(ROLE_CATALOG.length, 27);
+  assert.equal(ROLE_CATALOG.length, 31);
   for (const meta of ROLE_CATALOG) {
     assert.equal(
       meta.mirrorTag,

@@ -154,6 +154,10 @@ export const ROLE_TELEMETRY_FIELDS = Object.freeze({
   builder: Object.freeze({ kind: 'string', wallCount: 'number', siegeCollapsing: 'boolean', buildTicksRemaining: 'number' }),
   hunter: Object.freeze({ kind: 'string', diveTicks: 'number', castTicksRemaining: 'number' }),
   amber: Object.freeze({ kind: 'string', crystals: 'number', stored: 'number', castTicksRemaining: 'number' }),
+  stitch: Object.freeze({ kind: 'string', pins: 'number', threads: 'number', castTicksRemaining: 'number' }),
+  gladiator: Object.freeze({ kind: 'string', stanceTicks: 'number', spinning: 'boolean', castTicksRemaining: 'number' }),
+  parasite: Object.freeze({ kind: 'string', hosts: 'number', larvae: 'number', maxGrowthPct: 'number' }),
+  origami: Object.freeze({ kind: 'string', folds: 'number', warningTicks: 'number', castTicksRemaining: 'number' }),
   ghost: Object.freeze({ kind: 'string', phaseTicksRemaining: 'number', castTicksRemaining: 'number' }),
 });
 

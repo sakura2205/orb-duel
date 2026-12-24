@@ -1,0 +1,182 @@
+import { BALL_RADIUS, DT } from '../../config/constants.js';
+import { SHIELD_MAX } from '../../config/balance.js';
+import { dist, nearestEnemies } from '../rules/targeting.js';
+
+const MATURE_GROWTH = 600;
+const SKILL_BOOST = 150;
+const BURST_DAMAGE = 16;
+const LARVA_DAMAGE = 4;
+const LARVA_SPEED = 250;
+const LARVA_LIFE = 480;
+const LARVA_IGNORE_TICKS = 72;
+const STEAL_HEAL_RATIO = 0.4;
+const STEAL_SHIELD_RATIO = 0.5;
+const BURST_FLASH_TICKS = 42;
+
+function signal(ctx, ball, action, at = ball) {
+  ctx.emit('parasite_infest', { ballId: ball.id, action, x: at.x, y: at.y });
+}
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function implant(ctx, ball, target) {
+  ball.roleState.hosts[target.id] = {
+    growth: 0,
+    lastShield: target.shield,
+    lastCastAt: target.roleState?.lastAt ?? -1,
+    lastAge: target.roleState?.age ?? 0,
+    born: ctx.tick,
+  };
+}
+
+/**
+ * 治疗拦截钩子（由 rules/damage.js 的 healBall 调用）：
+ * 若目标被存活的寄生体寄生，窃取 40%（向上取整）治疗给寄生体。
+ */
+export function interceptParasiteHeal(ctx, target, amount, sourceKind, applyHeal) {
+  if (amount <= 0 || sourceKind === 'parasite_siphon') return amount;
+  let remaining = amount;
+  for (const owner of ctx.state.balls) {
+    if (!owner.alive || owner.roleKey !== 'parasite' || remaining <= 0) continue;
+    if (!owner.roleState?.hosts?.[target.id]) continue;
+    const stolen = Math.min(remaining, Math.max(1, Math.ceil(remaining * STEAL_HEAL_RATIO)));
+    remaining -= stolen;
+    applyHeal(ctx, owner, stolen, 'parasite_siphon');
+    signal(ctx, owner, 'siphon', target);
+  }
+  return remaining;
+}
+
+export const parasitePlugin = {
+  roleKey: 'parasite',
+  tickOrder: 44,
+  initRoleState: () => ({
+    hosts: {},
+    larvae: [],
+    bursts: [],
+  }),
+  onTick(ball, ctx) {
+    const rs = ball.roleState;
+    const { state, tick } = ctx;
+    const { width, height } = state;
+
+    while (rs.bursts.length && tick - rs.bursts[0].tick >= BURST_FLASH_TICKS) {
+      rs.bursts.shift();
+    }
+
+    // 推进已植入的寄生虫：窃取新增护盾、检测宿主施法加速成长、成熟破体。
+    for (const idStr of Object.keys(rs.hosts)) {
+      if (!ball.alive) return;
+      const host = rs.hosts[idStr];
+      const target = ctx.ballById(Number(idStr));
+      if (!target?.alive) {
+        delete rs.hosts[idStr];
+        continue;
+      }
+
+      if (target.shield > host.lastShield) {
+        const gained = target.shield - host.lastShield;
+        const stolen = Math.min(gained, Math.max(1, Math.ceil(gained * STEAL_SHIELD_RATIO)));
+        target.shield = Math.max(0, target.shield - stolen);
+        ball.shield = Math.min(SHIELD_MAX, ball.shield + stolen);
+        signal(ctx, ball, 'siphon', target);
+      }
+      host.lastShield = target.shield;
+
+      const curLastAt = target.roleState?.lastAt ?? -1;
+      const curAge = target.roleState?.age ?? 0;
+      const castDetected =
+        (curLastAt !== host.lastCastAt && curLastAt > 0)
+        || (host.lastAge > 60 && curAge < host.lastAge - 40);
+      if (castDetected) {
+        host.growth += SKILL_BOOST;
+        signal(ctx, ball, 'grow', target);
+      }
+      host.lastCastAt = curLastAt;
+      host.lastAge = curAge;
+
+      host.growth += 1;
+      if (host.growth >= MATURE_GROWTH) {
+        delete rs.hosts[idStr];
+        rs.bursts.push({ x: target.x, y: target.y, tick });
+        ctx.cast(ball);
+        signal(ctx, ball, 'burst', target);
+        ctx.hit(ball, target, BURST_DAMAGE, { kind: 'parasite_burst', reportHit: true });
+        if (!ball.alive) return;
+        rs.larvae.push({
+          x: target.x,
+          y: target.y,
+          vx: 0,
+          vy: 0,
+          born: tick,
+          ignoreId: target.id,
+          ignoreUntil: tick + LARVA_IGNORE_TICKS,
+          lifeTicks: LARVA_LIFE,
+        });
+      }
+    }
+
+    // 推进破体生成的幼虫：寻找新宿主并再次植入寄生虫。
+    const enemies = nearestEnemies(ball, state);
+    for (let i = rs.larvae.length - 1; i >= 0; i--) {
+      if (!ball.alive) return;
+      const larva = rs.larvae[i];
+      if (--larva.lifeTicks <= 0) {
+        rs.larvae.splice(i, 1);
+        continue;
+      }
+      const candidates = enemies.filter(
+        (e) => e.alive && (e.id !== larva.ignoreId || tick >= larva.ignoreUntil),
+      );
+      const preferred = candidates.filter((e) => !rs.hosts[e.id]);
+      const pool = preferred.length ? preferred : candidates;
+      const goal = pool.sort((a, b) => dist(larva, a) - dist(larva, b))[0] ?? null;
+
+      if (goal) {
+        const angle = Math.atan2(goal.y - larva.y, goal.x - larva.x);
+        larva.vx = Math.cos(angle) * LARVA_SPEED;
+        larva.vy = Math.sin(angle) * LARVA_SPEED;
+      }
+      larva.x = clamp(larva.x + larva.vx * DT, 12, width - 12);
+      larva.y = clamp(larva.y + larva.vy * DT, 12, height - 12);
+
+      const victim = candidates.find(
+        (e) => e.phaseUntil <= tick && dist(larva, e) <= BALL_RADIUS + 12,
+      );
+      if (victim) {
+        rs.larvae.splice(i, 1);
+        implant(ctx, ball, victim);
+        signal(ctx, ball, 'larva', victim);
+        ctx.hit(ball, victim, LARVA_DAMAGE, { kind: 'parasite_larva', reportHit: true });
+      }
+    }
+  },
+  onWallBounce() { return 0; },
+  onBallCollision(ball, other, ctx) {
+    if (!other.alive || other.factionId === ball.factionId) return;
+    if (!ball.roleState.hosts[other.id]) {
+      implant(ctx, ball, other);
+      signal(ctx, ball, 'implant', other);
+    }
+  },
+  onBeforeDamage() {},
+  onAfterDamage() {},
+  onEliminated(ball) {
+    ball.roleState.hosts = {};
+    ball.roleState.larvae = [];
+    ball.roleState.bursts = [];
+  },
+  getTelemetry(ball) {
+    const rs = ball.roleState;
+    const hostList = Object.values(rs.hosts);
+    const maxGrowth = hostList.reduce((acc, h) => Math.max(acc, h.growth), 0);
+    return {
+      kind: 'parasite',
+      hosts: hostList.length,
+      larvae: rs.larvae.length,
+      maxGrowthPct: Math.min(100, Math.round((maxGrowth / MATURE_GROWTH) * 100)),
+    };
+  },
+};
