@@ -22,7 +22,7 @@ Split the monolithic/duplicated `styles/game.css` + `styles/picker.css` into 7 c
 styles/
 ├── tokens.css    # Root CSS custom properties (surfaces, borders, inks, semantics, motion)
 ├── base.css      # Reset, typography (tabular-nums), focus-visible, button/input primitives
-├── arena.css     # Main viewport shell, header, HUD (2/3/4-8 squad grids), stage, footer
+├── arena.css     # Main viewport shell, header, one-line HUD (2–8 equal-width cards), stage, footer
 ├── picker.css    # Full-screen role select: roster, bio/demo showcase, bottom seat row, breakpoints
 ├── rules.css     # Rules/help dialog layout & role reference cards
 ├── settings.css  # Settings dialog: arena size, sound, motion
@@ -113,7 +113,7 @@ Every visual or layout PR in Stage 2 must be verified across all 5 viewports:
 
 | Viewport | Profile | Key Checks |
 | --- | --- | --- |
-| `1440×900` | Desktop Wide | 2–8 ball HUD symmetry, 9-column picker grid, crisp `0px` arena border |
+| `1440×900` | Desktop Wide | 2–8 equal-width HUD cards, arena fills the page, ability radar, crisp `0px` arena border |
 | `1280×720` | Laptop Standard | Picker modal fits within `95dvh` without clipping bio/demo showcase |
 | `900×760` | Compact Desktop | Intermediate breakpoint transition; no button wrapping or header overflow |
 | `390×844` | Mobile Portrait | Touch-safe cards, 2/4-column seats, readable squad HUD, no horizontal scroll |
