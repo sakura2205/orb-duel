@@ -76,19 +76,27 @@ test('寄生体：接触植入、窃取治疗与护盾、宿主施法催熟、�
   assert.ok(siphonRes.snapshot.balls[0].shield >= 4);
   assert.ok(siphonRes.snapshot.balls[1].shield <= 4);
 
-  // 3. 破体而出造成 16 伤并孵化幼虫
+  // 3. 破体而出造成 16 伤并孵化幼虫，且幼虫立即高速脱离原母体（不二次感染）
   const burstEngine = MatchEngine.createScenarioEngine('parasite:2', { seed: 33 });
   const burstRes = runTicks(burstEngine, 100);
   assert.ok(burstRes.events.some((e) => e.type === 'parasite_infest' && e.action === 'burst'));
   assert.ok(burstRes.events.some((e) => e.type === 'damage' && e.kind === 'parasite_burst' && e.amount === 16));
-  assert.ok(burstRes.snapshot.balls[0].telemetry.larvae >= 1);
+  const spawnedLarva = burstRes.snapshot.balls[0].roleState.larvae[0];
+  assert.ok(spawnedLarva, '破体后应生成幼虫');
+  assert.ok(Math.hypot(spawnedLarva.vx, spawnedLarva.vy) >= 300, '幼虫应立即高速脱离母体');
+  const hostAfterBurst = burstRes.snapshot.balls[1];
+  assert.ok(
+    Math.hypot(spawnedLarva.x - hostAfterBurst.x, spawnedLarva.y - hostAfterBurst.y) > 45,
+    '幼虫应迅速远离原母体，避免二次感染',
+  );
+  assert.equal(burstRes.snapshot.balls[0].telemetry.hosts, 0, '破体短时间内不应立刻二次感染原母体');
 
-  // 4. 幼虫追击新宿主并二次寄生
+  // 4. 幼虫弹墙游走命中新宿主并二次寄生
   const spreadEngine = MatchEngine.createScenarioEngine('parasite:3', { seed: 34 });
   const spreadRes = runTicks(spreadEngine, 240);
   assert.ok(spreadRes.events.some((e) => e.type === 'parasite_infest' && e.action === 'larva'));
   assert.ok(spreadRes.events.some((e) => e.type === 'damage' && e.kind === 'parasite_larva' && e.amount === 4));
-  assert.equal(spreadRes.snapshot.balls[0].telemetry.hosts, 1);
+  assert.ok(spreadRes.snapshot.balls[0].roleState.hosts[3], '幼虫应成功感染 3 号新宿主');
 });
 
 test('折纸师：折痕预警 1 秒镜像翻转敌人与飞行道具、叠压 14 伤、三折同时撕裂', () => {

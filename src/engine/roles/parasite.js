@@ -6,9 +6,11 @@ const MATURE_GROWTH = 600;
 const SKILL_BOOST = 150;
 const BURST_DAMAGE = 16;
 const LARVA_DAMAGE = 4;
-const LARVA_SPEED = 250;
+const LARVA_SPEED = 320;
 const LARVA_LIFE = 480;
-const LARVA_IGNORE_TICKS = 72;
+const LARVA_IGNORE_TICKS = 180;
+const LARVA_OFFSET = BALL_RADIUS + 14;
+const LARVA_DRIFT_INTERVAL = 24;
 const STEAL_HEAL_RATIO = 0.4;
 const STEAL_SHIELD_RATIO = 0.5;
 const BURST_FLASH_TICKS = 42;
@@ -105,11 +107,15 @@ export const parasitePlugin = {
         signal(ctx, ball, 'burst', target);
         ctx.hit(ball, target, BURST_DAMAGE, { kind: 'parasite_burst', reportHit: true });
         if (!ball.alive) return;
+        // 破体后立即沿随机方向从母体外缘高速弹射脱离，避免留在原地二次感染。
+        const escapeAngle = ctx.rng.next() * Math.PI * 2;
+        const spawnX = clamp(target.x + Math.cos(escapeAngle) * LARVA_OFFSET, 14, width - 14);
+        const spawnY = clamp(target.y + Math.sin(escapeAngle) * LARVA_OFFSET, 14, height - 14);
         rs.larvae.push({
-          x: target.x,
-          y: target.y,
-          vx: 0,
-          vy: 0,
+          x: spawnX,
+          y: spawnY,
+          vx: Math.cos(escapeAngle) * LARVA_SPEED,
+          vy: Math.sin(escapeAngle) * LARVA_SPEED,
           born: tick,
           ignoreId: target.id,
           ignoreUntil: tick + LARVA_IGNORE_TICKS,
@@ -118,7 +124,7 @@ export const parasitePlugin = {
       }
     }
 
-    // 推进破体生成的幼虫：寻找新宿主并再次植入寄生虫。
+    // 推进破体生成的幼虫：无追踪，纯随机方向高速直飞弹墙 + 随机微摆游走，撞到新宿主即寄生。
     const enemies = nearestEnemies(ball, state);
     for (let i = rs.larvae.length - 1; i >= 0; i--) {
       if (!ball.alive) return;
@@ -127,23 +133,29 @@ export const parasitePlugin = {
         rs.larvae.splice(i, 1);
         continue;
       }
-      const candidates = enemies.filter(
-        (e) => e.alive && (e.id !== larva.ignoreId || tick >= larva.ignoreUntil),
-      );
-      const preferred = candidates.filter((e) => !rs.hosts[e.id]);
-      const pool = preferred.length ? preferred : candidates;
-      const goal = pool.sort((a, b) => dist(larva, a) - dist(larva, b))[0] ?? null;
-
-      if (goal) {
-        const angle = Math.atan2(goal.y - larva.y, goal.x - larva.x);
-        larva.vx = Math.cos(angle) * LARVA_SPEED;
-        larva.vy = Math.sin(angle) * LARVA_SPEED;
+      if ((tick - larva.born) > 0 && (tick - larva.born) % LARVA_DRIFT_INTERVAL === 0) {
+        const curAngle = Math.atan2(larva.vy, larva.vx);
+        const nextAngle = curAngle + (ctx.rng.next() - 0.5) * 0.45;
+        larva.vx = Math.cos(nextAngle) * LARVA_SPEED;
+        larva.vy = Math.sin(nextAngle) * LARVA_SPEED;
       }
-      larva.x = clamp(larva.x + larva.vx * DT, 12, width - 12);
-      larva.y = clamp(larva.y + larva.vy * DT, 12, height - 12);
+      larva.x += larva.vx * DT;
+      larva.y += larva.vy * DT;
+      if (larva.x < 12 || larva.x > width - 12) {
+        larva.x = clamp(larva.x, 12, width - 12);
+        larva.vx = -larva.vx;
+      }
+      if (larva.y < 12 || larva.y > height - 12) {
+        larva.y = clamp(larva.y, 12, height - 12);
+        larva.vy = -larva.vy;
+      }
 
-      const victim = candidates.find(
-        (e) => e.phaseUntil <= tick && dist(larva, e) <= BALL_RADIUS + 12,
+      const victim = enemies.find(
+        (e) =>
+          e.alive
+          && e.phaseUntil <= tick
+          && (e.id !== larva.ignoreId || tick >= larva.ignoreUntil)
+          && dist(larva, e) <= BALL_RADIUS + 12,
       );
       if (victim) {
         rs.larvae.splice(i, 1);
