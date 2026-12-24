@@ -100,6 +100,32 @@ function mirrorVector(vx, vy, crease) {
   };
 }
 
+function mirrorProjectile(proj, crease, width, height) {
+  const signed = (proj.x - crease.cx) * crease.nx + (proj.y - crease.cy) * crease.ny;
+  if (signed * crease.side <= 0) return false;
+  const mirrored = mirrorPoint(proj.x, proj.y, crease);
+  proj.x = clamp(mirrored.x, 6, width - 6);
+  proj.y = clamp(mirrored.y, 6, height - 6);
+  if (typeof proj.vx === 'number' && typeof proj.vy === 'number') {
+    const vel = mirrorVector(proj.vx, proj.vy, crease);
+    proj.vx = vel.vx;
+    proj.vy = vel.vy;
+  }
+  if (typeof proj.angle === 'number') {
+    const vel = mirrorVector(Math.cos(proj.angle), Math.sin(proj.angle), crease);
+    proj.angle = Math.atan2(vel.vy, vel.vx);
+  }
+  if (typeof proj.targetX === 'number' && typeof proj.targetY === 'number') {
+    const targetMirrored = mirrorPoint(proj.targetX, proj.targetY, crease);
+    proj.targetX = clamp(targetMirrored.x, 12, width - 12);
+    proj.targetY = clamp(targetMirrored.y, 12, height - 12);
+  }
+  if (Array.isArray(proj.tail)) {
+    proj.tail = [];
+  }
+  return true;
+}
+
 function executeFold(ctx, ball, crease, enemies) {
   const { state, tick } = ctx;
   const { width, height } = state;
@@ -122,24 +148,34 @@ function executeFold(ctx, ball, crease, enemies) {
     foldedEnemies.push(enemy);
   }
 
-  // 2. 镜像翻转折痕一侧的敌方飞行道具（shards & missiles）
-  for (const list of [state.entities.shards, state.entities.missiles]) {
+  // 2. 镜像翻转折痕一侧的全部敌方飞行道具（shards、missiles、boulders 及角色自有飞弹）
+  for (const list of [state.entities.shards, state.entities.missiles, state.entities.boulders]) {
     for (const proj of list) {
       const owner = proj.ownerId != null ? ctx.ballById(proj.ownerId) : null;
       if (owner && owner.factionId === ball.factionId) continue;
-      const signed = (proj.x - crease.cx) * crease.nx + (proj.y - crease.cy) * crease.ny;
-      if (signed * crease.side <= 0) continue;
-      const mirrored = mirrorPoint(proj.x, proj.y, crease);
-      proj.x = clamp(mirrored.x, 6, width - 6);
-      proj.y = clamp(mirrored.y, 6, height - 6);
-      if (typeof proj.vx === 'number' && typeof proj.vy === 'number') {
-        const vel = mirrorVector(proj.vx, proj.vy, crease);
-        proj.vx = vel.vx;
-        proj.vy = vel.vy;
+      if (mirrorProjectile(proj, crease, width, height)) {
+        rs.flashes.push({ kind: 'crush', x: proj.x, y: proj.y, tick });
       }
-      if (typeof proj.angle === 'number') {
-        const vel = mirrorVector(Math.cos(proj.angle), Math.sin(proj.angle), crease);
-        proj.angle = Math.atan2(vel.vy, vel.vx);
+    }
+  }
+  for (const enemy of enemies) {
+    const ers = enemy.roleState;
+    if (!ers) continue;
+    if (ers.heart && mirrorProjectile(ers.heart, crease, width, height)) {
+      rs.flashes.push({ kind: 'crush', x: ers.heart.x, y: ers.heart.y, tick });
+    }
+    if (Array.isArray(ers.needles)) {
+      for (const needle of ers.needles) {
+        if (mirrorProjectile(needle, crease, width, height)) {
+          rs.flashes.push({ kind: 'crush', x: needle.x, y: needle.y, tick });
+        }
+      }
+    }
+    if (Array.isArray(ers.larvae)) {
+      for (const larva of ers.larvae) {
+        if (mirrorProjectile(larva, crease, width, height)) {
+          rs.flashes.push({ kind: 'crush', x: larva.x, y: larva.y, tick });
+        }
       }
     }
   }

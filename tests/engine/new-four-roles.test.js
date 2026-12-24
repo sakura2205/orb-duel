@@ -92,14 +92,45 @@ test('寄生体：接触植入、窃取治疗与护盾、宿主施法催熟、�
 });
 
 test('折纸师：折痕预警 1 秒镜像翻转敌人与飞行道具、叠压 14 伤、三折同时撕裂', () => {
-  // 1. 镜像翻转飞行道具
+  // 1. 镜像翻转飞行道具（严格校验折叠前仍在右侧，折叠瞬间镜像到左侧且速度反向）
   const projEngine = MatchEngine.createScenarioEngine('origami:1', { seed: 41 });
-  const beforeShardX = projEngine.snapshot().entities.shards[0].x;
-  const projRes = runTicks(projEngine, 80);
+  runTicks(projEngine, 59);
+  const preShard = projEngine.snapshot().entities.shards[0];
+  assert.ok(preShard.x > 300, '折叠前一帧灵火应仍在折痕右侧');
+  assert.ok(preShard.vx < 0, '折叠前灵火应向左飞行');
+  const projRes = runTicks(projEngine, 2);
   assert.ok(projRes.events.some((e) => e.type === 'origami_fold' && e.action === 'fold'));
-  const afterShard = projRes.snapshot.entities.shards[0];
-  assert.ok(beforeShardX > 300);
-  assert.ok(afterShard && afterShard.x < 300, '飞行道具应沿折痕镜像翻转到另一侧');
+  const postShard = projRes.snapshot.entities.shards[0];
+  assert.ok(postShard && postShard.x < 300, '折叠瞬间灵火应沿折痕镜像翻转到左侧');
+  assert.ok(postShard.vx > 0, '折叠后灵火速度应镜像反向为向右飞行');
+
+  // 1b. 角色自有飞弹（缝魂针）与药瓶目标落点也应同步沿折痕镜像翻转
+  const mixEngine = new MatchEngine({
+    width: 600,
+    height: 360,
+    seed: 44,
+    seats: [{ roleKey: 'origami' }, { roleKey: 'stitch' }, { roleKey: 'brew' }],
+  });
+  mixEngine.dispatch({ type: 'start' });
+  const saved = mixEngine.exportState();
+  saved.balls[0].x = 90; saved.balls[0].y = 180; saved.balls[0].vx = 0; saved.balls[0].vy = 0;
+  saved.balls[0].roleState.pending = {
+    x1: 300, y1: 0, x2: 300, y2: 360, cx: 300, cy: 180, nx: 1, ny: 0, side: 1, born: 0, warnUntil: 10,
+  };
+  saved.balls[1].x = 460; saved.balls[1].y = 120; saved.balls[1].vx = 0; saved.balls[1].vy = 0;
+  saved.balls[1].roleState.needles = [{ x: 420, y: 120, vx: -120, vy: 0, angle: Math.PI, hitIds: {} }];
+  saved.balls[2].x = 470; saved.balls[2].y = 240; saved.balls[2].vx = 0; saved.balls[2].vy = 0;
+  saved.entities.missiles.push({
+    eid: 99, ownerId: 3, ownerSlotIndex: 2, born: 0, life: 72,
+    kind: 'bottle', x: 430, y: 240, type: 0, side: 1, progress: 0.2, reagentEid: null, targetX: 400, targetY: 240,
+  });
+  mixEngine.importState(saved);
+  runTicks(mixEngine, 11);
+  const afterMix = mixEngine.snapshot();
+  const flippedNeedle = afterMix.balls[1].roleState.needles[0];
+  assert.ok(flippedNeedle && flippedNeedle.x < 300 && flippedNeedle.vx > 0, '缝魂针应镜像翻转并反向');
+  const flippedBottle = afterMix.entities.missiles.find((m) => m.kind === 'bottle');
+  assert.ok(flippedBottle && flippedBottle.x < 300 && flippedBottle.targetX < 300, '炼金药瓶与落点应同步镜像翻转');
 
   // 2. 敌人折叠到一起受 14 点挤压伤害
   const crushEngine = MatchEngine.createScenarioEngine('origami:2', { seed: 42 });
