@@ -207,7 +207,11 @@ export class ArenaRenderer {
     }
     for (const list of [normalPass, topPass]) {
       for (const { ball, plugin } of list) {
-        const angle = plugin?.needsTargetAngle
+        const effectivePlugin =
+          ball.roleKey === 'mimic' && ball.telemetry?.copiedKey
+            ? (this.registry?.get?.(ball.telemetry.copiedKey) ?? plugin)
+            : plugin;
+        const angle = effectivePlugin?.needsTargetAngle
           ? resolveTargetAngle(ball, aliveBalls)
           : (ball.facingAngle ?? 0);
         ctx.save();

@@ -3,23 +3,54 @@ import { ROLE_PALETTE, getRolePalette } from '../design/palette.js';
 import { circle, ring, poly } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
 
-function delegateVisual(ctx, frame, hook) {
+// 本身已偏紫/粉的角色，其模仿弹体与召唤物改染为醒目的全息霓虹青；其余角色统一染为全息霓虹幻紫。
+const PURPLE_PINK_ROLES = new Set(['stitch', 'gravity', 'portal', 'poison', 'charm', 'bubble']);
+
+function mimicProjectileFilter(copiedKey) {
+  return PURPLE_PINK_ROLES.has(copiedKey)
+    ? 'sepia(0.85) hue-rotate(135deg) saturate(2.8) brightness(1.08)'
+    : 'sepia(0.85) hue-rotate(250deg) saturate(2.7) brightness(1.08)';
+}
+
+function buildCopiedContext(frame) {
   const ball = frame?.ball;
   const copiedKey = ball?.telemetry?.copiedKey ?? ball?.roleState?.copiedKey ?? null;
   const subState = ball?.roleState?.subState;
-  if (!copiedKey || !subState) return;
+  if (!copiedKey || !subState) return null;
   const copiedPlugin = frame?.registry?.get?.(copiedKey);
-  if (!copiedPlugin?.[hook]) return;
+  if (!copiedPlugin) return null;
   const proxyBall = {
     ...ball,
     roleKey: copiedKey,
     roleState: subState,
+    telemetry: { kind: copiedKey, ...subState },
   };
-  copiedPlugin[hook](ctx, {
+  const proxyFrame = {
     ...frame,
     ball: proxyBall,
     rolePalette: getRolePalette(copiedKey) ?? frame.rolePalette,
-  });
+  };
+  return { copiedKey, copiedPlugin, proxyFrame };
+}
+
+function delegateVisual(ctx, frame, hook, { tint = true } = {}) {
+  const info = buildCopiedContext(frame);
+  if (!info || !info.copiedPlugin[hook]) return false;
+  const useFilter = tint && typeof ctx === 'object' && ctx !== null && 'filter' in ctx;
+  ctx.save();
+  const prevFilter = useFilter ? ctx.filter : null;
+  if (useFilter) {
+    ctx.filter = mimicProjectileFilter(info.copiedKey);
+  }
+  try {
+    info.copiedPlugin[hook](ctx, info.proxyFrame);
+  } finally {
+    if (useFilter) {
+      ctx.filter = prevFilter ?? 'none';
+    }
+    ctx.restore();
+  }
+  return true;
 }
 
 export const plugin = Object.freeze({
@@ -35,18 +66,45 @@ export const plugin = Object.freeze({
   formatTelemetry(t) {
     if (t?.copiedKey) {
       const name = ROLE_BY_KEY[t.copiedKey]?.name ?? t.copiedKey;
-      return '模仿·' + name + ' ' + ((t.copyTicksRemaining ?? 0) / 120).toFixed(1) + ' 秒';
+      const sec = ((t.copyTicksRemaining ?? 0) / 120).toFixed(1);
+      if ((t.copyTicksRemaining ?? 0) <= 0 && t.hasCastSkill === false) {
+        return '模仿·' + name + ' 待施法';
+      }
+      return '模仿·' + name + ' ' + sec + ' 秒';
     }
     return '变身 ' + Math.ceil((t?.castTicksRemaining ?? 0) / 120) + ' 秒';
   },
   drawBody(ctx, frame) {
     const ball = frame.ball;
     const t = frame.time ?? 0;
-    const copiedKey = ball?.telemetry?.copiedKey ?? ball?.roleState?.copiedKey ?? null;
-    const copiedAccent = copiedKey ? (getRolePalette(copiedKey)?.accent ?? '#c299ff') : '#c299ff';
     const sway = Math.sin(t * 5) * 2.5;
+    const copied = buildCopiedContext(frame);
 
-    // 动态虹彩外环：模仿谁就实时染上对方的特征色！
+    // 变身后直接委托绘制目标角色的完整外观与武器！
+    if (copied?.copiedPlugin?.drawBody) {
+      copied.copiedPlugin.drawBody(ctx, copied.proxyFrame);
+
+      // 叠加轻盈的模仿者幻彩虚线光环与顶部迷你假面徽记，便于观战区分本体与原主
+      const ringColor = PURPLE_PINK_ROLES.has(copied.copiedKey) ? '#5cf2ff' : '#d699ff';
+      ctx.save();
+      ctx.rotate(t * 2.4);
+      ctx.setLineDash([7, 7]);
+      ring(ctx, 0, 0, 38, ringColor, 2.5);
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(22, -26 + sway * 0.6);
+      poly(ctx, '#f2f0ff', -9, -5, 0, -7, 0, 5, -7, 3);
+      poly(ctx, ringColor, 0, -7, 9, -5, 7, 3, 0, 5);
+      circle(ctx, -3.5, -1, 1.4, '#171326');
+      circle(ctx, 3.5, -1, 1.4, '#171326');
+      ctx.restore();
+      return;
+    }
+
+    // 未变身时显示模仿者本体：暗银虹彩外环 + 悬空双面戏剧假面 + 菱镜耳翼
+    const copiedAccent = '#c299ff';
     ctx.save();
     ctx.rotate(t * 2.5);
     ctx.setLineDash([8, 6]);
@@ -54,7 +112,6 @@ export const plugin = Object.freeze({
     ctx.setLineDash([]);
     ctx.restore();
 
-    // 悬空百变双面戏剧假面（左白右染模仿色）
     ctx.save();
     ctx.translate(0, -35 + sway);
     poly(ctx, '#f2f0ff', -16, -9, 0, -12, 0, 9, -13, 5);
@@ -63,29 +120,25 @@ export const plugin = Object.freeze({
     circle(ctx, 6, -2, 2.3, '#171326');
     ctx.restore();
 
-    // 两侧虹彩菱镜耳翼
     for (const side of [-1, 1]) {
       poly(ctx, copiedAccent, side * 26, -7, side * 39, 0, side * 26, 7);
       poly(ctx, '#ffffffbb', side * 28, -3, side * 35, 0, side * 28, 3);
     }
 
     drawOrbShell(ctx, frame, { innerRing: true, expansionShieldRing: true });
-    if (copiedKey) {
-      ring(ctx, 0, 0, 26, copiedAccent, 3.5);
-    }
     drawOrbHp(ctx, frame);
   },
   drawUnderlay(ctx, frame) {
-    delegateVisual(ctx, frame, 'drawUnderlay');
+    delegateVisual(ctx, frame, 'drawUnderlay', { tint: true });
   },
   drawEntity(ctx, frame) {
-    delegateVisual(ctx, frame, 'drawEntity');
+    delegateVisual(ctx, frame, 'drawEntity', { tint: true });
   },
   drawForeground(ctx, frame) {
-    delegateVisual(ctx, frame, 'drawForeground');
+    delegateVisual(ctx, frame, 'drawForeground', { tint: true });
   },
   drawOverlay(ctx, frame) {
-    delegateVisual(ctx, frame, 'drawOverlay');
+    delegateVisual(ctx, frame, 'drawOverlay', { tint: true });
   },
 });
 
