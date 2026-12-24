@@ -75,10 +75,12 @@ test('活体标本封存 144 tick，三晶共鸣每隔 36 tick 破裂一次', ()
   const seal = events.find((e) => e.action === 'seal');
   const hit = hits(events, 'amber_shatter')[0];
   assert.equal(hit.tick - seal.tick, 144);
-  assert.equal(hit.amount, 6);
+  assert.equal(hit.amount, 8);
   const chain = demo('amber:3').step(450);
   const start = chain.events.find((e) => e.action === 'resonate').tick;
   assert.deepEqual(chain.events.filter((e) => e.action === 'break').map((e) => e.tick - start), [36, 72, 108]);
+  assert.equal(chain.snapshot.balls[0].maxHp, 155);
+  assert.equal(hits(chain.events, 'amber_shot')[0].amount, 8);
   assert.equal(chain.snapshot.balls[0].telemetry.crystals, 0);
   for (const kind of ['magnet_outbound', 'magnet_return', 'hive_sting', 'amber_shot']) {
     assert.equal(hits(chain.events, kind).length, 1);
