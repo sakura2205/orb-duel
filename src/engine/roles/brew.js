@@ -1,6 +1,6 @@
 // 炼金术士（brew）引擎插件：投药、药池与混色。
 // 等价基线 src/skills/expansion/brew.js：
-// - 调制（300 tick 循环，被咬合/冻结暂停）：向出手时预判的位置溅射 55 半径 4 伤（brew_splash
+// - 调制（300 tick 循环，被咬合/冻结暂停）：向出手时预判的位置溅射 55 半径 3 伤（brew_splash
 //   通道）；场上无同色药池时在落点留下 1500 tick 药池，否则两瓶混合：
 //   红蓝爆燃（145 半径 10 伤）/ 红金萃取（161 内 6 伤并以实际伤害回血）/ 蓝金冰封
 //  （133 半径 7 伤 + 161 内敌人定身 132 tick，引擎字段 stasisUntil——纯定身不冻结）。
@@ -16,7 +16,7 @@ import { nearestEnemy, enemiesOf } from '../rules/targeting.js';
 const BREW_CYCLE_TICKS = 300;
 const BREW_FLIGHT_TICKS = 72;
 const SPLASH_RADIUS = 55;
-const SPLASH_DAMAGE = 4;
+const SPLASH_DAMAGE = 3;
 const POOL_LIFE_TICKS = 1500;
 const ATTRACT_MAX_RANGE = 300;
 const ATTRACT_MIN_RANGE = 205;
