@@ -42,8 +42,12 @@ export function interceptParasiteHeal(ctx, target, amount, sourceKind, applyHeal
   if (amount <= 0 || sourceKind === 'parasite_siphon') return amount;
   let remaining = amount;
   for (const owner of ctx.state.balls) {
-    if (!owner.alive || owner.roleKey !== 'parasite' || remaining <= 0) continue;
-    if (!owner.roleState?.hosts?.[target.id]) continue;
+    const isParasite =
+      owner.roleKey === 'parasite'
+      || (owner.roleKey === 'mimic' && owner.roleState?.copiedKey === 'parasite');
+    if (!owner.alive || !isParasite || remaining <= 0) continue;
+    const hosts = owner.roleKey === 'mimic' ? owner.roleState?.subState?.hosts : owner.roleState?.hosts;
+    if (!hosts?.[target.id]) continue;
     const stolen = Math.min(remaining, Math.max(1, Math.ceil(remaining * STEAL_HEAL_RATIO)));
     remaining -= stolen;
     applyHeal(ctx, owner, stolen, 'parasite_siphon');

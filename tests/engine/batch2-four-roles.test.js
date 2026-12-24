@@ -206,6 +206,45 @@ test('模仿者：稳定持续 13.5 秒、至少放过技能才换形、真实�
   const smRes = runTicks(swordMimicEngine, 40);
   assert.ok(smRes.events.some((e) => e.type === 'sword_slash' && e.ballId === 1 && e.damage === 18), '模仿剑客 4 层应打出 18 点剑客斩击伤害');
   assert.ok(smRes.events.some((e) => e.type === 'damage' && e.kind === 'sword_slash' && e.amount === 18));
+
+  // 6. 模仿建筑师时放置的墙能正常被敌方触碰反弹并结算墙伤
+  const wallMimicEngine = new MatchEngine({
+    width: 600,
+    height: 360,
+    seed: 87,
+    seats: [{ roleKey: 'mimic' }, { roleKey: 'sword' }],
+  });
+  wallMimicEngine.dispatch({ type: 'start' });
+  const wmSaved = wallMimicEngine.exportState();
+  wmSaved.balls[0].x = 120; wmSaved.balls[0].y = 180; wmSaved.balls[0].vx = 0; wmSaved.balls[0].vy = 0;
+  wmSaved.balls[0].roleState = {
+    age: 0,
+    copiedKey: 'builder',
+    copyUntil: 1620,
+    switchReadyAt: 1620,
+    forceSwitchAt: 2400,
+    hasCastSkill: true,
+    subState: { age: 0, collapse: 0 },
+    glassHits: {},
+  };
+  wmSaved.balls[1].x = 390; wmSaved.balls[1].y = 180; wmSaved.balls[1].vx = -220; wmSaved.balls[1].vy = 0;
+  wmSaved.entities.walls = [{
+    eid: 9001,
+    kind: 'wall',
+    ownerId: 1,
+    ownerSlotIndex: 0,
+    born: 0,
+    life: 999999,
+    axis: 'x',
+    x: 300,
+    y: 180,
+    hp: 3,
+    lockIds: {},
+  }];
+  wallMimicEngine.importState(wmSaved);
+  const wmRes = runTicks(wallMimicEngine, 45);
+  assert.ok(wmRes.snapshot.balls[1].vx > 0, '敌方撞到模仿者放置的建筑师墙应被反弹');
+  assert.ok(wmRes.events.some((e) => e.type === 'damage' && e.kind === 'builder_wall' && e.targetId === 2), '敌方撞墙应受到建筑师墙伤');
 });
 
 test('四名新角色 4 球混战：同种子确定性一致且支持 JSON 存档往返续跑', () => {
