@@ -34,13 +34,13 @@ function runScenario(id, seed = BASE_SEED) {
 
 const countType = (events, type) => events.filter((event) => event.type === type).length;
 
-test('brew 投药：飞行弹体、落地药水与 4 点溅射（基线 expansion 投药落点断言）', () => {
+test('brew 投药：飞行弹体、落地药水与 3 点溅射（平衡调整后投药落点断言）', () => {
   const { snapshot, events, entityPeak } = runScenario('brew:3');
   assert.ok(events.some((e) => e.type === 'brew_throw'), '投掷事件发生');
   assert.ok((entityPeak.get('missiles') ?? 0) >= 1, '弹体飞行实体出现');
   assert.ok((entityPeak.get('potions') ?? 0) >= 1, '落地药水留场');
   const victim = snapshot.balls[1];
-  assert.equal(victim.maxHp - victim.hp, 4, '落地溅射恰好 4 点');
+  assert.equal(victim.maxHp - victim.hp, 3, '落地溅射恰好 3 点');
 });
 
 test('brew 爆燃：预置弹体落地成药水、投掷循环推进（基线 expansion 爆燃断言）', () => {
