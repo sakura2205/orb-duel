@@ -10,6 +10,7 @@ import { bash } from '../roles/shield.js';
 import { bite } from '../roles/vampire.js';
 import { heartbreakPair } from '../roles/charm.js';
 import { processContactSpread } from '../roles/plague.js';
+import { mimicFirstStrike } from '../roles/mimic.js';
 
 /**
  * 首次接触结算：同一对球每轮重叠只结算一次（touchIds 标记，分离后清除）。
@@ -20,13 +21,15 @@ function resolveTouch(ctx, a, b) {
   a.touchIds[b.id] = true;
   const { state } = ctx;
   const tick = ctx.tick;
-  // ① 先手钩子（touchPriority >= 100，剑客 strike）：冻结/咬合/锁定中不出手
+  // ① 先手钩子（touchPriority >= 100，剑客 strike，含模仿剑客）：冻结/咬合/锁定中不出手
   for (const [x, y] of [[a, b], [b, a]]) {
     if (!x.alive || !y.alive) continue;
     if (x.frozenTicks > 0 || x.grappledById != null) continue;
     if (x.lockUntil[y.id] > tick) continue;
     const plugin = state.plugins[x.roleKey];
-    if (plugin.onBallCollision && (plugin.touchPriority ?? 0) >= 100) {
+    if (x.roleKey === 'mimic' && x.roleState?.copiedKey === 'sword') {
+      mimicFirstStrike(x, y, ctx);
+    } else if (plugin.onBallCollision && (plugin.touchPriority ?? 0) >= 100) {
       plugin.onBallCollision(x, y, ctx);
     }
   }
