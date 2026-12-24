@@ -1,5 +1,5 @@
 import { BALL_RADIUS, BASE_SPEED } from '../../config/constants.js';
-import { dist } from '../rules/targeting.js';
+import { dist, nearestEnemies } from '../rules/targeting.js';
 
 const PERIOD = 600;
 const STANCE_TICKS = 300;
@@ -58,6 +58,13 @@ export const gladiatorPlugin = {
 
     if (!rs.grab && rs.stanceUntil <= tick && ctx.ready(ball, PERIOD)) {
       rs.stanceUntil = tick + STANCE_TICKS;
+      const target = nearestEnemies(ball, state)[0];
+      if (target) {
+        const angle = Math.atan2(target.y - ball.y, target.x - ball.x) + (ctx.rng.next() - 0.5) * 0.24;
+        const speed = Math.max(Math.hypot(ball.vx, ball.vy), BASE_SPEED);
+        ball.vx = Math.cos(angle) * speed;
+        ball.vy = Math.sin(angle) * speed;
+      }
       ctx.cast(ball);
       signal(ctx, ball, 'stance', ball);
     }

@@ -38,7 +38,14 @@ test('缝魂师：每 3 秒射针钉墙，相邻针连线伤害，移动改变�
   assert.ok(sweepRes.events.some((e) => e.type === 'damage' && e.kind === 'stitch_thread'));
 });
 
-test('角斗士：抓取旋转两圈切线甩出，撞墙追加 12 伤，砸中其他球双方同时受 10 伤', () => {
+test('角斗士：蓄势自动朝最近敌人方向直线冲锋，抓取旋转两圈切线甩出，撞墙追加 12 伤，砸中其他球双方同时受 10 伤', () => {
+  // 0. 蓄势触发瞬间自动转向最近敌人方向直线冲锋
+  const stanceEngine = MatchEngine.createScenarioEngine('gladiator:0', { seed: 20 });
+  assert.ok(stanceEngine.snapshot().balls[0].vx < 0, '蓄势前应向左上方移动');
+  const stanceRes = runTicks(stanceEngine, 45);
+  assert.ok(stanceRes.events.some((e) => e.type === 'gladiator_throw' && e.action === 'stance'));
+  assert.ok(stanceRes.snapshot.balls[0].vx > 150, '进入蓄势姿态后应自动转向冲向右侧最近敌人');
+
   // 1. 抓取 → 旋转 → 甩出 + 撞墙重击
   const slamEngine = MatchEngine.createScenarioEngine('gladiator:2', { seed: 21 });
   const slamRes = runTicks(slamEngine, 260);
