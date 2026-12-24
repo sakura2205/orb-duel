@@ -107,6 +107,21 @@ export class FeedbackConsumer {
           if (e.action === 'tear') this.impact(6);
           else if (e.action === 'crush' || e.action === 'fold') this.impact(4);
           break;
+        case EVENT_TYPES.BOMBER_BOMB:
+          if (e.action === 'detonate') this.impact(6);
+          else if (e.action === 'pass') this.impact(2);
+          break;
+        case EVENT_TYPES.CHEST_TRIGGER:
+          if (e.action === 'bite') this.impact(4);
+          else if (e.action === 'enrage') this.impact(3);
+          break;
+        case EVENT_TYPES.BUBBLE_POP:
+          if (e.action === 'giant_pop') this.impact(5);
+          else if (e.action === 'pop') this.impact(3);
+          break;
+        case EVENT_TYPES.MIMIC_COPY:
+          if (e.action === 'copy') this.impact(2);
+          break;
         case EVENT_TYPES.SHIELD_BREAK:
         case EVENT_TYPES.FROST_SHATTER:
         case EVENT_TYPES.GRAVITY_WELL_COLLAPSE:

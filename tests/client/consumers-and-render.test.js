@@ -178,6 +178,10 @@ function buildAll27BallsSnapshot(mode = 'running') {
     gladiator: { kind: 'gladiator', stanceTicks: 120, spinning: false, castTicksRemaining: 300 },
     parasite: { kind: 'parasite', hosts: 1, larvae: 0, maxGrowthPct: 45 },
     origami: { kind: 'origami', folds: 1, warningTicks: 60, castTicksRemaining: 420 },
+    bomber: { kind: 'bomber', bombTicks: 240, carrierId: 2, castTicksRemaining: 0 },
+    chest: { kind: 'chest', chests: 2, enraged: 1, castTicksRemaining: 300 },
+    bubble: { kind: 'bubble', bubbles: 2, giants: 1, castTicksRemaining: 240 },
+    mimic: { kind: 'mimic', copiedKey: 'sword', copyTicksRemaining: 360, castTicksRemaining: 120 },
     ghost: { kind: 'ghost', phaseTicksRemaining: 180, castTicksRemaining: 0 },
   };
 
@@ -361,6 +365,10 @@ function buildAll80ProtocolEvents() {
     gladiator_throw: { tick, ballId: 29, action: 'throw', x: 280, y: 220 },
     parasite_infest: { tick, ballId: 30, action: 'burst', x: 300, y: 230 },
     origami_fold: { tick, ballId: 31, action: 'tear', x: 320, y: 240 },
+    bomber_bomb: { tick, ballId: 32, action: 'detonate', x: 340, y: 250 },
+    chest_trigger: { tick, ballId: 33, action: 'bite', x: 360, y: 260 },
+    bubble_pop: { tick, ballId: 34, action: 'giant_pop', x: 380, y: 270 },
+    mimic_copy: { tick, ballId: 35, action: 'copy', roleKey: 'sword', x: 400, y: 280 },
     ghost_phase: { tick, ballId: 25, durationTicks: 300 },
     ghost_wisp: { tick, ballId: 25, targetId: 1, damage: 13 },
     wind_wall_slam: { tick, ballId: 1, ownerId: 10, x: 28, y: 200, normalX: 1, normalY: 0, damage: 9, isPrimary: true },
@@ -591,7 +599,7 @@ test('PortraitCache 按需惰性渲染全部 27 角色肖像并使用 plugin.por
     assert.match(html, /<img class="art" alt="" src="data:image\/png;base64,/);
     assert.equal(cache.has(meta.key), true);
   }
-  assert.equal(createdCanvases, 31);
+  assert.equal(createdCanvases, 35);
 });
 
 test('label 在 save/restore 回滚 ctx.font 后仍无条件重设字体（防 HP 数字缩成 10px 回归）', () => {

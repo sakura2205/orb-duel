@@ -31,6 +31,10 @@ import stitch from './stitch.js';
 import gladiator from './gladiator.js';
 import parasite from './parasite.js';
 import origami from './origami.js';
+import bomber from './bomber.js';
+import chest from './chest.js';
+import bubble from './bubble.js';
+import mimic from './mimic.js';
 import ghost from './ghost.js';
 
 const ALL_PLUGINS = [
@@ -65,6 +69,10 @@ const ALL_PLUGINS = [
   gladiator,
   parasite,
   origami,
+  bomber,
+  chest,
+  bubble,
+  mimic,
 ];
 
 const byKey = {};

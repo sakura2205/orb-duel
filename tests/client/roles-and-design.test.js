@@ -24,9 +24,9 @@ import {
   RoleVisualRegistry,
 } from '../../src/client/roles/index.js';
 
-test('所有 31 角色视觉插件均已注册且通过 validateClientRoleVisualPlugin 校验', () => {
+test('所有 35 角色视觉插件均已注册且通过 validateClientRoleVisualPlugin 校验', () => {
   assert.equal(ROLE_VISUAL_PLUGINS.length, ROLE_CATALOG.length);
-  assert.equal(ROLE_VISUAL_PLUGINS.length, 31);
+  assert.equal(ROLE_VISUAL_PLUGINS.length, 35);
 
   for (const meta of ROLE_CATALOG) {
     assert.ok(RoleVisualRegistry.has(meta.key), `missing role plugin: ${meta.key}`);
@@ -205,6 +205,22 @@ test('全部 27 角色 formatTelemetry 与 formatDemoBadge 正确处理正常值
     origami: [
       { kind: 'origami', folds: 1, warningTicks: 0, castTicksRemaining: 480 },
       { kind: 'origami', folds: 2, warningTicks: 90, castTicksRemaining: 0 },
+    ],
+    bomber: [
+      { kind: 'bomber', bombTicks: 0, carrierId: null, castTicksRemaining: 360 },
+      { kind: 'bomber', bombTicks: 180, carrierId: 2, castTicksRemaining: 0 },
+    ],
+    chest: [
+      { kind: 'chest', chests: 2, enraged: 0, castTicksRemaining: 300 },
+      { kind: 'chest', chests: 3, enraged: 1, castTicksRemaining: 0 },
+    ],
+    bubble: [
+      { kind: 'bubble', bubbles: 2, giants: 0, castTicksRemaining: 240 },
+      { kind: 'bubble', bubbles: 3, giants: 1, castTicksRemaining: 0 },
+    ],
+    mimic: [
+      { kind: 'mimic', copiedKey: null, copyTicksRemaining: 0, castTicksRemaining: 360 },
+      { kind: 'mimic', copiedKey: 'sword', copyTicksRemaining: 420, castTicksRemaining: 120 },
     ],
     ghost: [
       { kind: 'ghost', phaseTicksRemaining: 0, castTicksRemaining: 480 },
