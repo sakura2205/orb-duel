@@ -87,6 +87,12 @@ export const plugin = Object.freeze({
           strokeColor: '#000000',
           strokeWidth: 2,
         });
+        if ((rs.bomb.passes ?? 0) > 0) {
+          label(ctx, `+${rs.bomb.passes * 5}`, 24, -40, '#ffdb39', 12, {
+            strokeColor: '#000000',
+            strokeWidth: 2,
+          });
+        }
         ctx.restore();
       }
     }

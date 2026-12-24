@@ -6,7 +6,8 @@ const FUSE_TICKS = 480;
 const PASS_COOLDOWN = 24;
 const BLAST_RADIUS = 125;
 const CARRIER_DAMAGE = 20;
-const SELF_DAMAGE = 10;
+const PASS_BONUS_DAMAGE = 5;
+const SELF_DAMAGE_RATIO = 0.25;
 const SPLASH_DAMAGE = 14;
 const CARRIER_SPEED_BONUS = 0.25;
 const BLAST_FLASH_TICKS = 42;
@@ -50,6 +51,7 @@ export const bomberPlugin = {
         carrierId: ball.id,
         explodeAt: tick + FUSE_TICKS,
         passReadyAt: tick + 12,
+        passes: 0,
       };
       ctx.cast(ball);
       signal(ctx, ball, 'arm', ball);
@@ -69,15 +71,20 @@ export const bomberPlugin = {
         if (dist(carrier, other) <= BALL_RADIUS * 2 + 4) {
           rs.bomb.carrierId = other.id;
           rs.bomb.passReadyAt = tick + PASS_COOLDOWN;
+          rs.bomb.passes = (rs.bomb.passes ?? 0) + 1;
           signal(ctx, ball, 'pass', other);
           break;
         }
       }
     }
 
-    // 读秒归零：在当前持有者位置剧烈引爆。
+    // 读秒归零：在当前持有者位置剧烈引爆（每传递一次 +5 伤害；自持仅吃 25% 伤害，周围敌人照常吃范围伤害）。
     if (tick >= rs.bomb.explodeAt) {
       const victim = ctx.ballById(rs.bomb.carrierId) ?? carrier;
+      const bonus = (rs.bomb.passes ?? 0) * PASS_BONUS_DAMAGE;
+      const carrierDamage = CARRIER_DAMAGE + bonus;
+      const splashDamage = SPLASH_DAMAGE + bonus;
+      const selfDamage = Math.round(carrierDamage * SELF_DAMAGE_RATIO);
       const at = { x: victim.x, y: victim.y };
       rs.bomb = null;
       rs.blasts.push({ x: at.x, y: at.y, r: BLAST_RADIUS, tick });
@@ -86,16 +93,16 @@ export const bomberPlugin = {
 
       if (victim.alive) {
         if (victim.id === ball.id) {
-          ctx.applyDamage(ball, SELF_DAMAGE, { source: null, kind: 'bomber_blast' });
+          ctx.applyDamage(ball, selfDamage, { source: null, kind: 'bomber_blast' });
         } else {
-          ctx.hit(ball, victim, CARRIER_DAMAGE, { kind: 'bomber_blast', reportHit: true });
+          ctx.hit(ball, victim, carrierDamage, { kind: 'bomber_blast', reportHit: true });
         }
       }
       if (!ball.alive) return;
       for (const other of state.balls) {
         if (!other.alive || other.id === victim.id || other.factionId === ball.factionId) continue;
         if (dist(at, other) <= BLAST_RADIUS + BALL_RADIUS) {
-          ctx.hit(ball, other, SPLASH_DAMAGE, { kind: 'bomber_blast', reportHit: true });
+          ctx.hit(ball, other, splashDamage, { kind: 'bomber_blast', reportHit: true });
           if (!ball.alive) return;
         }
       }
