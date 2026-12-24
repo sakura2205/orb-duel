@@ -498,8 +498,9 @@ test('magnet disc has ten previous positions, one turnaround and a delayed catch
   assert.equal(tone(g.notes, 1440, 340).length, 1);
   assert.equal(tone(g.notes, 740, 1240).length, 0);
   const target = g.snap.balls.find((b) => b.id === lock.targetId);
-  assert.equal(g.vfx.texts.find((t) => t.text === '磁锁').x, target.x);
+  assert.equal(g.vfx.texts.find((t) => t.text === '磁锁 −1秒').x, target.x);
   g.until('magnet_catch');
+  assert.ok(g.vfx.texts.some(t => t.text === '接刃 −1.5秒'));
   assert.equal(tone(g.notes, 740, 1240).length, 1);
 });
 

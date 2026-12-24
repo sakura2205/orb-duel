@@ -112,3 +112,43 @@ test('磁刃师去程每帧 12、回程每帧 14，割藤演示能清除两株�
   assert.deepEqual(seen, new Set([false, true]));
   assert.equal(engine.snapshot().entities.thorns.length, 0);
 });
+
+test('磁刃回程命中和接住分别减冷却，叠加后出刃间隔为 4 秒', () => {
+  const g = MatchEngine.createScenarioEngine('magnet:0');
+  const { events, snapshot } = g.step(110);
+  const launch = events.find(e => e.type === 'magnet_launch');
+  assert.equal(events.filter(e => e.type === 'magnet_lock').length, 1);
+  assert.equal(events.filter(e => e.type === 'magnet_catch').length, 1);
+  assert.equal(snapshot.balls[0].roleState.flux, 110 - launch.tick + 120 + 180);
+  const next = g.step(480).events.find(e => e.type === 'magnet_launch');
+  assert.equal(next.tick - launch.tick, 480);
+
+  const well = MatchEngine.createScenarioEngine('magnet:2').step(110);
+  assert.ok(!well.events.some(e => e.type === 'magnet_lock'));
+  assert.ok(well.events.some(e => e.type === 'magnet_catch'));
+  assert.equal(well.snapshot.balls[0].roleState.flux, 110 - 48 + 180);
+});
+
+test('磁刃只在回程穿过两名新目标，各减一次，出界不获接刃奖励，充能封顶', () => {
+  for (const initial of [0, 710]) {
+    const g = match('magnet', 2);
+    set(g, ([owner,a,b]) => {
+      owner.roleState.flux = 779;
+      b.x = 850;
+    });
+    g.step(1);
+    set(g, ([owner,a,b], state) => {
+      owner.roleState.flux = initial;
+      owner.y = 380;
+      a.x = 450;
+      b.x = 300;
+      Object.assign(state.entities.missiles[0], { x: 550, y: 240, angle: Math.PI, back: true });
+    });
+    const result = g.step(40);
+    assert.equal(result.snapshot.entities.missiles.length, 0);
+    const locks = result.events.filter(e => e.type === 'magnet_lock');
+    assert.deepEqual(locks.map(e => e.targetId), [2, 3]);
+    assert.ok(!result.events.some(e => e.type === 'magnet_catch'));
+    assert.equal(result.snapshot.balls[0].roleState.flux, Math.min(780, initial + 40 + 240));
+  }
+});

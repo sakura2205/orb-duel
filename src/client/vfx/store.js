@@ -645,7 +645,16 @@ export class ClientVfxStore {
           const ball = ballById.get(e.targetId);
           if (ball) {
             this.emitParticles(ball.x, ball.y, '#b3b9c2', 12, 1);
-            this.emitText(ball, '磁锁', '#b3b9c2', snapshot);
+            this.emitText(ball, e.cooldownReductionTicks === 120 ? '磁锁 −1秒' : '磁锁 · 就绪', '#b3b9c2', snapshot);
+          }
+          break;
+        }
+
+        case EVENT_TYPES.MAGNET_CATCH: {
+          const owner = ballById.get(e.ballId);
+          if (owner?.roleKey === 'magnet') {
+            const ready = owner.telemetry?.bladeReady;
+            this.emitText(owner, ready ? '接刃 · 就绪' : '接刃 −1.5秒', '#9af9ff', snapshot);
           }
           break;
         }
