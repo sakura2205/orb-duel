@@ -2,7 +2,7 @@ import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, ring, poly, line, label } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
 
-const FUSE_TICKS = 480;
+const FUSE_TICKS = 780;
 
 function drawSpark(ctx, x, y, t, scale = 1) {
   ctx.save();

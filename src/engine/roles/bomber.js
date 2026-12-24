@@ -2,7 +2,7 @@ import { BALL_RADIUS, DT } from '../../config/constants.js';
 import { dist } from '../rules/targeting.js';
 
 const PERIOD = 720;
-const FUSE_TICKS = 480;
+const FUSE_TICKS = 780;
 const PASS_COOLDOWN = 24;
 const BLAST_RADIUS = 125;
 const CARRIER_DAMAGE = 20;
@@ -61,6 +61,7 @@ export const bomberPlugin = {
     const carrier = ctx.ballById(rs.bomb.carrierId);
     if (!carrier?.alive) {
       rs.bomb = null;
+      rs.age = 0;
       return;
     }
 
@@ -87,6 +88,7 @@ export const bomberPlugin = {
       const selfDamage = Math.round(carrierDamage * SELF_DAMAGE_RATIO);
       const at = { x: victim.x, y: victim.y };
       rs.bomb = null;
+      rs.age = 0;
       rs.blasts.push({ x: at.x, y: at.y, r: BLAST_RADIUS, tick });
       ctx.emitBlast(ball, at, BLAST_RADIUS, 'bomber_blast', 6);
       signal(ctx, ball, 'detonate', at);

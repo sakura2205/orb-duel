@@ -14,12 +14,14 @@ function runTicks(engine, ticks) {
 }
 
 test('爆破手：装弹不传弹、每传一次 +5 伤害、自持爆炸仅受 25% 伤害且波及周围敌人', () => {
-  // 1. 装弹演示全程不触发传弹
+  // 1. 装弹演示全程不触发传弹，且初始定时为 6.5 秒（780 tick）
   const armEngine = MatchEngine.createScenarioEngine('bomber:0', { seed: 51 });
   const armRes = runTicks(armEngine, 312);
   assert.ok(armRes.events.some((e) => e.type === 'bomber_bomb' && e.action === 'arm'));
   assert.equal(armRes.events.some((e) => e.type === 'bomber_bomb' && e.action === 'pass'), false, '装弹演示不应出现传弹');
   assert.equal(armRes.snapshot.balls[0].telemetry.carrierId, 1);
+  assert.ok(armRes.snapshot.balls[0].telemetry.bombTicks > 480, '定时炸弹应延长至 6.5 秒（780 tick）');
+  assert.equal(armRes.snapshot.balls[0].roleState.age, 0, '炸弹未引爆前不应推进下一次装弹冷却');
 
   // 2. 碰撞传弹且倒计时不重置、passes 递增
   const passEngine = MatchEngine.createScenarioEngine('bomber:1', { seed: 52 });
