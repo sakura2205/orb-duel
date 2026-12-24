@@ -99,22 +99,48 @@ test('泡泡师：随机吹泡、双泡融合巨泡、包裹敌人且飞弹戳�
   assert.ok(popRes.events.some((e) => e.type === 'damage' && e.kind === 'bubble_pop' && e.amount === 16));
 });
 
-test('模仿者：稳定持续 12 秒、真实委托执行原角色技能（如缝魂针/剑客斩）、接触偷师冷却 6 秒', () => {
-  // 1. 定时随机变身并获得 3 点护盾，且形态持续约 12 秒（> 1300 tick）
+test('模仿者：稳定持续 18 秒、至少放过技能才换形、真实委托执行原角色技能（如缝魂针/剑客斩）', () => {
+  // 1. 定时随机变身并获得 3 点护盾，且形态持续约 18 秒（> 2000 tick）
   const formEngine = MatchEngine.createScenarioEngine('mimic:0', { seed: 81 });
   const formRes = runTicks(formEngine, 50);
   assert.ok(formRes.events.some((e) => e.type === 'mimic_copy' && e.action === 'copy'));
   assert.ok(formRes.snapshot.balls[0].telemetry.copiedKey != null);
-  assert.ok(formRes.snapshot.balls[0].telemetry.copyTicksRemaining > 1300, '单次变身应稳定持续 12 秒');
+  assert.ok(formRes.snapshot.balls[0].telemetry.copyTicksRemaining > 2000, '单次变身应稳定持续 18 秒');
   assert.equal(formRes.snapshot.balls[0].shield, 3);
 
-  // 2. 模仿缝魂师时真实触发缝魂师的 stitch_needle 射针钉墙！
+  // 2. 模仿缝魂师时真实触发缝魂师的 stitch_needle 射针钉墙，并标记 hasCastSkill = true
   const castEngine = MatchEngine.createScenarioEngine('mimic:1', { seed: 82 });
   const castRes = runTicks(castEngine, 120);
   assert.ok(castRes.events.some((e) => e.type === 'stitch_needle' && e.action === 'shoot'), '模仿缝魂师应真实射出缝魂针');
   assert.ok(castRes.events.some((e) => e.type === 'stitch_needle' && e.action === 'pin'), '模仿缝魂师的缝魂针应真实钉墙');
+  assert.equal(castRes.snapshot.balls[0].roleState.hasCastSkill, true, '释放技能后应标记 hasCastSkill 为 true');
 
-  // 3. 接触真实敌人偷师：撞到剑客直接复制剑客形态
+  // 3. 未释放过技能前，即使 copyUntil 已到期也不会提前换形
+  const holdEngine = new MatchEngine({
+    width: 600,
+    height: 360,
+    seed: 84,
+    seats: [{ roleKey: 'mimic' }, { roleKey: 'sword' }],
+  });
+  holdEngine.dispatch({ type: 'start' });
+  const holdSaved = holdEngine.exportState();
+  holdSaved.balls[0].x = 120; holdSaved.balls[0].y = 180; holdSaved.balls[0].vx = 0; holdSaved.balls[0].vy = 0;
+  holdSaved.balls[0].roleState = {
+    age: 0,
+    copiedKey: 'sword',
+    copyUntil: 10,
+    switchReadyAt: 0,
+    forceSwitchAt: 3000,
+    hasCastSkill: false,
+    subState: { stacks: 0, attack: 1, tier: 0 },
+    glassHits: {},
+  };
+  holdSaved.balls[1].x = 480; holdSaved.balls[1].y = 180; holdSaved.balls[1].vx = 0; holdSaved.balls[1].vy = 0;
+  holdEngine.importState(holdSaved);
+  const holdRes = runTicks(holdEngine, 40);
+  assert.equal(holdRes.snapshot.balls[0].telemetry.copiedKey, 'sword', '未释放过技能前不应提前结束当前变身');
+
+  // 4. 接触真实敌人偷师：未变身时撞到剑客直接复制剑客形态并同步 subState
   const stealEngine = new MatchEngine({
     width: 600,
     height: 360,
@@ -129,6 +155,7 @@ test('模仿者：稳定持续 12 秒、真实委托执行原角色技能（如�
   const stealRes = runTicks(stealEngine, 60);
   assert.ok(stealRes.events.some((e) => e.type === 'mimic_copy' && e.action === 'copy' && e.roleKey === 'sword'));
   assert.equal(stealRes.snapshot.balls[0].telemetry.copiedKey, 'sword');
+  assert.ok(stealRes.snapshot.balls[0].roleState.subState != null, '应同步被模仿角色的 subState 以供外观武器渲染');
 });
 
 test('四名新角色 4 球混战：同种子确定性一致且支持 JSON 存档往返续跑', () => {

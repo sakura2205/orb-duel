@@ -2,9 +2,10 @@ import { ROLE_CATALOG } from '../../config/catalog.js';
 import { nearestEnemies } from '../rules/targeting.js';
 import { bash } from './shield.js';
 
-const FIRST_COPY_DELAY = 300;
-const COPY_DURATION = 1440;
-const SWITCH_COOLDOWN = 720;
+const FIRST_COPY_DELAY = 240;
+const COPY_DURATION = 2160;
+const SWITCH_COOLDOWN = 1200;
+const MAX_FORM_DURATION = 3000;
 const SWITCH_SHIELD_GAIN = 3;
 const SWITCH_SHIELD_MAX = 9;
 
@@ -18,8 +19,36 @@ function signal(ctx, ball, action, roleKey, at = ball) {
   ctx.emit('mimic_copy', { ballId: ball.id, action, roleKey, x: at.x, y: at.y });
 }
 
+/** 构造轻量包装上下文：一旦被模仿角色真正施法/发射弹体/召唤/造成技能伤害或回复，即标记 hasCastSkill。 */
+function createTrackingCtx(ctx, onSkillCast) {
+  const tracked = Object.create(ctx);
+  for (const method of [
+    'cast',
+    'emit',
+    'spawnEntity',
+    'launchShard',
+    'applyDamage',
+    'applyImpact',
+    'applyPiercingDamage',
+    'hit',
+    'blast',
+    'emitBlast',
+    'heal',
+    'attachSpark',
+    'knockback',
+  ]) {
+    if (typeof ctx[method] === 'function') {
+      tracked[method] = (...args) => {
+        onSkillCast();
+        return ctx[method](...args);
+      };
+    }
+  }
+  return tracked;
+}
+
 /** 临时以被模仿角色的身份与 subState 运行真实插件钩子，结束后无条件还原。 */
-function runDelegated(ball, ctx, fn) {
+function runDelegated(ball, ctx, fn, trackSkill = true) {
   const rs = ball.roleState;
   const copiedKey = rs?.copiedKey;
   if (!copiedKey || !rs.subState) return undefined;
@@ -28,18 +57,30 @@ function runDelegated(ball, ctx, fn) {
 
   const prevState = ball.roleState;
   const prevKey = ball.roleKey;
+  const prevShield = ball.shield;
+  const delegatedCtx = trackSkill && !rs.hasCastSkill
+    ? createTrackingCtx(ctx, () => { rs.hasCastSkill = true; })
+    : ctx;
+
   ball.roleState = rs.subState;
   ball.roleKey = copiedKey;
   try {
-    return fn(plugin);
+    return fn(plugin, delegatedCtx);
   } finally {
     rs.subState = ball.roleState;
     ball.roleState = prevState;
     ball.roleKey = prevKey;
+    if (trackSkill && !rs.hasCastSkill) {
+      if (ball.shield > prevShield || rs.subState?.lastAt === ctx.tick) {
+        rs.hasCastSkill = true;
+      }
+    }
     if (!ball.alive) {
       rs.copiedKey = null;
       rs.subState = null;
       rs.copyUntil = -1;
+      rs.forceSwitchAt = -1;
+      rs.hasCastSkill = false;
     }
   }
 }
@@ -48,9 +89,9 @@ function runDelegated(ball, ctx, fn) {
 function teardownForm(ball, ctx) {
   const rs = ball.roleState;
   if (!rs.copiedKey || !rs.subState) return;
-  runDelegated(ball, ctx, (plugin) => {
-    plugin.onEliminated?.(ball, ctx);
-  });
+  runDelegated(ball, ctx, (plugin, dCtx) => {
+    plugin.onEliminated?.(ball, dCtx);
+  }, false);
   for (const col of ['portals', 'thorns', 'walls', 'flames', 'honey', 'potions', 'mirrors', 'faults', 'timeMarks', 'wells', 'beams', 'boulders', 'links', 'missiles', 'shards']) {
     ctx.clearOwned(col, ball.id);
   }
@@ -58,6 +99,8 @@ function teardownForm(ball, ctx) {
   rs.copiedKey = null;
   rs.subState = null;
   rs.copyUntil = -1;
+  rs.forceSwitchAt = -1;
+  rs.hasCastSkill = false;
 }
 
 /** 初始化目标角色的真实 subState，并给予适度预充以便切形后迅速放出招牌技能。 */
@@ -94,6 +137,8 @@ function switchForm(ctx, ball, newKey, at = ball) {
   rs.subState = initCopiedSubState(ball, newKey, ctx);
   rs.copyUntil = ctx.tick + COPY_DURATION;
   rs.switchReadyAt = ctx.tick + SWITCH_COOLDOWN;
+  rs.forceSwitchAt = ctx.tick + MAX_FORM_DURATION;
+  rs.hasCastSkill = false;
   rs.age = 0;
   if (changed && ball.shield < SWITCH_SHIELD_MAX) {
     ball.shield = Math.min(SWITCH_SHIELD_MAX, ball.shield + SWITCH_SHIELD_GAIN);
@@ -124,11 +169,13 @@ export const mimicPlugin = {
     copiedKey: null,
     copyUntil: -1,
     switchReadyAt: -1,
+    forceSwitchAt: -1,
+    hasCastSkill: false,
     subState: null,
     glassHits: {},
   }),
   getSpeedMultiplier(ball, other, ctx) {
-    const mult = runDelegated(ball, ctx, (plugin) => plugin.getSpeedMultiplier?.(ball, other, ctx));
+    const mult = runDelegated(ball, ctx, (plugin, dCtx) => plugin.getSpeedMultiplier?.(ball, other, dCtx), false);
     return typeof mult === 'number' && Number.isFinite(mult) ? mult : 1;
   },
   onTick(ball, ctx) {
@@ -136,7 +183,7 @@ export const mimicPlugin = {
     const { state, tick } = ctx;
     const enemies = nearestEnemies(ball, state);
 
-    // 开局 2.5 秒未触敌或 12 秒形态到期：随机变身为新的真实角色形态。
+    // 开局 2 秒未触敌：随机变身为新的真实角色形态。
     if (!rs.copiedKey) {
       if (ctx.ready(ball, FIRST_COPY_DELAY) && enemies.length) {
         switchForm(ctx, ball, pickRandomForm(ctx, ball, enemies), ball);
@@ -144,18 +191,20 @@ export const mimicPlugin = {
       return;
     }
 
-    if (tick >= rs.copyUntil) {
+    // 形态满 18 秒且至少已释放过一次技能（或达到 25 秒兜底上限）才切换下一形态。
+    const reachedForceCap = rs.forceSwitchAt > 0 && tick >= rs.forceSwitchAt;
+    if ((tick >= rs.copyUntil && rs.hasCastSkill) || reachedForceCap) {
       switchForm(ctx, ball, pickRandomForm(ctx, ball, enemies), ball);
       return;
     }
 
     // 真实委托执行目标角色的 onTick！
-    runDelegated(ball, ctx, (plugin) => {
-      plugin.onTick?.(ball, ctx);
+    runDelegated(ball, ctx, (plugin, dCtx) => {
+      plugin.onTick?.(ball, dCtx);
     });
   },
   onWallBounce(ball, info, ctx) {
-    const result = runDelegated(ball, ctx, (plugin) => plugin.onWallBounce?.(ball, info, ctx));
+    const result = runDelegated(ball, ctx, (plugin, dCtx) => plugin.onWallBounce?.(ball, info, dCtx));
     return typeof result === 'number' && Number.isFinite(result) ? result : 0;
   },
   onBallCollision(ball, other, ctx) {
@@ -166,15 +215,18 @@ export const mimicPlugin = {
     // 先执行当前模仿形态的真实碰撞技能（如剑客出刀、壁垒盾击、角斗士抓取、寄生体植入、狂战爪击）
     if (rs.copiedKey === 'shield' && ball.shield > 0) {
       bash(ctx, ball, other);
+      rs.hasCastSkill = true;
     } else {
-      runDelegated(ball, ctx, (plugin) => {
-        plugin.onBallCollision?.(ball, other, ctx);
+      runDelegated(ball, ctx, (plugin, dCtx) => {
+        plugin.onBallCollision?.(ball, other, dCtx);
       });
     }
     if (!ball.alive || !other.alive) return;
 
-    // 接触偷师（冷却 6 秒）：碰撞到真实角色时复制其身份与完整技能。
-    if (tick >= rs.switchReadyAt && other.roleKey !== 'dummy' && other.roleKey !== 'mimic') {
+    // 接触偷师：未变身时立刻复制；已变身时需满 10 秒冷却且至少放过一次技能（或达 25 秒上限）才换形。
+    const reachedForceCap = rs.forceSwitchAt > 0 && tick >= rs.forceSwitchAt;
+    const canSwitch = !rs.copiedKey || (tick >= rs.switchReadyAt && (rs.hasCastSkill || reachedForceCap));
+    if (canSwitch && other.roleKey !== 'dummy' && other.roleKey !== 'mimic') {
       const targetKey = EXCLUDED_KEYS.has(other.roleKey)
         ? pickRandomForm(ctx, ball, nearestEnemies(ball, ctx.state))
         : other.roleKey;
@@ -184,10 +236,10 @@ export const mimicPlugin = {
     }
   },
   onBeforeDamage(target, hit, ctx) {
-    return runDelegated(target, ctx, (plugin) => plugin.onBeforeDamage?.(target, hit, ctx));
+    return runDelegated(target, ctx, (plugin, dCtx) => plugin.onBeforeDamage?.(target, hit, dCtx));
   },
   onAfterDamage(target, hit, ctx) {
-    runDelegated(target, ctx, (plugin) => plugin.onAfterDamage?.(target, hit, ctx));
+    runDelegated(target, ctx, (plugin, dCtx) => plugin.onAfterDamage?.(target, hit, dCtx));
   },
   onEliminated(ball, ctx) {
     teardownForm(ball, ctx);
