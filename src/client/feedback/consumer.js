@@ -93,6 +93,20 @@ export class FeedbackConsumer {
         case EVENT_TYPES.HUNTER_HUNT:
           if (e.action === 'bite' || e.action === 'execute') this.impact(5);
           break;
+        case EVENT_TYPES.STITCH_NEEDLE:
+          if (e.action === 'cut') this.impact(3);
+          break;
+        case EVENT_TYPES.GLADIATOR_THROW:
+          if (e.action === 'slam' || e.action === 'crash') this.impact(5);
+          else if (e.action === 'throw') this.impact(3);
+          break;
+        case EVENT_TYPES.PARASITE_INFEST:
+          if (e.action === 'burst') this.impact(5);
+          break;
+        case EVENT_TYPES.ORIGAMI_FOLD:
+          if (e.action === 'tear') this.impact(6);
+          else if (e.action === 'crush' || e.action === 'fold') this.impact(4);
+          break;
         case EVENT_TYPES.SHIELD_BREAK:
         case EVENT_TYPES.FROST_SHATTER:
         case EVENT_TYPES.GRAVITY_WELL_COLLAPSE:

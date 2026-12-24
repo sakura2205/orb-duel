@@ -85,6 +85,10 @@ export const EVENT_TYPES = Object.freeze({
   BUILDER_SIEGE_DETONATE: 'builder_siege_detonate',
   HUNTER_HUNT: 'hunter_hunt',
   AMBER_CRYSTAL: 'amber_crystal',
+  STITCH_NEEDLE: 'stitch_needle',
+  GLADIATOR_THROW: 'gladiator_throw',
+  PARASITE_INFEST: 'parasite_infest',
+  ORIGAMI_FOLD: 'origami_fold',
   GHOST_PHASE: 'ghost_phase',
   GHOST_WISP: 'ghost_wisp',
 
@@ -221,6 +225,10 @@ export const EVENT_PAYLOAD_FIELDS = Object.freeze({
   builder_siege_detonate: Object.freeze({ tick: 'number', ballId: 'number', damage: 'number' }),
   hunter_hunt: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   amber_crystal: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  stitch_needle: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  gladiator_throw: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  parasite_infest: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  origami_fold: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   ghost_phase: Object.freeze({ tick: 'number', ballId: 'number', durationTicks: 'number' }),
   ghost_wisp: Object.freeze({ tick: 'number', ballId: 'number', targetId: 'number', damage: 'number' }),
 
@@ -293,6 +301,15 @@ export const DAMAGE_KINDS = Object.freeze([
   'hunter_bleed',
   'amber_shatter',
   'amber_shot',
+  'stitch_needle',
+  'stitch_thread',
+  'gladiator_throw',
+  'gladiator_slam',
+  'gladiator_crash',
+  'parasite_burst',
+  'parasite_larva',
+  'origami_crush',
+  'origami_tear',
 ]);
 
 /** 基础事件工厂：校验类型与 payload 后返回冻结的 plain object。 */

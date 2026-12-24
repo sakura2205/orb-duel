@@ -27,6 +27,10 @@ import brew from './brew.js';
 import builder from './builder.js';
 import hunter from './hunter.js';
 import amber from './amber.js';
+import stitch from './stitch.js';
+import gladiator from './gladiator.js';
+import parasite from './parasite.js';
+import origami from './origami.js';
 import ghost from './ghost.js';
 
 const ALL_PLUGINS = [
@@ -57,6 +61,10 @@ const ALL_PLUGINS = [
   ghost,
   hunter,
   amber,
+  stitch,
+  gladiator,
+  parasite,
+  origami,
 ];
 
 const byKey = {};

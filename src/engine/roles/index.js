@@ -32,6 +32,10 @@ import { brewPlugin } from './brew.js';
 import { builderPlugin } from './builder.js';
 import { hunterPlugin } from './hunter.js';
 import { amberPlugin } from './amber.js';
+import { stitchPlugin } from './stitch.js';
+import { gladiatorPlugin } from './gladiator.js';
+import { parasitePlugin } from './parasite.js';
+import { origamiPlugin } from './origami.js';
 import { ghostPlugin } from './ghost.js';
 
 const REGISTRY_ENTRIES = [
@@ -62,6 +66,10 @@ const REGISTRY_ENTRIES = [
   ['ghost', ghostPlugin],
   ['hunter', hunterPlugin],
   ['amber', amberPlugin],
+  ['stitch', stitchPlugin],
+  ['gladiator', gladiatorPlugin],
+  ['parasite', parasitePlugin],
+  ['origami', origamiPlugin],
 ];
 
 /** 模块级全局阶段表（order 升序；与 pipeline/step.js 的内置管线统一排序）。 */

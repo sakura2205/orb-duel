@@ -36,6 +36,12 @@ export function applyCue(ctx, cue) {
     const target = ctx.state.balls[cue.target ?? 0];
     const amount = cue.slash ? slashDamage(source, target, cue.amount, ctx.tick) : cue.amount;
     ctx.applyDamage(target, amount, { source, kind: 'training', reportHit: true });
+  } else if (cue.type === 'heal') {
+    const target = ctx.state.balls[cue.target ?? 1];
+    if (target?.alive) ctx.heal(target, cue.amount ?? 10, 'training');
+  } else if (cue.type === 'shield') {
+    const target = ctx.state.balls[cue.target ?? 1];
+    if (target?.alive) target.shield = Math.min(16, target.shield + (cue.amount ?? 6));
   }
 }
 

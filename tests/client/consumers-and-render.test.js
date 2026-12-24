@@ -174,6 +174,10 @@ function buildAll27BallsSnapshot(mode = 'running') {
     builder: { kind: 'builder', wallCount: 2, siegeCollapsing: false, buildTicksRemaining: 240 },
     hunter: { kind: 'hunter', diveTicks: 0, castTicksRemaining: 500 },
     amber: { kind: 'amber', crystals: 2, stored: 1, castTicksRemaining: 220 },
+    stitch: { kind: 'stitch', pins: 2, threads: 1, castTicksRemaining: 180 },
+    gladiator: { kind: 'gladiator', stanceTicks: 120, spinning: false, castTicksRemaining: 300 },
+    parasite: { kind: 'parasite', hosts: 1, larvae: 0, maxGrowthPct: 45 },
+    origami: { kind: 'origami', folds: 1, warningTicks: 60, castTicksRemaining: 420 },
     ghost: { kind: 'ghost', phaseTicksRemaining: 180, castTicksRemaining: 0 },
   };
 
@@ -353,6 +357,10 @@ function buildAll80ProtocolEvents() {
     builder_siege_detonate: { tick, ballId: 24, damage: 14 },
     hunter_hunt: { tick, ballId: 26, action: 'bite', x: 220, y: 150 },
     amber_crystal: { tick, ballId: 27, action: 'break', x: 240, y: 200 },
+    stitch_needle: { tick, ballId: 28, action: 'cut', x: 260, y: 210 },
+    gladiator_throw: { tick, ballId: 29, action: 'throw', x: 280, y: 220 },
+    parasite_infest: { tick, ballId: 30, action: 'burst', x: 300, y: 230 },
+    origami_fold: { tick, ballId: 31, action: 'tear', x: 320, y: 240 },
     ghost_phase: { tick, ballId: 25, durationTicks: 300 },
     ghost_wisp: { tick, ballId: 25, targetId: 1, damage: 13 },
     wind_wall_slam: { tick, ballId: 1, ownerId: 10, x: 28, y: 200, normalX: 1, normalY: 0, damage: 9, isPrimary: true },
@@ -583,7 +591,7 @@ test('PortraitCache 按需惰性渲染全部 27 角色肖像并使用 plugin.por
     assert.match(html, /<img class="art" alt="" src="data:image\/png;base64,/);
     assert.equal(cache.has(meta.key), true);
   }
-  assert.equal(createdCanvases, 27);
+  assert.equal(createdCanvases, 31);
 });
 
 test('label 在 save/restore 回滚 ctx.font 后仍无条件重设字体（防 HP 数字缩成 10px 回归）', () => {

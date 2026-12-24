@@ -24,9 +24,9 @@ import {
   RoleVisualRegistry,
 } from '../../src/client/roles/index.js';
 
-test('所有 27 角色视觉插件均已注册且通过 validateClientRoleVisualPlugin 校验', () => {
+test('所有 31 角色视觉插件均已注册且通过 validateClientRoleVisualPlugin 校验', () => {
   assert.equal(ROLE_VISUAL_PLUGINS.length, ROLE_CATALOG.length);
-  assert.equal(ROLE_VISUAL_PLUGINS.length, 27);
+  assert.equal(ROLE_VISUAL_PLUGINS.length, 31);
 
   for (const meta of ROLE_CATALOG) {
     assert.ok(RoleVisualRegistry.has(meta.key), `missing role plugin: ${meta.key}`);
@@ -195,6 +195,17 @@ test('全部 27 角色 formatTelemetry 与 formatDemoBadge 正确处理正常值
     ],
     hunter: [{ kind: 'hunter', diveTicks: 0, castTicksRemaining: 500 }, { kind: 'hunter', diveTicks: 20, castTicksRemaining: 600 }],
     amber: [{ kind: 'amber', crystals: 2, stored: 1, castTicksRemaining: 220 }, { kind: 'amber', crystals: 0, stored: 0, castTicksRemaining: 0 }],
+    stitch: [{ kind: 'stitch', pins: 2, threads: 1, castTicksRemaining: 180 }, { kind: 'stitch', pins: 0, threads: 0, castTicksRemaining: 0 }],
+    gladiator: [
+      { kind: 'gladiator', stanceTicks: 0, spinning: false, castTicksRemaining: 420 },
+      { kind: 'gladiator', stanceTicks: 180, spinning: false, castTicksRemaining: 0 },
+      { kind: 'gladiator', stanceTicks: 0, spinning: true, castTicksRemaining: 0 },
+    ],
+    parasite: [{ kind: 'parasite', hosts: 1, larvae: 1, maxGrowthPct: 65 }, { kind: 'parasite', hosts: 0, larvae: 0, maxGrowthPct: 0 }],
+    origami: [
+      { kind: 'origami', folds: 1, warningTicks: 0, castTicksRemaining: 480 },
+      { kind: 'origami', folds: 2, warningTicks: 90, castTicksRemaining: 0 },
+    ],
     ghost: [
       { kind: 'ghost', phaseTicksRemaining: 0, castTicksRemaining: 480 },
       { kind: 'ghost', phaseTicksRemaining: 180, castTicksRemaining: 0 },
