@@ -1,4 +1,4 @@
-import { PLAYBACK_RATES } from '../../config/constants.js';
+import { PLAYBACK_RATE_MAX, PLAYBACK_RATE_MIN, PLAYBACK_RATE_STEP } from '../../config/constants.js';
 
 const SOUND_ON_WAVE_PATH = 'M16 8q4 4 0 8M19 5q7 7 0 14';
 const SOUND_OFF_WAVE_PATH = 'M16 10l5 5m0-5-5 5';
@@ -49,7 +49,8 @@ export function bindAppControls({
   const arenaEl = byId('arena');
   const pickerBtn = byId('settings');
   const settingsBtn = byId('picker-settings');
-  const ratesEl = byId('rates');
+  const rateEl = byId('rate');
+  const rateValueEl = byId('rate-value');
   const motionEl = byId('motion');
 
   ensureAriaLabel(soundBtn, '音效');
@@ -78,26 +79,19 @@ export function bindAppControls({
   if (helpBtn) helpBtn.onclick = () => onOpenRules?.();
   if (homeBtn) homeBtn.onclick = () => onOpenTitle?.();
 
-  const rateButtons = Array.from(ratesEl?.children ?? []);
   function syncRate(rate) {
-    rateButtons.forEach((btn, idx) => {
-      const parsed = Number.parseFloat(btn.textContent);
-      const btnRate = PLAYBACK_RATES.includes(parsed) ? parsed : PLAYBACK_RATES[idx];
-      const active = btnRate === rate;
-      btn.classList?.toggle?.('on', active);
-      btn.setAttribute?.('aria-pressed', String(active));
-    });
+    if (rateEl) rateEl.value = String(rate);
+    if (rateValueEl) rateValueEl.textContent = `${rate.toFixed(1)}×`;
   }
 
-  rateButtons.forEach((btn, idx) => {
-    btn.onclick = () => {
-      const parsed = Number.parseFloat(btn.textContent);
-      const matched = PLAYBACK_RATES.includes(parsed) ? parsed : PLAYBACK_RATES[idx] ?? 1;
-      syncRate(matched);
-      onRateChange?.(matched);
-      btn.blur?.();
-    };
-  });
+  if (rateEl) {
+    rateEl.min = String(PLAYBACK_RATE_MIN);
+    rateEl.max = String(PLAYBACK_RATE_MAX);
+    rateEl.step = String(PLAYBACK_RATE_STEP);
+    rateEl.oninput = () => onRateChange?.(Number(rateEl.value));
+    // 拖完即交还焦点，空格仍能暂停；键盘调速不受影响。
+    rateEl.onpointerup = () => rateEl.blur?.();
+  }
   syncRate(initialRate);
 
   function syncSound(enabled) {
@@ -197,7 +191,10 @@ export function bindAppControls({
     if (fullBtn) fullBtn.onclick = null;
     if (motionEl) motionEl.onchange = null;
     for (const el of closeButtons) el.onclick = null;
-    for (const btn of rateButtons) btn.onclick = null;
+    if (rateEl) {
+      rateEl.oninput = null;
+      rateEl.onpointerup = null;
+    }
   }
 
   return { syncSound, syncRate, dispose };
