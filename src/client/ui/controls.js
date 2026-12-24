@@ -41,6 +41,7 @@ export function bindAppControls({
 
   const soundBtn = byId('sound');
   const fullBtn = byId('full');
+  const fullToggle = byId('full-toggle');
   const helpBtn = byId('help');
   const homeBtn = byId('home');
   const soundToggle = byId('sound-toggle');
@@ -120,22 +121,33 @@ export function bindAppControls({
     root?.fullscreenEnabled !== false &&
     typeof root?.documentElement?.requestFullscreen === 'function';
 
+  function syncFullscreen() {
+    if (fullToggle) fullToggle.checked = Boolean(root?.fullscreenElement);
+  }
+
+  async function toggleFullscreen() {
+    try {
+      if (root?.fullscreenElement) await root.exitFullscreen?.();
+      else if (canFullscreen) await root.documentElement.requestFullscreen();
+    } catch {
+      // 浏览器可能拒绝全屏请求，下面按实际状态还原开关。
+    }
+    syncFullscreen();
+  }
+
   if (fullBtn) {
     fullBtn.onclick = () => {
       fullBtn.blur?.();
-      try {
-        if (root?.fullscreenElement) {
-          if (typeof root.exitFullscreen === 'function') {
-            Promise.resolve(root.exitFullscreen()).catch(() => {});
-          }
-        } else if (canFullscreen) {
-          Promise.resolve(root.documentElement.requestFullscreen()).catch(() => {});
-        }
-      } catch {
-        // Ignore fullscreen rejection or unsupported environment errors.
-      }
+      toggleFullscreen();
     };
   }
+  if (fullToggle) {
+    fullToggle.disabled = !canFullscreen;
+    fullToggle.onchange = toggleFullscreen;
+  }
+  // Esc 或 F11 退出全屏时也要同步开关。
+  root?.addEventListener?.('fullscreenchange', syncFullscreen);
+  syncFullscreen();
 
   const reducedMotion = Boolean(
     globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
@@ -189,6 +201,8 @@ export function bindAppControls({
     if (soundToggle) soundToggle.onchange = null;
     if (soundBtn) soundBtn.onclick = null;
     if (fullBtn) fullBtn.onclick = null;
+    if (fullToggle) fullToggle.onchange = null;
+    root?.removeEventListener?.('fullscreenchange', syncFullscreen);
     if (motionEl) motionEl.onchange = null;
     for (const el of closeButtons) el.onclick = null;
     if (rateEl) {
