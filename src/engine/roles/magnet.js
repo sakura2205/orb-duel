@@ -1,15 +1,15 @@
-import { launchAngle } from '../rules/ballistics.js';
+import { launchAngle, returnAngle } from '../rules/ballistics.js';
 // 磁匠（magnet）引擎插件：磁刃（磁盘）去程回程与磁锁。
 // 等价基线 src/skills/magnet.js：充能 780 tick（仅冻结暂停，咬合只挡出刃）后向最近球
 // 掷出磁盘（missiles 集合 kind 'disc'，由本插件自行推进、管线 fly 跳过）；
 // 去程 12/tick 命中 12 + floor(shield×0.95)，抵达目标后直线滑行 14 tick；
-// 触界或滑行耗尽，朝主人当时的位置直线折返，回程 14/tick 命中 5 + floor(shield×0.95)，
+// 触界或滑行耗尽，折返瞬间稍微预判主人去向后直线返回，回程 14/tick 命中 5 + floor(shield×0.95)，
 // 回程每命中一名敌人充能 +120，成功接住再 +180；未被回收则出界消散。
 // 磁盘经过重力黑洞 210 内减速 0.4，去程进入 55 核心立即折返；
 // 沿途切除 48 内任意存活园丁的荆棘（deployable_destroyed 'thorn' 自动发射）。
 // 契约说明：基线伤害/目标选择均无阵营过滤（FFA 全体其他球），此处保持等价。
 import { TRAINING_DUMMY } from '../../config/catalog.js';
-import { BALL_RADIUS } from '../../config/constants.js';
+import { BALL_RADIUS, TICK_HZ } from '../../config/constants.js';
 import { applyDamage, releaseGrapple } from '../rules/damage.js';
 
 const MAGNET_COOLDOWN_TICKS = 780;
@@ -110,6 +110,15 @@ export const magnetPlugin = {
   tickOrder: 110,
 };
 
+/** 折返并清空命中表；只有磁刃师会预判自身去向，琥珀放出的磁刃仍朝主人当时的位置飞。 */
+function turnBack(ball, ctx, disc) {
+  disc.angle = ball.roleKey === 'magnet'
+    ? returnAngle(ctx, disc, ball, RETURN_SPEED * TICK_HZ)
+    : Math.atan2(ball.y - disc.y, ball.x - disc.x);
+  disc.back = true;
+  disc.hitIds = {};
+}
+
 export function advanceDisc(ball, ctx, disc) {
   const { state } = ctx;
   const rs = ball.roleState;
@@ -125,9 +134,7 @@ export function advanceDisc(ball, ctx, disc) {
     && state.entities.wells.some(
       (well) => wellActive(well) && Math.hypot(disc.x - well.x, disc.y - well.y) < WELL_CORE_RANGE,
     )) {
-    disc.angle = Math.atan2(ball.y - disc.y, ball.x - disc.x);
-    disc.back = true;
-    disc.hitIds = {};
+    turnBack(ball, ctx, disc);
     return;
   }
   const baseSpeed = disc.back ? (disc.returnSpeed ?? RETURN_SPEED) : (disc.outboundSpeed ?? OUTBOUND_SPEED);
@@ -190,9 +197,7 @@ export function advanceDisc(ball, ctx, disc) {
     }
     if (flip) {
       ctx.emit('magnet_turnaround', { ballId: ball.id, eid: disc.eid });
-      disc.angle = Math.atan2(ball.y - disc.y, ball.x - disc.x);
-      disc.back = true;
-      disc.hitIds = {};
+      turnBack(ball, ctx, disc);
     }
   }
 }

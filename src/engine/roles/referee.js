@@ -1,7 +1,9 @@
 import { BALL_RADIUS } from '../../config/constants.js';
 import { nearestEnemies } from '../rules/targeting.js';
 
-const PERIOD = 720;
+const PERIOD = 1440;
+const RULE_TICKS = 1200;
+const FIRST_WHISTLE_DELAY = 180;
 const RULES = ['no_wall', 'no_cast', 'no_touch'];
 const FOUL_COOLDOWN = 48;
 const YELLOW_DAMAGE = 3;
@@ -19,8 +21,8 @@ function signal(ctx, ball, action, rule, at = ball) {
   });
 }
 
-function pickNextRule(ctx, currentRule) {
-  const pool = RULES.filter((r) => r !== currentRule);
+function pickNextRule(ctx, lastRule) {
+  const pool = RULES.filter((r) => r !== lastRule);
   return ctx.pickRandom(pool) ?? 'no_wall';
 }
 
@@ -28,8 +30,9 @@ export const refereePlugin = {
   roleKey: 'referee',
   tickOrder: 55,
   initRoleState: () => ({
-    age: 540,
+    age: PERIOD - FIRST_WHISTLE_DELAY,
     rule: null,
+    lastRule: null,
     ruleUntil: -1,
     cards: {},
     flashes: [],
@@ -45,15 +48,17 @@ export const refereePlugin = {
 
     const enemies = nearestEnemies(ball, state);
 
+    if (tick >= rs.ruleUntil) rs.rule = null;
+
     if (ctx.ready(ball, PERIOD) && enemies.length) {
-      rs.rule = pickNextRule(ctx, rs.rule);
-      rs.ruleUntil = tick + PERIOD;
+      rs.rule = pickNextRule(ctx, rs.lastRule);
+      rs.lastRule = rs.rule;
+      rs.ruleUntil = tick + RULE_TICKS;
       ctx.cast(ball);
       signal(ctx, ball, 'decree', rs.rule, ball);
     }
 
-    if (!rs.rule) return;
-
+    // 禁令间歇也持续记录敌人状态，避免新禁令生效瞬间误判旧动作。
     for (const enemy of enemies) {
       if (!ball.alive) return;
       if (!enemy.alive || enemy.phaseUntil > tick) continue;
@@ -137,7 +142,7 @@ export const refereePlugin = {
     ball.roleState.rule = null;
     ball.roleState.flashes = [];
   },
-  getTelemetry(ball) {
+  getTelemetry(ball, ctx) {
     const rs = ball.roleState;
     let yellowCount = 0;
     for (const c of Object.values(rs.cards ?? {})) {
@@ -146,6 +151,7 @@ export const refereePlugin = {
     return {
       kind: 'referee',
       rule: rs.rule,
+      ruleTicksRemaining: rs.rule ? Math.max(0, rs.ruleUntil - ctx.tick) : 0,
       yellowCount,
       castTicksRemaining: Math.max(0, PERIOD - rs.age),
     };

@@ -1,15 +1,27 @@
 import { BALL_RADIUS } from '../../config/constants.js';
 
+/** 直线拦截时间（秒）只在发射帧估算，碰墙和变向都能躲开预判。 */
+function interceptSeconds(from, target, speed) {
+  const dx = target.x - from.x;
+  const dy = target.y - from.y;
+  let flight = Math.hypot(dx, dy) / speed;
+  for (let i = 0; i < 2; i++) flight = Math.hypot(dx + target.vx * flight, dy + target.vy * flight) / speed;
+  return flight;
+}
+
 // 只在出手时采样。随机提前量与散布来自对局种子，飞行中不再读取目标轨迹。
 export function launchAngle(ctx, from, target, speed, spread = 0.065) {
   const dx = target.x - from.x;
   const dy = target.y - from.y;
-  let flight = Math.hypot(dx, dy) / speed;
-  // 直线拦截时间只在发射帧估算，碰墙和变向都能躲开预判。
-  for (let i = 0; i < 2; i++) flight = Math.hypot(dx + target.vx * flight, dy + target.vy * flight) / speed;
-  const lead = Math.min(1.3, flight) * (0.78 + ctx.rng.next() * 0.36);
+  const lead = Math.min(1.3, interceptSeconds(from, target, speed)) * (0.78 + ctx.rng.next() * 0.36);
   return Math.atan2(dy + target.vy * lead, dx + target.vx * lead)
     + (ctx.rng.next() * 2 - 1) * spread;
+}
+
+/** 折返角：只在折返瞬间按随机的三到七成提前量偏向主人的去向，之后直线飞行。 */
+export function returnAngle(ctx, from, owner, speed) {
+  const lead = interceptSeconds(from, owner, speed) * (0.3 + ctx.rng.next() * 0.4);
+  return Math.atan2(owner.y + owner.vy * lead - from.y, owner.x + owner.vx * lead - from.x);
 }
 
 export function landingPoint(ctx, target, seconds) {

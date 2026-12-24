@@ -159,7 +159,7 @@ function currentBalance(source) {
   ];
   changes.push(
     ['发射追踪最近敌人的冰晶','预判最近敌人的位置，发射直线弹射冰晶'],
-    ['向最近的敌人发射磁刃','向最近的敌人掷出直飞磁刃，去程速度 1440 像素/秒，折返时以 1680 像素/秒朝主人当时的位置直飞'],
+    ['向最近的敌人发射磁刃','向最近的敌人掷出直飞磁刃，去程速度 1440 像素/秒，折返时以 1680 像素/秒直飞，并在折返瞬间稍微预判主人的移动方向（幅度随机）'],
     ['每 4 秒孵出 3 只追击蜂。','每 3.5 秒扇形放出 3 只工蜂，沿直线飞行，撞墙反弹。'],
     ['三轮追踪金币','三轮直线弹射金币'],
     ['涨潮时浪头从左向右，退潮时反向。每波对首个敌人造成 9 点伤害，后续敌人各受 4 点伤害。命中后改变方向并加速 1 秒。自身可冲浪加速。','每次撞墙，从碰撞处向对面推出一道宽 190 像素的浪花。每道浪对首个敌人造成 9 点伤害，其余各 4 点，并将敌人冲偏。自身触浪提速 55%，持续 0.5 秒。'],
@@ -646,7 +646,7 @@ const sampleTelemetry = Object.freeze({
   chest: { kind: 'chest', chests: 2, enraged: 1, castTicksRemaining: 300 },
   bubble: { kind: 'bubble', bubbles: 2, giants: 1, castTicksRemaining: 240 },
   mimic: { kind: 'mimic', copiedKey: 'sword', copyTicksRemaining: 360, castTicksRemaining: 120 },
-  referee: { kind: 'referee', rule: 'no_wall', yellowCount: 1, castTicksRemaining: 300 },
+  referee: { kind: 'referee', rule: 'no_wall', ruleTicksRemaining: 300, yellowCount: 1, castTicksRemaining: 300 },
   angler: { kind: 'angler', hookActive: true, hookTicks: 240, castTicksRemaining: 240 },
   shade: { kind: 'shade', stretchedCount: 1, backstabs: 2, castTicksRemaining: 0 },
   lux: { kind: 'lux', warningTicks: 30, bounces: 4, castTicksRemaining: 30 },
