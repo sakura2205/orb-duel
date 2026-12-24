@@ -40,6 +40,8 @@ import { bomberPlugin } from './bomber.js';
 import { chestPlugin } from './chest.js';
 import { bubblePlugin } from './bubble.js';
 import { mimicPlugin } from './mimic.js';
+import { refereePlugin } from './referee.js';
+import { anglerPlugin } from './angler.js';
 import { ghostPlugin } from './ghost.js';
 
 const REGISTRY_ENTRIES = [
@@ -78,6 +80,8 @@ const REGISTRY_ENTRIES = [
   ['chest', chestPlugin],
   ['bubble', bubblePlugin],
   ['mimic', mimicPlugin],
+  ['referee', refereePlugin],
+  ['angler', anglerPlugin],
 ];
 
 /** 模块级全局阶段表（order 升序；与 pipeline/step.js 的内置管线统一排序）。 */

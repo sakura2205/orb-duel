@@ -66,8 +66,8 @@ const SNAKE_CASE_RE = /^[a-z][a-z0-9_]*$/;
 
 // ── 一、ROLE_CATALOG 与原版 25 角色数据零偏差 ──────────────────────────
 
-test('ROLE_CATALOG 固定为 35 个角色且 legacyId 连续', () => {
-  assert.equal(ROLE_CATALOG.length, 35);
+test('ROLE_CATALOG 固定为 37 个角色且 legacyId 连续', () => {
+  assert.equal(ROLE_CATALOG.length, 37);
   ROLE_CATALOG.forEach((meta, index) => {
     assert.equal(meta.legacyId, index);
     assert.equal(Object.isFrozen(meta), true);
@@ -196,7 +196,7 @@ function currentBalance(source) {
 }
 
 test('原 13 角色符合基线及平衡调整', () => {
-  assert.equal(ROLE_CATALOG.length, 35);
+  assert.equal(ROLE_CATALOG.length, 37);
   for (let id = 0; id < 13; id++) {
     const source = currentBalance(ORIGINAL_13_BASELINE[id]);
     const meta = ROLE_CATALOG[id];
@@ -264,8 +264,8 @@ test('mirrorTag 与原版 5 桶 + none 逐一对齐', () => {
 });
 
 test('ROLE_BY_KEY / ROLE_BY_LEGACY_ID / getRoleMeta 查询一致', () => {
-  assert.equal(Object.keys(ROLE_BY_KEY).length, 35);
-  assert.equal(Object.keys(ROLE_BY_LEGACY_ID).length, 35);
+  assert.equal(Object.keys(ROLE_BY_KEY).length, 37);
+  assert.equal(Object.keys(ROLE_BY_LEGACY_ID).length, 37);
   assert.equal(getRoleMeta('sword'), ROLE_CATALOG[0]);
   assert.equal(getRoleMeta(24), ROLE_CATALOG[24]);
   assert.equal(getRoleMeta(24), getRoleMeta('ghost'));
@@ -328,13 +328,13 @@ test('balance.js 壁垒与体碰基础数值与原版黄金基线一致', () => 
 
 // ── 三、事件契约 ──────────────────────────────────────────────────────
 
-test('EVENT_TYPES 全小写 snake_case、无重名、覆盖 88 个事件', () => {
+test('EVENT_TYPES 全小写 snake_case、无重名、覆盖 90 个事件', () => {
   const keys = Object.keys(EVENT_TYPES);
   const values = Object.values(EVENT_TYPES);
   assert.equal(keys.length, values.length);
   assert.equal(new Set(values).size, values.length, 'event names must be unique');
   for (const value of values) assert.match(value, SNAKE_CASE_RE, `event name "${value}"`);
-  assert.equal(values.length, 88);
+  assert.equal(values.length, 90);
 });
 
 test('事件类型覆盖生命周期点名事件与全部 27 角色前缀', () => {
@@ -480,8 +480,8 @@ test('交叉增补字段覆盖既有事件与两个无伤害触发事件', () =>
 test('DEPLOYABLE_ENTITY_KINDS 与 DAMAGE_KINDS 冻结且内容完整', () => {
   assert.deepEqual([...DEPLOYABLE_ENTITY_KINDS], ['portal', 'thorn', 'bee', 'wall', 'mirror']);
   assert.equal(Object.isFrozen(DEPLOYABLE_ENTITY_KINDS), true);
-  assert.equal(DAMAGE_KINDS.length, 61);
-  assert.equal(new Set(DAMAGE_KINDS).size, 61);
+  assert.equal(DAMAGE_KINDS.length, 65);
+  assert.equal(new Set(DAMAGE_KINDS).size, 65);
   for (const kind of DAMAGE_KINDS) assert.match(kind, SNAKE_CASE_RE);
   assert.equal(Object.isFrozen(DAMAGE_KINDS), true);
   for (const required of ['contact', 'sword_wave', 'mirror_shard', 'builder_siege', 'ghost_wisp']) {
@@ -644,6 +644,8 @@ const sampleTelemetry = Object.freeze({
   chest: { kind: 'chest', chests: 2, enraged: 1, castTicksRemaining: 300 },
   bubble: { kind: 'bubble', bubbles: 2, giants: 1, castTicksRemaining: 240 },
   mimic: { kind: 'mimic', copiedKey: 'sword', copyTicksRemaining: 360, castTicksRemaining: 120 },
+  referee: { kind: 'referee', rule: 'no_wall', yellowCount: 1, castTicksRemaining: 300 },
+  angler: { kind: 'angler', hookActive: true, hookTicks: 240, castTicksRemaining: 240 },
   ghost: { kind: 'ghost', phaseTicksRemaining: 0, castTicksRemaining: 220 },
 });
 

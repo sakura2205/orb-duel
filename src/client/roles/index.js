@@ -35,6 +35,8 @@ import bomber from './bomber.js';
 import chest from './chest.js';
 import bubble from './bubble.js';
 import mimic from './mimic.js';
+import referee from './referee.js';
+import angler from './angler.js';
 import ghost from './ghost.js';
 
 const ALL_PLUGINS = [
@@ -73,6 +75,8 @@ const ALL_PLUGINS = [
   chest,
   bubble,
   mimic,
+  referee,
+  angler,
 ];
 
 const byKey = {};
