@@ -1,0 +1,135 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { MatchEngine } from '../../src/engine/MatchEngine.js';
+
+function runTicks(engine, ticks) {
+  const events = [];
+  for (let i = 0; i < ticks; i++) {
+    const res = engine.step(1);
+    events.push(...res.events);
+    if (res.snapshot.mode !== 'running') break;
+  }
+  return { snapshot: engine.snapshot(), events };
+}
+
+test('爆破手：每 6 秒装弹、碰撞传弹不重置倒计时、归零剧烈引爆并波及周围敌人', () => {
+  // 1. 装弹
+  const armEngine = MatchEngine.createScenarioEngine('bomber:0', { seed: 51 });
+  const armRes = runTicks(armEngine, 45);
+  assert.ok(armRes.events.some((e) => e.type === 'bomber_bomb' && e.action === 'arm'));
+  assert.equal(armRes.snapshot.balls[0].telemetry.carrierId, 1);
+
+  // 2. 碰撞传弹且倒计时不重置
+  const passEngine = MatchEngine.createScenarioEngine('bomber:1', { seed: 52 });
+  const passRes = runTicks(passEngine, 120);
+  assert.ok(passRes.events.some((e) => e.type === 'bomber_bomb' && e.action === 'pass'));
+  assert.equal(passRes.snapshot.balls[0].telemetry.carrierId, 2);
+  assert.ok(passRes.snapshot.balls[0].telemetry.bombTicks < 360, '传弹后倒计时应继续递减不重置');
+
+  // 3. 归零引爆：持有者受 20 伤、波及周围敌人受 14 伤
+  const blastEngine = MatchEngine.createScenarioEngine('bomber:3', { seed: 53 });
+  const blastRes = runTicks(blastEngine, 110);
+  assert.ok(blastRes.events.some((e) => e.type === 'bomber_bomb' && e.action === 'detonate'));
+  const damages = blastRes.events.filter((e) => e.type === 'damage' && e.kind === 'bomber_blast');
+  assert.ok(damages.some((d) => d.targetId === 2 && d.amount === 20));
+  assert.ok(damages.some((d) => d.targetId === 3 && d.amount === 14));
+});
+
+test('拟态箱：真宝回血加盾、敌人撞开拟态怪受 15 伤、本体激怒变成移动咬人箱', () => {
+  // 1. 真宝回血 5 + 护盾 3
+  const treasureEngine = MatchEngine.createScenarioEngine('chest:1', { seed: 61 });
+  const treasureRes = runTicks(treasureEngine, 120);
+  assert.ok(treasureRes.events.some((e) => e.type === 'chest_trigger' && e.action === 'treasure'));
+  assert.ok(treasureRes.snapshot.balls[0].hp >= 75);
+  assert.ok(treasureRes.snapshot.balls[0].shield >= 3);
+
+  // 2. 敌人撞开拟态怪被咬 15 伤
+  const biteEngine = MatchEngine.createScenarioEngine('chest:2', { seed: 62 });
+  const biteRes = runTicks(biteEngine, 120);
+  assert.ok(biteRes.events.some((e) => e.type === 'chest_trigger' && e.action === 'bite'));
+  assert.ok(biteRes.events.some((e) => e.type === 'damage' && e.kind === 'chest_bite' && e.amount === 15));
+
+  // 3. 本体撞到拟态怪将其激怒为移动咬人箱并咬伤敌人 17 点
+  const enrageEngine = MatchEngine.createScenarioEngine('chest:3', { seed: 63 });
+  const enrageRes = runTicks(enrageEngine, 200);
+  assert.ok(enrageRes.events.some((e) => e.type === 'chest_trigger' && e.action === 'enrage'));
+  assert.ok(enrageRes.events.some((e) => e.type === 'damage' && e.kind === 'chest_bite' && e.amount === 17));
+});
+
+test('泡泡师：随机吹泡、双泡融合巨泡、包裹敌人且飞弹戳破翻倍炸裂', () => {
+  // 1. 吹出 2 个泡泡
+  const blowEngine = MatchEngine.createScenarioEngine('bubble:0', { seed: 71 });
+  const blowRes = runTicks(blowEngine, 50);
+  assert.ok(blowRes.events.some((e) => e.type === 'bubble_pop' && e.action === 'blow'));
+  assert.equal(blowRes.snapshot.balls[0].telemetry.bubbles, 2);
+
+  // 2. 双泡融合为巨型泡泡
+  const mergeEngine = MatchEngine.createScenarioEngine('bubble:2', { seed: 72 });
+  const mergeRes = runTicks(mergeEngine, 60);
+  assert.ok(mergeRes.events.some((e) => e.type === 'bubble_pop' && e.action === 'merge'));
+  assert.equal(mergeRes.snapshot.balls[0].telemetry.giants, 1);
+
+  // 3. 巨型泡泡被飞弹戳破造成 16 点范围水花伤
+  const popEngine = MatchEngine.createScenarioEngine('bubble:3', { seed: 73 });
+  const popRes = runTicks(popEngine, 100);
+  assert.ok(popRes.events.some((e) => e.type === 'bubble_pop' && e.action === 'giant_pop'));
+  assert.ok(popRes.events.some((e) => e.type === 'damage' && e.kind === 'bubble_pop' && e.amount === 16));
+});
+
+test('模仿者：定时随机变身获 3 盾、接触真实敌人偷师、真实施放模仿形态技能', () => {
+  // 1. 定时随机变身并获得 3 点护盾
+  const formEngine = MatchEngine.createScenarioEngine('mimic:0', { seed: 81 });
+  const formRes = runTicks(formEngine, 50);
+  assert.ok(formRes.events.some((e) => e.type === 'mimic_copy' && e.action === 'copy'));
+  assert.ok(formRes.snapshot.balls[0].telemetry.copiedKey != null);
+  assert.equal(formRes.snapshot.balls[0].shield, 3);
+
+  // 2. 模仿期间施放招牌技能
+  const castEngine = MatchEngine.createScenarioEngine('mimic:1', { seed: 82 });
+  const castRes = runTicks(castEngine, 60);
+  assert.ok(castRes.events.some((e) => e.type === 'mimic_copy' && e.action === 'cast'));
+  assert.ok(castRes.events.some((e) => e.type === 'damage' && e.kind === 'mimic_skill'));
+
+  // 3. 接触真实敌人偷师：撞到剑客直接复制剑客形态
+  const stealEngine = new MatchEngine({
+    width: 600,
+    height: 360,
+    seed: 83,
+    seats: [{ roleKey: 'mimic' }, { roleKey: 'sword' }],
+  });
+  stealEngine.dispatch({ type: 'start' });
+  const saved = stealEngine.exportState();
+  saved.balls[0].x = 200; saved.balls[0].y = 180; saved.balls[0].vx = 260; saved.balls[0].vy = 0;
+  saved.balls[1].x = 320; saved.balls[1].y = 180; saved.balls[1].vx = -220; saved.balls[1].vy = 0;
+  stealEngine.importState(saved);
+  const stealRes = runTicks(stealEngine, 60);
+  assert.ok(stealRes.events.some((e) => e.type === 'mimic_copy' && e.action === 'copy' && e.roleKey === 'sword'));
+  assert.equal(stealRes.snapshot.balls[0].telemetry.copiedKey, 'sword');
+});
+
+test('四名新角色 4 球混战：同种子确定性一致且支持 JSON 存档往返续跑', () => {
+  const opts = {
+    width: 900,
+    height: 540,
+    seed: 20261225,
+    seats: [
+      { roleKey: 'bomber' },
+      { roleKey: 'chest' },
+      { roleKey: 'bubble' },
+      { roleKey: 'mimic' },
+    ],
+  };
+  const a = new MatchEngine(opts);
+  const b = new MatchEngine(opts);
+  a.dispatch({ type: 'start' });
+  b.dispatch({ type: 'start' });
+
+  a.step(300);
+  b.step(300);
+  a.importState(JSON.parse(JSON.stringify(a.exportState())));
+
+  a.step(600);
+  b.step(600);
+  assert.deepEqual(a.snapshot(), b.snapshot());
+});

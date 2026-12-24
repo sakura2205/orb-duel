@@ -158,6 +158,10 @@ export const ROLE_TELEMETRY_FIELDS = Object.freeze({
   gladiator: Object.freeze({ kind: 'string', stanceTicks: 'number', spinning: 'boolean', castTicksRemaining: 'number' }),
   parasite: Object.freeze({ kind: 'string', hosts: 'number', larvae: 'number', maxGrowthPct: 'number' }),
   origami: Object.freeze({ kind: 'string', folds: 'number', warningTicks: 'number', castTicksRemaining: 'number' }),
+  bomber: Object.freeze({ kind: 'string', bombTicks: 'number', carrierId: ['number', 'null'], castTicksRemaining: 'number' }),
+  chest: Object.freeze({ kind: 'string', chests: 'number', enraged: 'number', castTicksRemaining: 'number' }),
+  bubble: Object.freeze({ kind: 'string', bubbles: 'number', giants: 'number', castTicksRemaining: 'number' }),
+  mimic: Object.freeze({ kind: 'string', copiedKey: ['string', 'null'], copyTicksRemaining: 'number', castTicksRemaining: 'number' }),
   ghost: Object.freeze({ kind: 'string', phaseTicksRemaining: 'number', castTicksRemaining: 'number' }),
 });
 

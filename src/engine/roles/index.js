@@ -36,6 +36,10 @@ import { stitchPlugin } from './stitch.js';
 import { gladiatorPlugin } from './gladiator.js';
 import { parasitePlugin } from './parasite.js';
 import { origamiPlugin } from './origami.js';
+import { bomberPlugin } from './bomber.js';
+import { chestPlugin } from './chest.js';
+import { bubblePlugin } from './bubble.js';
+import { mimicPlugin } from './mimic.js';
 import { ghostPlugin } from './ghost.js';
 
 const REGISTRY_ENTRIES = [
@@ -70,6 +74,10 @@ const REGISTRY_ENTRIES = [
   ['gladiator', gladiatorPlugin],
   ['parasite', parasitePlugin],
   ['origami', origamiPlugin],
+  ['bomber', bomberPlugin],
+  ['chest', chestPlugin],
+  ['bubble', bubblePlugin],
+  ['mimic', mimicPlugin],
 ];
 
 /** 模块级全局阶段表（order 升序；与 pipeline/step.js 的内置管线统一排序）。 */
