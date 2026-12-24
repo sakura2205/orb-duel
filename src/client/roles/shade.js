@@ -4,33 +4,103 @@ import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
 
 const BASE_DELAY_INDEX = 24;
 const STRETCHED_DELAY_INDEX = 48;
+/** 引擎每 4 tick 记录一个轨迹点。 */
+const SAMPLE_TICKS = 4;
+const STAMP_SPACING = 9;
+/** 相邻轨迹点超过此距离视为传送，不连线。 */
+const TELEPORT_DISTANCE = 90;
+const SHADOW_CORE = '#06020d';
 
-function drawShadowTail(ctx, trail, tipIndex, isSelf, isStretched) {
-  if (!Array.isArray(trail) || trail.length < 3) return;
+/** 影带由贴身端到末端逐级变暗；edge 用于影魂轮廓与双瞳。 */
+const SHADOW_TONES = Object.freeze({
+  self: Object.freeze({ fade: ['#5b6cff', '#4a45e0', '#3a2bb0', '#2a1c80'], edge: '#8f9bff' }),
+  enemy: Object.freeze({ fade: ['#a35bff', '#7f38e6', '#5d22b4', '#401583'], edge: '#c08bff' }),
+  stretched: Object.freeze({ fade: ['#ff5ce1', '#cf3fd8', '#9128bd', '#5f1a92'], edge: '#ff8ceb' }),
+});
+
+/** 在两个采样点之间插值，让影子平滑跟随，而不是每 4 tick 跳一格。 */
+function smoothTrail(trail, tipIndex, tick) {
   const end = Math.min(trail.length - 1, tipIndex);
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(trail[0][0], trail[0][1]);
-  for (let i = 1; i <= end; i += 2) {
-    ctx.lineTo(trail[i][0], trail[i][1]);
+  const blend = (tick % SAMPLE_TICKS) / SAMPLE_TICKS;
+  const points = [trail[0]];
+  for (let i = 1; i <= end; i++) {
+    const [x, y] = trail[i];
+    const dx = trail[i - 1][0] - x;
+    const dy = trail[i - 1][1] - y;
+    const step = Math.hypot(dx, dy) > TELEPORT_DISTANCE ? 0 : blend;
+    points.push([x + dx * step, y + dy * step]);
   }
-  ctx.lineTo(trail[end][0], trail[end][1]);
-  ctx.strokeStyle = isSelf ? '#2a114f99' : isStretched ? '#c84dffaa' : '#4a1d8888';
-  ctx.lineWidth = isStretched ? 11 : 7;
-  ctx.lineCap = 'round';
-  ctx.stroke();
+  return points;
+}
 
-  // 实体影子残影球
-  const tip = trail[end];
-  const r = isSelf ? 18 : isStretched ? 21 : 18;
-  circle(ctx, tip[0], tip[1], r, isSelf ? '#140826cc' : isStretched ? '#320d52cc' : '#1b0b33bb');
-  ring(ctx, tip[0], tip[1], r, isSelf ? '#945eff' : isStretched ? '#ff5ce1' : '#8a4fff', isStretched ? 3 : 2);
-  if (isStretched && end > BASE_DELAY_INDEX) {
-    const mid = trail[BASE_DELAY_INDEX];
-    circle(ctx, mid[0], mid[1], 11, '#320d52aa');
-    ring(ctx, mid[0], mid[1], 11, '#ff5ce1bb', 1.8);
+/** 沿轨迹等距取样；p 为 0（贴身）到 1（末端），越靠后左右飘动越大。 */
+function shadowStamps(points, time) {
+  const stamps = [];
+  const last = points.length - 1;
+  let travelled = 0;
+  let next = 0;
+  for (let i = 1; i <= last; i++) {
+    const [ax, ay] = points[i - 1];
+    const dx = points[i][0] - ax;
+    const dy = points[i][1] - ay;
+    const length = Math.hypot(dx, dy);
+    if (length === 0 || length > TELEPORT_DISTANCE) continue;
+    for (; next <= travelled + length; next += STAMP_SPACING) {
+      const k = (next - travelled) / length;
+      const p = (i - 1 + k) / last;
+      const sway = Math.sin(p * 9 - time * 5) * 5 * p * (1 - p) * 2;
+      stamps.push({ x: ax + dx * k - (dy / length) * sway, y: ay + dy * k + (dx / length) * sway, p });
+    }
+    travelled += length;
+  }
+  return stamps;
+}
+
+/** 影子末端：标出真实判定位置的影魂。 */
+function drawWraith(ctx, sprites, [x, y], radius, edge, time) {
+  sprites.drawGlow(ctx, x, y, radius * 1.9, edge, 0.5);
+  sprites.drawGlow(ctx, x, y, radius * 1.35, SHADOW_CORE, 1);
+  circle(ctx, x, y, radius * 0.72, SHADOW_CORE);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = edge;
+  ctx.lineCap = 'round';
+  // 两道相对旋转的残月弧，替代生硬的整圈描边
+  for (const [start, alpha] of [[time * 1.6, 0.85], [time * 1.6 + Math.PI, 0.4]]) {
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, start, start + 1.7);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 0.9;
+  const eye = radius / 18;
+  for (const side of [-1, 1]) {
+    poly(ctx, edge, side * 9 * eye, -4 * eye, side * 3 * eye, 0, side * 7 * eye, 1.5 * eye);
   }
   ctx.restore();
+}
+
+function drawShadowTail(ctx, { sprites, time, snapshot }, trail, tone, isStretched) {
+  if (!Array.isArray(trail) || trail.length < 3) return;
+  const { fade, edge } = SHADOW_TONES[tone];
+  const points = smoothTrail(trail, isStretched ? STRETCHED_DELAY_INDEX : BASE_DELAY_INDEX, snapshot.tick);
+  const stamps = shadowStamps(points, time);
+  const width = isStretched ? 27 : 23;
+
+  for (const { x, y, p } of stamps) {
+    const color = fade[Math.min(fade.length - 1, Math.floor(p * fade.length))];
+    sprites.drawGlow(ctx, x, y, width * (1 - 0.35 * p), color, 0.66 - 0.26 * p);
+  }
+  // 黑色影芯由浅入深，只留下发光的烟边
+  for (const { x, y, p } of stamps) {
+    sprites.drawGlow(ctx, x, y, width * (0.5 - 0.12 * p), SHADOW_CORE, 0.25 + 0.55 * p);
+  }
+
+  if (isStretched && points.length > BASE_DELAY_INDEX + 1) {
+    drawWraith(ctx, sprites, points[BASE_DELAY_INDEX], 12, edge, time);
+  }
+  drawWraith(ctx, sprites, points.at(-1), isStretched ? 21 : 18, edge, time);
 }
 
 export const plugin = Object.freeze({
@@ -75,7 +145,8 @@ export const plugin = Object.freeze({
 
     drawOrbHp(ctx, frame);
   },
-  drawUnderlay(ctx, { ball, snapshot }) {
+  drawUnderlay(ctx, frame) {
+    const { ball, snapshot } = frame;
     const rs = ball.roleState;
     const trails = rs.trails ?? {};
     const stretched = rs.stretched ?? {};
@@ -84,7 +155,7 @@ export const plugin = Object.freeze({
     // 先画噬影者自身实体影子
     const selfTrail = trails[String(ball.id)];
     if (selfTrail) {
-      drawShadowTail(ctx, selfTrail, BASE_DELAY_INDEX, true, false);
+      drawShadowTail(ctx, frame, selfTrail, 'self', false);
     }
 
     // 再画所有存活敌人的实体影子
@@ -94,7 +165,7 @@ export const plugin = Object.freeze({
       const trail = trails[eKey];
       if (!trail) continue;
       const isStretched = (stretched[eKey] ?? -1) > tick;
-      drawShadowTail(ctx, trail, isStretched ? STRETCHED_DELAY_INDEX : BASE_DELAY_INDEX, false, isStretched);
+      drawShadowTail(ctx, frame, trail, isStretched ? 'stretched' : 'enemy', isStretched);
     }
   },
   drawEntity(ctx, { ball, snapshot }) {
