@@ -529,10 +529,10 @@ test('mountApp 完整端到端流程：惰性肖像、HUD、选角、尺寸对�
         target: { closest: () => ({ dataset }) },
       });
 
-    clickSeats({ add: '' });
     clickCards('sword');
     clickSeats({ add: '' });
     clickCards('shield');
+    clickSeats({ add: '' });
     assert.equal(root.getElementById('seat-count').textContent, '4 / 8 人');
 
     root.getElementById('apply').onclick();

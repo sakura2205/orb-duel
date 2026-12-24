@@ -734,8 +734,8 @@ test('选角应用全流程：加席选人并开战，3 球混战真实推进', 
     const clickSeats = (dataset) =>
       root.getElementById('seats').onclick({ target: { closest: () => ({ dataset }) } });
 
-    clickSeats({ add: '' });
     clickCards('gravity');
+    clickSeats({ add: '' });
     assert.equal(root.getElementById('seat-count').textContent, '3 / 8 人');
     root.getElementById('apply').onclick();
     assert.equal(root._options.open, false);

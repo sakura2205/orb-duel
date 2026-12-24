@@ -16,6 +16,7 @@
 
 #options[open] {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
@@ -386,10 +387,17 @@
   flex: 0 0 48px;
   height: 64px;
   padding: 0;
-  border: 2px dashed var(--border-strong);
+  border: 2px solid var(--accent);
   border-radius: var(--radius-sm);
+  background: #322c17;
   color: var(--accent);
   font-size: 24px;
+}
+
+.seat-add:disabled {
+  border: 2px dashed var(--border-strong);
+  background: none;
+  color: var(--ink-muted);
 }
 
 .launch {

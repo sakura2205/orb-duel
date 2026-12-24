@@ -45,46 +45,62 @@ function openPicker() {
   return { picker, elements, applied, click };
 }
 
-test('选角席位：开局只有 P1 P2，＋ 每次加一人直到 8 人，× 减到 2 人为止', () => {
+test('选角：点角色只是选中，再点＋才上场；未选中时＋不可用', () => {
   const { picker, elements, click } = openPicker();
-  const seatCount = () => elements.seats.innerHTML.split('data-seat=').length - 1;
-
-  assert.equal(seatCount(), 2);
-  assert.match(elements.seats.innerHTML, /data-add/);
-  assert.doesNotMatch(elements.seats.innerHTML, /data-remove/, '两人时不可再减');
-
-  for (let count = MIN_SEATS + 1; count <= MAX_SEATS; count++) {
-    click('seats', { add: '' });
-    assert.equal(seatCount(), count);
-    assert.equal(picker.activeSeat, count - 1, '新席位立即成为正在选人的席位');
-  }
-  assert.equal(new Set(picker.team).size, MAX_SEATS, '新增席位默认不与已有角色重复');
-  assert.doesNotMatch(elements.seats.innerHTML, /data-add/, '满员后隐藏 ＋');
+  assert.match(elements.seats.innerHTML, /data-add[^>]* disabled/);
   click('seats', { add: '' });
-  assert.equal(picker.team.length, MAX_SEATS);
+  assert.deepEqual(picker.team, ['sword', 'vampire']);
 
-  for (let i = 0; i < MAX_SEATS; i++) click('seats', { remove: '0' });
-  assert.equal(picker.team.length, MIN_SEATS);
-  assert.ok(picker.activeSeat < MIN_SEATS);
+  click('cards', { role: 'gravity' });
+  assert.deepEqual(picker.team, ['sword', 'vampire'], '点角色不改动阵容');
+  assert.equal(elements['active-seat'].textContent, '已选 引力使 · 点＋上场');
+  assert.doesNotMatch(elements.seats.innerHTML, / disabled/);
+
+  click('seats', { add: '' });
+  click('seats', { add: '' });
+  assert.deepEqual(picker.team, ['sword', 'vampire', 'gravity', 'gravity'], '连点＋可重复上场');
 });
 
-test('选角席位：点角色替换当前席位，移除前面的席位不会换掉正在选的人', () => {
+test('选角：点席位再点角色只换这一席，换完后点角色恢复为选中', () => {
   const { picker, elements, applied, click } = openPicker();
-  click('seats', { add: '' });
-  click('cards', { role: 'gravity' });
+  click('cards', { role: 'frost' });
   click('seats', { seat: '1' });
+  assert.equal(elements['active-seat'].textContent, 'P2 吸血鬼 · 点角色更换');
+  assert.match(elements.seats.innerHTML, / disabled/, '等待换人时＋不可用');
   click('cards', { role: 'gravity' });
-  assert.deepEqual(picker.team, ['sword', 'gravity', 'gravity'], '允许重复选角');
+  assert.deepEqual(picker.team, ['sword', 'gravity']);
 
-  click('seats', { seat: '2' });
-  click('seats', { remove: '0' });
-  assert.equal(picker.activeSeat, 1);
-  assert.equal(elements['seat-count'].textContent, '2 / 8 人');
+  click('cards', { role: 'time' });
+  assert.deepEqual(picker.team, ['sword', 'gravity'], '不会继续替换刚换过的席位');
+
+  click('seats', { seat: '0' });
+  click('seats', { seat: '0' });
+  click('cards', { role: 'time' });
+  assert.deepEqual(picker.team, ['sword', 'gravity'], '再点一次席位取消换人');
 
   elements.apply.onclick();
   assert.equal(elements.options.open, false);
-  assert.deepEqual(applied[0].seats.map((seat) => seat.roleKey), ['gravity', 'gravity']);
+  assert.deepEqual(applied[0].seats.map((seat) => seat.roleKey), ['sword', 'gravity']);
   assert.equal(applied[0].width, 900);
+});
+
+test('选角席位：最多 8 人、最少 2 人，移除前面的席位不影响等待换人的席位', () => {
+  const { picker, elements, click } = openPicker();
+  assert.doesNotMatch(elements.seats.innerHTML, /data-remove/, '两人时不可再减');
+  click('cards', { role: 'gravity' });
+  for (let i = 0; i < MAX_SEATS; i++) click('seats', { add: '' });
+  assert.equal(picker.team.length, MAX_SEATS);
+  assert.doesNotMatch(elements.seats.innerHTML, /data-add/, '满员后隐藏 ＋');
+  assert.equal(elements['active-seat'].textContent, '已满 8 人 · 点席位换人');
+
+  click('seats', { seat: '1' });
+  click('seats', { remove: '0' });
+  assert.equal(picker.activeSeat, 0);
+  click('cards', { role: 'time' });
+  assert.equal(picker.team[0], 'time');
+
+  for (let i = 0; i < MAX_SEATS; i++) click('seats', { remove: '0' });
+  assert.equal(picker.team.length, MIN_SEATS);
 });
 
 const TITLE_IDS = ['title', 'title-continue', 'title-start', 'title-random', 'title-rules', 'title-settings'];

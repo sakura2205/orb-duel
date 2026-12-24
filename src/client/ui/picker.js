@@ -3,7 +3,6 @@ import { ROLE_BY_KEY, ROLE_BY_LEGACY_ID, ROLE_CATALOG } from '../../config/catal
 import { createConfigureCommand } from '../../protocol/commands.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { RoleVisualRegistry } from '../roles/index.js';
-import { pickRandomRoles } from '../runtime/random-roster.js';
 import { abilityRadarHtml } from './ability-radar.js';
 
 const HOVER_PREVIEW_MS = 220;
@@ -48,8 +47,12 @@ export class PickerView {
 
     /** 出战角色 key，长度恒在 MIN_SEATS～MAX_SEATS 之间，没有空位。 */
     this.team = [];
-    /** 正在选人的席位下标；点击角色卡会替换该席位。 */
-    this.activeSeat = 0;
+    /** 等待换人的席位下标；此时点击角色卡会替换该席位。 */
+    this.activeSeat = null;
+    /** 已点选、等待「＋」上场的角色；与 activeSeat 不会同时存在。 */
+    this.pickedRole = null;
+    /** 最近点击的角色，悬停预览结束后恢复展示它。 */
+    this.restingRole = null;
     this.shownRoleKey = null;
     this.cardsRendered = false;
     this.isOpen = false;
@@ -80,7 +83,9 @@ export class PickerView {
   open(snapshot) {
     this.ensureCardsRendered();
     this.team = snapshot.balls.map((ball) => ball.roleKey);
-    this.activeSeat = 0;
+    this.activeSeat = null;
+    this.pickedRole = null;
+    this.restingRole = this.team[0];
     this.refreshSeats();
 
     const dialog = this.byId('options');
@@ -93,7 +98,7 @@ export class PickerView {
       }
     }
 
-    this.show(this.team[0], true);
+    this.show(this.restingRole, true);
   }
 
   close() {
@@ -191,16 +196,13 @@ export class PickerView {
 
   refreshSeats() {
     const count = this.team.length;
-    const activeRole = this.team[this.activeSeat];
 
     for (const el of this.byId('cards')?.children ?? []) {
-      el.setAttribute?.('aria-pressed', String(resolveRoleKey(el.dataset) === activeRole));
+      el.setAttribute?.('aria-pressed', String(resolveRoleKey(el.dataset) === this.pickedRole));
     }
 
-    const activeSeat = this.byId('active-seat');
-    if (activeSeat) {
-      activeSeat.textContent = `正在为 P${this.activeSeat + 1} 选人 · ${ROLE_BY_KEY[activeRole].name}`;
-    }
+    const hint = this.byId('active-seat');
+    if (hint) hint.textContent = this.#hintText();
 
     const seatCount = this.byId('seat-count');
     if (seatCount) seatCount.textContent = `${count} / ${MAX_SEATS} 人`;
@@ -210,7 +212,7 @@ export class PickerView {
       seats.innerHTML =
         this.team.map((roleKey, i) => this.#seatHtml(roleKey, i)).join('') +
         (count < MAX_SEATS
-          ? '<button type="button" class="seat-add" data-add aria-label="加一名角色">＋</button>'
+          ? `<button type="button" class="seat-add" data-add aria-label="让选中的角色上场"${this.pickedRole ? '' : ' disabled'}>＋</button>`
           : '');
     }
   }
@@ -244,24 +246,57 @@ export class PickerView {
     );
   }
 
-  /** 切换到某个席位，并展示该席位的角色。 */
-  #selectSeat(index) {
-    this.activeSeat = Math.min(index, this.team.length - 1);
+  #hintText() {
+    if (this.activeSeat != null) {
+      return `P${this.activeSeat + 1} ${ROLE_BY_KEY[this.team[this.activeSeat]].name} · 点角色更换`;
+    }
+    if (this.team.length >= MAX_SEATS) return `已满 ${MAX_SEATS} 人 · 点席位换人`;
+    if (this.pickedRole) return `已选 ${ROLE_BY_KEY[this.pickedRole].name} · 点＋上场`;
+    return '点角色再点＋，或点席位换人';
+  }
+
+  /** 有席位在等待换人时替换它，否则选中该角色等待「＋」。 */
+  #pickRole(roleKey) {
+    if (this.activeSeat != null) {
+      this.team[this.activeSeat] = roleKey;
+      this.activeSeat = null;
+    } else {
+      this.pickedRole = roleKey;
+    }
+    this.restingRole = roleKey;
     this.refreshSeats();
-    this.byId('seats')?.querySelector?.(`[data-seat="${this.activeSeat}"]`)?.focus?.();
-    this.show(this.team[this.activeSeat]);
+    this.show(roleKey);
+  }
+
+  /** 选中席位等待换人；再点一次取消。 */
+  #toggleSeat(index) {
+    this.activeSeat = index === this.activeSeat ? null : index;
+    this.pickedRole = null;
+    this.restingRole = this.team[index];
+    this.refreshSeats();
+    this.#focusSeat(`[data-seat="${index}"]`);
+    this.show(this.restingRole);
   }
 
   #removeSeat(index) {
     if (this.team.length <= MIN_SEATS) return;
     this.team.splice(index, 1);
-    this.#selectSeat(index < this.activeSeat ? this.activeSeat - 1 : this.activeSeat);
+    if (index === this.activeSeat) this.activeSeat = null;
+    else if (index < this.activeSeat) this.activeSeat -= 1;
+    this.refreshSeats();
+    this.#focusSeat(`[data-seat="${Math.min(index, this.team.length - 1)}"]`);
   }
 
   #addSeat() {
-    if (this.team.length >= MAX_SEATS) return;
-    this.team.push(...pickRandomRoles(1, { exclude: this.team }));
-    this.#selectSeat(this.team.length - 1);
+    if (!this.pickedRole || this.team.length >= MAX_SEATS) return;
+    this.team.push(this.pickedRole);
+    this.refreshSeats();
+    this.#focusSeat(this.team.length < MAX_SEATS ? '[data-add]' : `[data-seat="${MAX_SEATS - 1}"]`);
+  }
+
+  /** 席位区整体重绘后把键盘焦点放回对应按钮。 */
+  #focusSeat(selector) {
+    this.byId('seats')?.querySelector?.(selector)?.focus?.();
   }
 
   #getStageButtons() {
@@ -292,13 +327,13 @@ export class PickerView {
         if (!dataset) return;
         if (dataset.add != null) this.#addSeat();
         else if (dataset.remove != null) this.#removeSeat(Number(dataset.remove));
-        else if (dataset.seat != null) this.#selectSeat(Number(dataset.seat));
+        else if (dataset.seat != null) this.#toggleSeat(Number(dataset.seat));
       };
     }
 
     const cards = this.byId('cards');
     if (cards) {
-      // 悬停预览其他角色，离开图鉴后回到当前席位的角色。
+      // 悬停预览其他角色，离开图鉴后回到最近点击的角色。
       cards.onpointerover = (e) => {
         if (e.pointerType === 'touch') return;
         const rk = resolveRoleKey(e?.target?.closest?.('[data-role], [data-id]')?.dataset);
@@ -307,7 +342,7 @@ export class PickerView {
       };
       cards.onpointerleave = () => {
         clearTimeout(this.hoverTimer);
-        if (this.isOpen) this.show(this.team[this.activeSeat]);
+        if (this.isOpen) this.show(this.restingRole);
       };
       cards.onfocusin = (e) => {
         clearTimeout(this.hoverTimer);
@@ -317,10 +352,7 @@ export class PickerView {
       cards.onclick = (e) => {
         clearTimeout(this.hoverTimer);
         const rk = resolveRoleKey(e?.target?.closest?.('[data-role], [data-id]')?.dataset);
-        if (!rk) return;
-        this.team[this.activeSeat] = rk;
-        this.refreshSeats();
-        this.show(rk);
+        if (rk) this.#pickRole(rk);
       };
     }
 
