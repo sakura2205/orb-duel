@@ -14,6 +14,8 @@ function prey(ball, state) {
 
 function dive(ctx, ball) {
   ball.phaseUntil = ctx.tick + DIVE;
+  // 相位只避开碰撞和部分技能，潜水全程另需无敌。
+  ball.furyUntil = ball.phaseUntil;
   ball.roleState.age = 0;
   ball.trail = [];
   ctx.cast(ball);
@@ -81,7 +83,7 @@ export const hunterPlugin = {
   onBallCollision() {},
   onBeforeDamage() {},
   onAfterDamage() {},
-  onEliminated() {},
+  onEliminated(ball) { ball.furyUntil = -1; },
   getTelemetry(ball, ctx) {
     return { kind: 'hunter', diveTicks: Math.max(0, ball.phaseUntil - ctx.tick),
       castTicksRemaining: Math.max(0, PERIOD - ball.roleState.age) };

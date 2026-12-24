@@ -53,7 +53,7 @@ export const plugin = Object.freeze({
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {
-    return t?.diveTicks > 0 ? '潜猎 ' + (t.diveTicks / 120).toFixed(1) + ' 秒'
+    return t?.diveTicks > 0 ? '潜水无敌 ' + (t.diveTicks / 120).toFixed(1) + ' 秒'
       : '下潜 ' + Math.ceil((t?.castTicksRemaining ?? 0) / 120) + ' 秒';
   },
   drawBody(ctx, frame) {

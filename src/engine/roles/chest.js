@@ -2,8 +2,8 @@ import { BALL_RADIUS, BASE_SPEED, DT } from '../../config/constants.js';
 import { SHIELD_MAX } from '../../config/balance.js';
 import { dist } from '../rules/targeting.js';
 
-const PERIOD = 600;
-const MAX_CHESTS = 3;
+const PERIOD = 360;
+const MAX_CHESTS = 5;
 const CHEST_RADIUS = 22;
 const TREASURE_HEAL = 5;
 const TREASURE_SHIELD = 3;

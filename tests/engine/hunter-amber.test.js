@@ -16,6 +16,32 @@ test('猎手潜水穿过近处木桩，选择生命比例最低的远处目标',
   assert.equal(surfaced.snapshot.balls[0].telemetry.diveTicks, 0);
 });
 
+test('猎手潜水全程无敌，跃出后恢复受伤', () => {
+  // 磁刃命中不检查相位，用它确认免伤来自无敌本身。
+  const bladeHits = (diveAge) => {
+    const engine = new MatchEngine({ seed: 3, seats: [{ roleKey: 'hunter' }, { roleKey: 'magnet' }] });
+    engine.dispatch({ type: 'start' });
+    const saved = engine.exportState();
+    Object.assign(saved.balls[0], { x: 300, y: 250, vx: 0, vy: 0 });
+    Object.assign(saved.balls[1], { x: 400, y: 250, vx: 0, vy: 0 });
+    saved.balls[0].roleState.age = diveAge;
+    saved.balls[1].roleState.flux = 780;
+    engine.importState(saved);
+    const { events, snapshot } = engine.step(20);
+    assert.ok(events.some((e) => e.type === 'skill_hit' && e.targetId === 1), '磁刃应命中猎手');
+    assert.equal(snapshot.balls[0].status.invulnerableTicks, snapshot.balls[0].telemetry.diveTicks);
+    return hits(events, 'magnet_outbound').length;
+  };
+  assert.equal(bladeHits(719), 0, '潜水中不受伤');
+  assert.equal(bladeHits(0), 1, '水面上正常受伤');
+
+  const engine = demo('hunter:2');
+  while (engine.step(1).snapshot.balls[0].telemetry.diveTicks === 0);
+  const surfaced = engine.step(240).snapshot.balls[0];
+  assert.equal(surfaced.telemetry.diveTicks, 0);
+  assert.equal(surfaced.status.invulnerableTicks, 0, '跃出后无敌结束');
+});
+
 test('猎手三段流血，严格低于四分之一时伤害翻倍，击杀刷新', () => {
   const normal = demo('hunter:2').step(702);
   assert.deepEqual(hits(normal.events, 'hunter_bleed').map((e) => e.amount), [3, 3, 3]);
