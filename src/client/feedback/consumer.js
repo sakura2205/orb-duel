@@ -130,6 +130,12 @@ export class FeedbackConsumer {
           if (e.action === 'puffer') this.impact(5);
           else if (e.action === 'bite') this.impact(4);
           break;
+        case EVENT_TYPES.SHADE_SHADOW:
+          if (e.action === 'backstab') this.impact(4);
+          break;
+        case EVENT_TYPES.LUX_LASER:
+          if (e.action === 'fire') this.impact(5);
+          break;
         case EVENT_TYPES.SHIELD_BREAK:
         case EVENT_TYPES.FROST_SHATTER:
         case EVENT_TYPES.GRAVITY_WELL_COLLAPSE:

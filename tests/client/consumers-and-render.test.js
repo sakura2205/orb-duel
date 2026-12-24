@@ -184,6 +184,8 @@ function buildAll27BallsSnapshot(mode = 'running') {
     mimic: { kind: 'mimic', copiedKey: 'sword', copyTicksRemaining: 360, castTicksRemaining: 120 },
     referee: { kind: 'referee', rule: 'no_wall', yellowCount: 1, castTicksRemaining: 300 },
     angler: { kind: 'angler', hookActive: true, hookTicks: 240, castTicksRemaining: 240 },
+    shade: { kind: 'shade', stretchedCount: 1, backstabs: 2, castTicksRemaining: 0 },
+    lux: { kind: 'lux', warningTicks: 30, bounces: 4, castTicksRemaining: 30 },
     ghost: { kind: 'ghost', phaseTicksRemaining: 180, castTicksRemaining: 0 },
   };
 
@@ -373,6 +375,8 @@ function buildAll80ProtocolEvents() {
     mimic_copy: { tick, ballId: 35, action: 'copy', roleKey: 'sword', x: 400, y: 280 },
     referee_whistle: { tick, ballId: 36, action: 'decree', rule: 'no_wall', x: 420, y: 260 },
     angler_hook: { tick, ballId: 37, action: 'cast', x: 440, y: 240 },
+    shade_shadow: { tick, ballId: 38, action: 'backstab', x: 460, y: 220 },
+    lux_laser: { tick, ballId: 39, action: 'fire', x: 480, y: 200 },
     ghost_phase: { tick, ballId: 25, durationTicks: 300 },
     ghost_wisp: { tick, ballId: 25, targetId: 1, damage: 13 },
     wind_wall_slam: { tick, ballId: 1, ownerId: 10, x: 28, y: 200, normalX: 1, normalY: 0, damage: 9, isPrimary: true },
@@ -603,7 +607,7 @@ test('PortraitCache 按需惰性渲染全部 27 角色肖像并使用 plugin.por
     assert.match(html, /<img class="art" alt="" src="data:image\/png;base64,/);
     assert.equal(cache.has(meta.key), true);
   }
-  assert.equal(createdCanvases, 37);
+  assert.equal(createdCanvases, 39);
 });
 
 test('label 在 save/restore 回滚 ctx.font 后仍无条件重设字体（防 HP 数字缩成 10px 回归）', () => {
