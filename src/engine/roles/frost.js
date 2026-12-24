@@ -10,7 +10,7 @@ import { launchAngle, advanceShot } from '../rules/ballistics.js';
 //   满充且未被咬合时向最近存活球发射直飞冰晶（frost_lance）。本 tick 刚解冻的球不蓄力
 //   （等价基线主循环 frozen 分支 continue——thawedTick 标记补齐跨相位时序）。
 // - 冰晶为 entities.shards 中 kind 'lance' 的投射物：管线 fly 跳过，由本插件推进——
-//   由数组序最后的存活霜法球在 onTick 统一推进一次（等价基线 shards 循环位于主循环之后）：
+//   每名施法者在 onTick 只推进自己的冰晶（模仿者委托执行时同样只推进自己的）：
 //   每 tick 移动 6px，撞墙反弹，300 tick 后或施法者阵亡即消散；命中未冻结球叠 1 层寒气（frost_chill），
 //   第 3 层冻结 180 tick（frost_freeze：chill 清零、记录 freezeCasterId、清轨迹、释放咬人目标）。
 // - 冻结/寒气为引擎级字段（frozenTicks/fractured/freezeCasterId/chill），不进 roleState；
@@ -31,15 +31,6 @@ const LANCE_HIT_RANGE = BALL_RADIUS + 8;
 /** 存活判断（等价基线 hp 真值）。 */
 function isLiving(ball) {
   return ball.alive && ball.hp > 0;
-}
-
-/** 是否为数组序最后的存活霜法球（冰晶全局推进的唯一执行者）。 */
-function isLastAliveFrost(ball, state) {
-  let last = null;
-  for (const other of state.balls) {
-    if (other.alive && other.roleKey === 'frost') last = other;
-  }
-  return last === ball;
 }
 
 /**
@@ -119,17 +110,13 @@ export function applyChill(ctx, mage, target) {
   });
 }
 
-/**
- * 冰晶推进：直飞反射 → 命中 → 消散判定。
- * 由数组序最后的存活霜法球每 tick 恰好调用一次。
- */
-function processLances(ctx) {
+/** 推进 mage 自己的冰晶一个 tick：直飞反射 → 命中 → 消散判定。 */
+function advanceLances(ctx, mage) {
   const shards = ctx.state.entities.shards;
   for (let i = shards.length - 1; i >= 0; i--) {
     const shard = shards[i];
-    if (shard.kind !== 'lance') continue;
-    const mage = ctx.ballById(shard.ownerId);
-    if (!mage || !isLiving(mage) || --shard.lifeTicks <= 0) {
+    if (shard.kind !== 'lance' || shard.ownerId !== mage.id) continue;
+    if (--shard.lifeTicks <= 0) {
       ctx.destroyEntity(shard, { silent: true });
       continue;
     }
@@ -178,10 +165,7 @@ export const frostPlugin = {
         }
       }
     }
-    // 冰晶推进：数组序最后的存活霜法球统一执行（等价基线 shards 循环时序）
-    if (isLastAliveFrost(ball, ctx.state)) {
-      processLances(ctx);
-    }
+    advanceLances(ctx, ball);
   },
   onWallBounce() {
     return 0;
@@ -190,12 +174,7 @@ export const frostPlugin = {
   onBeforeDamage() {},
   onAfterDamage() {},
   onEliminated(ball, ctx) {
-    // 末位霜法球阵亡后无人推进冰晶：立即清场（等价基线下一次 frost() 的消散判定）。
-    const stillHasFrost = ctx.state.balls.some((b) => b !== ball && b.roleKey === 'frost' && isLiving(b));
-    if (stillHasFrost) return;
-    for (const shard of [...ctx.state.entities.shards]) {
-      if (shard.kind === 'lance') ctx.destroyEntity(shard, { silent: true });
-    }
+    ctx.clearOwned('shards', ball.id, 'lance');
   },
   getTelemetry(ball) {
     return {

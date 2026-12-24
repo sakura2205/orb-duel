@@ -9,8 +9,7 @@
 // 实体：entities.portals（门，可摧毁部署物 kind 'portal'；主人阵亡清理由引擎
 // finalizeDeath/purgeOwnedDeployables 与黑洞吞自动发 deployable_destroyed）
 // + entities.beams（光束，非部署物，kind 'beam'）。管线 fly 不推进二者，由本插件自推进。
-// 光束每 tick 恰推进一次：由数组序最后的存活传送门球统一执行
-//（等价基线 portals() 先逐球 warp、再全局 beams 循环的单次语义）。
+// 每名主人在 onTick 只推进自己的光束（模仿者委托执行时同样只推进自己的）。
 import { BALL_RADIUS } from '../../config/constants.js';
 
 const BEAM_DAMAGE = 14;
@@ -34,15 +33,6 @@ function insideGate(ball, gate) {
 /** 该主人的全部门（数组序 = 放置序，最旧在前）。 */
 function ownedGates(state, ballId) {
   return state.entities.portals.filter((gate) => gate.ownerId === ballId);
-}
-
-/** 是否为数组序最后的存活传送门球（光束全局推进的唯一执行者）。 */
-function isLastAlivePortal(ball, state) {
-  let last = null;
-  for (const other of state.balls) {
-    if (other.alive && other.roleKey === 'portal') last = other;
-  }
-  return last === ball;
 }
 
 /**
@@ -120,26 +110,15 @@ function warpGates(ball, ctx) {
   }
 }
 
-/**
- * 光束全局推进（等价基线 portals() 的 beams 循环）：命中结算 + 生命递减 + 过期清理。
- * 每 tick 由数组序最后的存活传送门球恰好调用一次。
- */
-function processBeams(ctx) {
-  const beams = ctx.state.entities.beams;
-  for (let i = beams.length - 1; i >= 0; i--) {
-    // 光束命中反伤盾后，最后一位施法者可能阵亡并同步清空全部光束。
-    if (!beams.length) break;
-    const beam = beams[i];
-    const owner = ctx.ballById(beam.ownerId);
-    // 主人阵亡：光束消散（等价基线 ray.left = 0）
-    if (!owner || !isLiving(owner)) {
-      ctx.destroyEntity(beam, { silent: true });
-      continue;
-    }
+/** 推进 owner 自己的光束一个 tick：命中结算 + 生命递减 + 过期清理。 */
+function advanceBeams(ctx, owner) {
+  const beams = ctx.state.entities.beams.filter((beam) => beam.ownerId === owner.id);
+  for (const beam of beams.reverse()) {
     const dx = beam.zx - beam.ax;
     const dy = beam.zy - beam.ay;
     for (const target of ctx.state.balls) {
-      if (!isLiving(owner)) break;
+      // 光束命中反伤盾后主人可能阵亡，其光束已随阵亡清理。
+      if (!isLiving(owner)) return;
       if (!isLiving(target) || target === owner || beam.hitIds[target.id]) continue;
       // 球心到门间线段的投影参数（等价基线 clamp01 点积投影）
       const k = Math.max(
@@ -153,10 +132,7 @@ function processBeams(ctx) {
       ctx.applyDamage(target, BEAM_DAMAGE + beam.bonus, { source: owner, reportHit: true, kind: 'portal_beam' });
     }
     beam.leftTicks -= 1;
-  }
-  // 过期清理（等价基线 filter left > 1e-6）
-  for (let i = beams.length - 1; i >= 0; i--) {
-    if (beams[i].leftTicks <= 0) ctx.destroyEntity(beams[i], { silent: true });
+    if (beam.leftTicks <= 0) ctx.destroyEntity(beam, { silent: true });
   }
 }
 
@@ -173,9 +149,7 @@ export const portalPlugin = {
     if (ball.frozenTicks <= 0) {
       warpGates(ball, ctx);
     }
-    if (isLastAlivePortal(ball, ctx.state)) {
-      processBeams(ctx);
-    }
+    advanceBeams(ctx, ball);
   },
   onWallBounce() {
     return 0;
@@ -184,12 +158,7 @@ export const portalPlugin = {
   onBeforeDamage() {},
   onAfterDamage() {},
   onEliminated(ball, ctx) {
-    // 末位传送门球阵亡后无人推进光束：立即清场（等价基线 beams 全部 owner 阵亡即被过滤）。
-    const stillHasPortal = ctx.state.balls.some((b) => b !== ball && b.roleKey === 'portal' && isLiving(b));
-    if (stillHasPortal) return;
-    for (const beam of [...ctx.state.entities.beams]) {
-      ctx.destroyEntity(beam, { silent: true });
-    }
+    ctx.clearOwned('beams', ball.id);
   },
   getTelemetry(ball, ctx) {
     return {
