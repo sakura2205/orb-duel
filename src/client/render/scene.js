@@ -19,7 +19,7 @@ import {
   drawDie,
 } from './primitives.js';
 
-const L3A_DEPLOYABLE_ROLES = new Set(['builder', 'split', 'mirror', 'hive']);
+const L3A_DEPLOYABLE_ROLES = new Set(['builder', 'split', 'mirror', 'hive', 'mimic']);
 const GOLD = '#ffdb39';
 const BLUE = '#56caff';
 const YELLOW = '#ffe435';
@@ -147,6 +147,7 @@ export class ArenaRenderer {
         rolePalette,
         time,
         vfx: vfxStore,
+        registry: this.registry,
         sprites: this.sprites,
         visualFlags: this.visualFlags,
         duplicateSeat: (roleCounts.get(ball.roleKey) ?? 0) > 1,

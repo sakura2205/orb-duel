@@ -1,30 +1,100 @@
 import { ROLE_CATALOG } from '../../config/catalog.js';
-import { BALL_RADIUS, BASE_SPEED } from '../../config/constants.js';
-import { dist, nearestEnemies } from '../rules/targeting.js';
-import { applyChill } from './frost.js';
+import { nearestEnemies } from '../rules/targeting.js';
+import { bash } from './shield.js';
 
-const COPY_DURATION = 720;
-const SWITCH_COOLDOWN = 180;
-const SKILL_INTERVAL = 240;
+const FIRST_COPY_DELAY = 300;
+const COPY_DURATION = 1440;
+const SWITCH_COOLDOWN = 720;
 const SWITCH_SHIELD_GAIN = 3;
 const SWITCH_SHIELD_MAX = 9;
 
+// 依赖全局独立管线相位或复活替身的 4 个角色不纳入直委池，其余 31 个角色均 100% 真实委托执行原技能。
+const EXCLUDED_KEYS = new Set(['mimic', 'split', 'vampire', 'charm']);
 const COPYABLE_POOL = ROLE_CATALOG
   .map((m) => m.key)
-  .filter((key) => key !== 'mimic');
+  .filter((key) => !EXCLUDED_KEYS.has(key));
 
 function signal(ctx, ball, action, roleKey, at = ball) {
   ctx.emit('mimic_copy', { ballId: ball.id, action, roleKey, x: at.x, y: at.y });
 }
 
+/** 临时以被模仿角色的身份与 subState 运行真实插件钩子，结束后无条件还原。 */
+function runDelegated(ball, ctx, fn) {
+  const rs = ball.roleState;
+  const copiedKey = rs?.copiedKey;
+  if (!copiedKey || !rs.subState) return undefined;
+  const plugin = ctx.state.plugins?.[copiedKey];
+  if (!plugin) return undefined;
+
+  const prevState = ball.roleState;
+  const prevKey = ball.roleKey;
+  ball.roleState = rs.subState;
+  ball.roleKey = copiedKey;
+  try {
+    return fn(plugin);
+  } finally {
+    rs.subState = ball.roleState;
+    ball.roleState = prevState;
+    ball.roleKey = prevKey;
+    if (!ball.alive) {
+      rs.copiedKey = null;
+      rs.subState = null;
+      rs.copyUntil = -1;
+    }
+  }
+}
+
+/** 切换形态或阵亡时安全清理上一形态的残留部署物与束缚状态。 */
+function teardownForm(ball, ctx) {
+  const rs = ball.roleState;
+  if (!rs.copiedKey || !rs.subState) return;
+  runDelegated(ball, ctx, (plugin) => {
+    plugin.onEliminated?.(ball, ctx);
+  });
+  for (const col of ['portals', 'thorns', 'walls', 'flames', 'honey', 'potions', 'mirrors', 'faults', 'timeMarks', 'wells', 'beams', 'boulders', 'links', 'missiles', 'shards']) {
+    ctx.clearOwned(col, ball.id);
+  }
+  ball.phaseUntil = -1;
+  rs.copiedKey = null;
+  rs.subState = null;
+  rs.copyUntil = -1;
+}
+
+/** 初始化目标角色的真实 subState，并给予适度预充以便切形后迅速放出招牌技能。 */
+function initCopiedSubState(ball, targetKey, ctx) {
+  const plugin = ctx.state.plugins?.[targetKey];
+  if (!plugin) return {};
+  const prevState = ball.roleState;
+  const prevKey = ball.roleKey;
+  let sub = {};
+  ball.roleKey = targetKey;
+  try {
+    sub = plugin.initRoleState(ball, ctx) ?? ball.roleState ?? {};
+  } finally {
+    ball.roleState = prevState;
+    ball.roleKey = prevKey;
+  }
+  // 适度预充冷却计数，让观战者在切形后 1~3 秒内立刻看到真实招牌技能释放。
+  if (typeof sub.age === 'number' && sub.age === 0) sub.age = 240;
+  if (typeof sub.charge === 'number' && sub.charge === 0) sub.charge = 320;
+  if (typeof sub.flux === 'number' && sub.flux === 0) sub.flux = 520;
+  if (typeof sub.orbit === 'number' && sub.orbit === 0) sub.orbit = 720;
+  if (typeof sub.wait === 'number' && sub.wait === 0) sub.wait = 480;
+  if (typeof sub.timer === 'number' && sub.timer === 0) sub.timer = 420;
+  return sub;
+}
+
 function switchForm(ctx, ball, newKey, at = ball) {
   const rs = ball.roleState;
-  const changed = rs.copiedKey !== newKey;
+  const prevKey = rs.copiedKey;
+  const changed = prevKey !== newKey;
+  if (prevKey) teardownForm(ball, ctx);
+
   rs.copiedKey = newKey;
+  rs.subState = initCopiedSubState(ball, newKey, ctx);
   rs.copyUntil = ctx.tick + COPY_DURATION;
   rs.switchReadyAt = ctx.tick + SWITCH_COOLDOWN;
-  rs.skillAge = 0;
-  rs.swordStacks = 0;
+  rs.age = 0;
   if (changed && ball.shield < SWITCH_SHIELD_MAX) {
     ball.shield = Math.min(SWITCH_SHIELD_MAX, ball.shield + SWITCH_SHIELD_GAIN);
   }
@@ -34,111 +104,16 @@ function switchForm(ctx, ball, newKey, at = ball) {
 
 function pickRandomForm(ctx, ball, enemies) {
   const rs = ball.roleState;
-  // 50% 优先从场上存在的其他真实角色中随机抽，否则从全图鉴随机抽（避开当前形态）
   const arenaKeys = [...new Set(
     enemies
       .map((e) => e.roleKey)
-      .filter((k) => k !== 'dummy' && k !== 'mimic' && k !== rs.copiedKey),
+      .filter((k) => k !== 'dummy' && !EXCLUDED_KEYS.has(k) && k !== rs.copiedKey),
   )];
   if (arenaKeys.length && ctx.rng.next() < 0.5) {
     return ctx.pickRandom(arenaKeys);
   }
   const pool = COPYABLE_POOL.filter((k) => k !== rs.copiedKey);
-  return ctx.pickRandom(pool) ?? 'dice';
-}
-
-/** 施放当前模仿形态的招牌技能（全走确定性 RNG，无追踪导弹/必中）。 */
-function castCopiedSkill(ctx, ball, key, enemies) {
-  const tick = ctx.tick;
-  const angle = ctx.rng.next() * Math.PI * 2;
-  signal(ctx, ball, 'cast', key, ball);
-
-  switch (key) {
-    case 'frost': {
-      ctx.launchShard(ball, ball, angle, { kind: 'stored_ice', speed: 680, life: 240, n: 0 });
-      return;
-    }
-    case 'dice': {
-      const face = ctx.randomInt(6) + 1;
-      if (face === 1) ctx.applyDamage(ball, 3, { source: null, kind: 'mimic_skill' });
-      else if (face === 2) ctx.heal(ball, 9, 'mimic_skill');
-      else if (face === 3) ball.shield = Math.min(16, ball.shield + 9);
-      else {
-        const count = face === 6 ? 5 : 3;
-        for (let i = 0; i < count; i++) {
-          ctx.launchShard(ball, ball, angle + (i * Math.PI * 2) / count, {
-            kind: 'coin', speed: 540, life: 220, n: 7,
-          });
-        }
-      }
-      return;
-    }
-    case 'ghost': {
-      ball.phaseUntil = Math.max(ball.phaseUntil, tick + 150);
-      ctx.launchShard(ball, ball, angle, { kind: 'wisp', speed: 580, life: 240, n: 10 });
-      return;
-    }
-    case 'wind':
-    case 'tide': {
-      ctx.blast(ball, ball, 130, 8, { kind: 'mimic_skill', variant: key });
-      for (const e of enemies) {
-        if (dist(ball, e) <= 130 + BALL_RADIUS) {
-          const a = Math.atan2(e.y - ball.y, e.x - ball.x);
-          e.vx = Math.cos(a) * BASE_SPEED * 1.8;
-          e.vy = Math.sin(a) * BASE_SPEED * 1.8;
-        }
-      }
-      return;
-    }
-    case 'bomber':
-    case 'ember':
-    case 'rock':
-    case 'gravity':
-    case 'origami':
-    case 'bubble':
-    case 'builder': {
-      ctx.blast(ball, ball, 118, 10, { kind: 'mimic_skill', variant: key });
-      return;
-    }
-    case 'parasite':
-    case 'hunter': {
-      ctx.blast(ball, ball, 130, 12, { kind: 'mimic_skill', variant: key });
-      return;
-    }
-    case 'garden':
-    case 'vampire':
-    case 'brew':
-    case 'time': {
-      ctx.heal(ball, 3, 'mimic_skill');
-      ctx.blast(ball, ball, 125, 10, { kind: 'mimic_skill', variant: key });
-      return;
-    }
-    case 'shield':
-    case 'chest': {
-      ball.shield = Math.min(SWITCH_SHIELD_MAX, ball.shield + 2);
-      ctx.blast(ball, ball, 120, 12, { kind: 'mimic_skill', variant: key });
-      for (const offset of [-0.35, 0.35]) {
-        ctx.launchShard(ball, ball, angle + offset, {
-          kind: 'coin', speed: 600, life: 240, n: 7,
-        });
-      }
-      return;
-    }
-    case 'rage':
-    case 'gladiator': {
-      ball.surfUntil = Math.max(ball.surfUntil, tick + 120);
-      ctx.blast(ball, ball, 90, 9, { kind: 'mimic_skill', variant: key });
-      return;
-    }
-    default: {
-      // 缝魂师、蜂群、分裂、镜像、磁刃、雷鸣、魅心、时空、瘟疫、傀儡、琥珀等：朝随机扇形发射 3 枚弹射光弹
-      for (let i = -1; i <= 1; i++) {
-        ctx.launchShard(ball, ball, angle + i * 0.28, {
-          kind: 'cell', speed: 580, life: 220, n: 6,
-        });
-      }
-    }
-  }
+  return ctx.pickRandom(pool) ?? 'stitch';
 }
 
 export const mimicPlugin = {
@@ -149,85 +124,82 @@ export const mimicPlugin = {
     copiedKey: null,
     copyUntil: -1,
     switchReadyAt: -1,
-    skillAge: 0,
-    swordStacks: 0,
+    subState: null,
+    glassHits: {},
   }),
+  getSpeedMultiplier(ball, other, ctx) {
+    const mult = runDelegated(ball, ctx, (plugin) => plugin.getSpeedMultiplier?.(ball, other, ctx));
+    return typeof mult === 'number' && Number.isFinite(mult) ? mult : 1;
+  },
   onTick(ball, ctx) {
     const rs = ball.roleState;
     const { state, tick } = ctx;
     const enemies = nearestEnemies(ball, state);
 
-    // 形态到期或开局 6 秒未切换：随机变身为其他角色。
-    if ((rs.copiedKey && tick >= rs.copyUntil) || (!rs.copiedKey && ctx.ready(ball, COPY_DURATION))) {
-      rs.age = 0;
-      const nextKey = pickRandomForm(ctx, ball, enemies);
-      switchForm(ctx, ball, nextKey, ball);
+    // 开局 2.5 秒未触敌或 12 秒形态到期：随机变身为新的真实角色形态。
+    if (!rs.copiedKey) {
+      if (ctx.ready(ball, FIRST_COPY_DELAY) && enemies.length) {
+        switchForm(ctx, ball, pickRandomForm(ctx, ball, enemies), ball);
+      }
       return;
     }
 
-    if (!rs.copiedKey) return;
+    if (tick >= rs.copyUntil) {
+      switchForm(ctx, ball, pickRandomForm(ctx, ball, enemies), ball);
+      return;
+    }
 
-    // 模仿期间按节奏真实施放当前形态招牌技能。
-    if (ball.frozenTicks <= 0 && ball.grappledById == null) {
-      rs.skillAge += 1;
-      if (rs.skillAge >= SKILL_INTERVAL && enemies.length) {
-        rs.skillAge = 0;
-        castCopiedSkill(ctx, ball, rs.copiedKey, enemies);
-      }
-    }
+    // 真实委托执行目标角色的 onTick！
+    runDelegated(ball, ctx, (plugin) => {
+      plugin.onTick?.(ball, ctx);
+    });
   },
-  onWallBounce(ball, _info, ctx) {
-    const rs = ball.roleState;
-    if (rs.copiedKey === 'sword') {
-      rs.swordStacks = Math.min(10, (rs.swordStacks ?? 0) + 1);
-      return rs.swordStacks;
-    }
-    if (rs.copiedKey === 'tide') {
-      ball.surfUntil = Math.max(ball.surfUntil, ctx.tick + 60);
-      ctx.blast(ball, ball, 96, 6, { kind: 'mimic_skill', variant: 'tide' });
-      return 0;
-    }
-    return 0;
+  onWallBounce(ball, info, ctx) {
+    const result = runDelegated(ball, ctx, (plugin) => plugin.onWallBounce?.(ball, info, ctx));
+    return typeof result === 'number' && Number.isFinite(result) ? result : 0;
   },
   onBallCollision(ball, other, ctx) {
     const rs = ball.roleState;
     const tick = ctx.tick;
     if (!other.alive || other.factionId === ball.factionId) return;
 
-    // 模仿剑客形态时的近战蓄势斩
-    if (rs.copiedKey === 'sword' && rs.swordStacks > 0) {
-      const dmg = 1 + rs.swordStacks * 3;
-      rs.swordStacks = 0;
-      ctx.hit(ball, other, dmg, { kind: 'mimic_skill', reportHit: true });
-      if (!ball.alive || !other.alive) return;
-    } else if (rs.copiedKey === 'frost') {
-      applyChill(ctx, ball, other);
+    // 先执行当前模仿形态的真实碰撞技能（如剑客出刀、壁垒盾击、角斗士抓取、寄生体植入、狂战爪击）
+    if (rs.copiedKey === 'shield' && ball.shield > 0) {
+      bash(ctx, ball, other);
+    } else {
+      runDelegated(ball, ctx, (plugin) => {
+        plugin.onBallCollision?.(ball, other, ctx);
+      });
     }
+    if (!ball.alive || !other.alive) return;
 
-    // 接触偷师：碰撞到真实角色且冷却就绪时，立即模仿对方的技能与配色！
-    if (
-      tick >= rs.switchReadyAt
-      && other.roleKey !== 'dummy'
-      && other.roleKey !== 'mimic'
-    ) {
-      switchForm(ctx, ball, other.roleKey, other);
+    // 接触偷师（冷却 6 秒）：碰撞到真实角色时复制其身份与完整技能。
+    if (tick >= rs.switchReadyAt && other.roleKey !== 'dummy' && other.roleKey !== 'mimic') {
+      const targetKey = EXCLUDED_KEYS.has(other.roleKey)
+        ? pickRandomForm(ctx, ball, nearestEnemies(ball, ctx.state))
+        : other.roleKey;
+      if (targetKey !== rs.copiedKey) {
+        switchForm(ctx, ball, targetKey, other);
+      }
     }
   },
-  onBeforeDamage() {},
-  onAfterDamage() {},
-  onEliminated(ball) {
-    ball.roleState.copiedKey = null;
-    ball.roleState.copyUntil = -1;
+  onBeforeDamage(target, hit, ctx) {
+    return runDelegated(target, ctx, (plugin) => plugin.onBeforeDamage?.(target, hit, ctx));
+  },
+  onAfterDamage(target, hit, ctx) {
+    runDelegated(target, ctx, (plugin) => plugin.onAfterDamage?.(target, hit, ctx));
+  },
+  onEliminated(ball, ctx) {
+    teardownForm(ball, ctx);
   },
   getTelemetry(ball, ctx) {
     const rs = ball.roleState;
+    const remaining = rs.copiedKey ? Math.max(0, rs.copyUntil - ctx.tick) : 0;
     return {
       kind: 'mimic',
       copiedKey: rs.copiedKey,
-      copyTicksRemaining: rs.copiedKey ? Math.max(0, rs.copyUntil - ctx.tick) : 0,
-      castTicksRemaining: rs.copiedKey
-        ? Math.max(0, SKILL_INTERVAL - rs.skillAge)
-        : Math.max(0, COPY_DURATION - rs.age),
+      copyTicksRemaining: remaining,
+      castTicksRemaining: rs.copiedKey ? remaining : Math.max(0, FIRST_COPY_DELAY - rs.age),
     };
   },
 };
