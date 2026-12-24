@@ -166,7 +166,7 @@ test('演示木桩不能加入正式对局，群战演示实际命中多个目�
   const play = (id) => MatchEngine.createScenarioEngine(id).step(420);
   const hive = play('hive:0');
   assert.equal(hive.events.find((e) => e.type === 'hive_spawn').beeEids.length, 4);
-  assert.equal(hive.snapshot.balls[0].shield, 5);
+  assert.equal(hive.snapshot.balls[0].shield, 3);
   assert.equal(play('split:0').events.find((e) => e.type === 'split_shoot').missileCount, 4);
   for (const [id, kind, amounts] of [
     ['tide:0', 'tide_wave', [9, 4]], ['ghost:0', 'ghost_phase', [6, 5]],

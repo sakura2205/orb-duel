@@ -44,8 +44,31 @@ test('敌人从两名增加到三名时，蜂群和飞胞获得混战加成', ()
     const spawn = hive.events.find((e) => e.type === 'hive_spawn');
     const shot = split.events.find((e) => e.type === 'split_shoot');
     assert.equal(spawn.beeEids.length, count === 3 ? 4 : 3);
-    assert.equal(hive.snapshot.balls[0].shield, count === 3 ? 5 : 0);
+    assert.equal(hive.snapshot.balls[0].shield, count === 3 ? 3 : 0);
     assert.equal(shot.missileCount, count === 3 ? 2 : 1);
+  }
+});
+
+test('蜂群混战叠盾上限为 8，蜂蜜只在可见圈内刷新减速', () => {
+  const crowd = MatchEngine.createScenarioEngine('hive:0');
+  place(crowd, ([queen]) => { queen.shield = 7; });
+  const wave = crowd.step(42).snapshot;
+  assert.equal(wave.balls[0].shield, 8);
+  const bees = wave.entities.missiles.filter(m => m.kind === 'bee');
+  assert.equal(bees.length, 4);
+  assert.ok(bees.every(bee => bee.life === 660));
+
+  const duel = MatchEngine.createScenarioEngine('hive:1');
+  const honey = duel.step(110).snapshot.entities.honey;
+  assert.equal(honey.length, 3);
+  assert.ok(honey.every(pool => pool.radius === 42));
+  for (const [offset, expected] of [[41, 12], [43, 0]]) {
+    place(duel, ([, target], state) => {
+      const pool = state.entities.honey[0];
+      state.entities.honey = [pool];
+      Object.assign(target, { x: pool.x + offset, y: pool.y, vx: 0, vy: 0, slowUntil: 0 });
+    });
+    assert.equal(duel.step(1).snapshot.balls[1].status.slowTicks, expected);
   }
 });
 
