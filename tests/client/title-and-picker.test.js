@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import { ROLE_CATALOG } from '../../src/config/catalog.js';
 import { MAX_SEATS, MIN_SEATS } from '../../src/config/constants.js';
@@ -131,4 +132,17 @@ test('开始页画面：关闭时不绘制，减弱动态效果时保持静止',
   } finally {
     globalThis.matchMedia = previous;
   }
+});
+
+test('开始页在页面源码中默认打开，脚本接手后转为模态', () => {
+  assert.match(readFileSync('index.html', 'utf8'), /<dialog id="title" open /);
+
+  const { root, elements } = createRoot(TITLE_IDS);
+  const calls = [];
+  const dialog = elements.title;
+  dialog.open = true;
+  dialog.close = () => { calls.push('close'); dialog.open = false; };
+  dialog.showModal = () => { calls.push('showModal'); dialog.open = true; };
+  new TitleView({ root }).open();
+  assert.deepEqual(calls, ['close', 'showModal']);
 });
