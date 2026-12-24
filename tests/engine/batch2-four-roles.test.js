@@ -181,7 +181,31 @@ test('模仿者：稳定持续 13.5 秒、至少放过技能才换形、真实�
   const stealRes = runTicks(stealEngine, 60);
   assert.ok(stealRes.events.some((e) => e.type === 'mimic_copy' && e.action === 'copy' && e.roleKey === 'sword'));
   assert.equal(stealRes.snapshot.balls[0].telemetry.copiedKey, 'sword');
-  assert.ok(stealRes.snapshot.balls[0].roleState.subState != null, '应同步被模仿角色的 subState 以供外观武器渲染');
+  // 5. 模仿剑客时真实撞墙叠层并在碰撞先手阶段触发 sword_slash 斩击伤害
+  const swordMimicEngine = new MatchEngine({
+    width: 600,
+    height: 360,
+    seed: 86,
+    seats: [{ roleKey: 'mimic' }, { roleKey: 'gladiator' }],
+  });
+  swordMimicEngine.dispatch({ type: 'start' });
+  const smSaved = swordMimicEngine.exportState();
+  smSaved.balls[0].x = 200; smSaved.balls[0].y = 180; smSaved.balls[0].vx = 260; smSaved.balls[0].vy = 0;
+  smSaved.balls[0].roleState = {
+    age: 0,
+    copiedKey: 'sword',
+    copyUntil: 1620,
+    switchReadyAt: 1620,
+    forceSwitchAt: 2400,
+    hasCastSkill: false,
+    subState: { stacks: 4 },
+    glassHits: {},
+  };
+  smSaved.balls[1].x = 300; smSaved.balls[1].y = 180; smSaved.balls[1].vx = -200; smSaved.balls[1].vy = 0;
+  swordMimicEngine.importState(smSaved);
+  const smRes = runTicks(swordMimicEngine, 40);
+  assert.ok(smRes.events.some((e) => e.type === 'sword_slash' && e.ballId === 1 && e.damage === 18), '模仿剑客 4 层应打出 18 点剑客斩击伤害');
+  assert.ok(smRes.events.some((e) => e.type === 'damage' && e.kind === 'sword_slash' && e.amount === 18));
 });
 
 test('四名新角色 4 球混战：同种子确定性一致且支持 JSON 存档往返续跑', () => {

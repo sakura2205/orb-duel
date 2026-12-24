@@ -130,7 +130,8 @@ function initCopiedSubState(ball, targetKey, ctx) {
     ball.roleKey = prevKey;
   }
   // 适度预充冷却计数，让观战者在切形后 1~3 秒内立刻看到真实招牌技能释放。
-  if (typeof sub.age === 'number' && sub.age === 0) sub.age = 240;
+  // 炼金术士投药前 72 tick 会提前生成空中药瓶（300 - 72 = 228），预充到 210 保证首瓶完整起飞。
+  if (typeof sub.age === 'number' && sub.age === 0) sub.age = targetKey === 'brew' ? 210 : 240;
   if (typeof sub.charge === 'number' && sub.charge === 0) sub.charge = 320;
   if (typeof sub.flux === 'number' && sub.flux === 0) sub.flux = 520;
   if (typeof sub.orbit === 'number' && sub.orbit === 0) sub.orbit = 720;
@@ -171,6 +172,15 @@ function pickRandomForm(ctx, ball, enemies) {
   }
   const pool = COPYABLE_POOL.filter((k) => k !== rs.copiedKey);
   return ctx.pickRandom(pool) ?? 'stitch';
+}
+
+/** 模仿剑客时的先手斩击（供碰撞管线在 touchPriority >= 100 阶段调用）。 */
+export function mimicFirstStrike(ball, other, ctx) {
+  const rs = ball.roleState;
+  if (rs.copiedKey !== 'sword' || !other.alive || other.factionId === ball.factionId) return;
+  runDelegated(ball, ctx, (plugin, dCtx) => {
+    plugin.onBallCollision?.(ball, other, dCtx);
+  });
 }
 
 export const mimicPlugin = {
@@ -224,11 +234,11 @@ export const mimicPlugin = {
     const tick = ctx.tick;
     if (!other.alive || other.factionId === ball.factionId) return;
 
-    // 先执行当前模仿形态的真实碰撞技能（如剑客出刀、壁垒盾击、角斗士抓取、寄生体植入、狂战爪击）
+    // 先执行当前模仿形态的真实碰撞技能（剑客已在先手阶段 onFirstStrike 执行，此处跳过防重复斩击）
     if (rs.copiedKey === 'shield' && ball.shield > 0) {
       bash(ctx, ball, other);
       rs.hasCastSkill = true;
-    } else {
+    } else if (rs.copiedKey !== 'sword') {
       runDelegated(ball, ctx, (plugin, dCtx) => {
         plugin.onBallCollision?.(ball, other, dCtx);
       });

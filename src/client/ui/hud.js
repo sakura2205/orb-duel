@@ -121,7 +121,13 @@ export class HudView {
       return '药剂冰封';
     }
     if (typeof this.registry?.formatTelemetry === 'function') {
-      return this.registry.formatTelemetry(ball.roleKey, ball.telemetry) ?? '';
+      const base = this.registry.formatTelemetry(ball.roleKey, ball.telemetry) ?? '';
+      if (ball.roleKey === 'mimic' && ball.telemetry?.copiedKey === 'sword' && ball.roleState?.subState) {
+        const stacks = ball.roleState.subState.stacks ?? 0;
+        const swordText = this.registry.formatTelemetry('sword', { stacks });
+        return swordText ? `${base} · ${swordText}` : base;
+      }
+      return base;
     }
     return '';
   }

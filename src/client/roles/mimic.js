@@ -3,13 +3,17 @@ import { ROLE_PALETTE, getRolePalette } from '../design/palette.js';
 import { circle, ring, poly } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
 
-// 本身已偏紫/粉的角色，其模仿弹体与召唤物改染为醒目的全息霓虹青；其余角色统一染为全息霓虹幻紫。
+// 仅对纯白/银/灰等低饱和度角色用 sepia 着色；其余彩色角色（寄生体、炼金术士、爆破手、缝魂师等）
+// 直接使用高饱和 hue-rotate(165deg)，既能让所有召唤物与弹体鲜明变色，又能保留炼金红/蓝/金三色药剂之间的清晰区分。
+const ACHROMATIC_ROLES = new Set(['origami', 'gladiator', 'rock', 'ghost', 'mirror']);
 const PURPLE_PINK_ROLES = new Set(['stitch', 'gravity', 'portal', 'poison', 'charm', 'bubble']);
+const L3A_ONLY_ROLES = new Set(['builder', 'split', 'mirror', 'hive']);
 
 function mimicProjectileFilter(copiedKey) {
-  return PURPLE_PINK_ROLES.has(copiedKey)
-    ? 'sepia(0.85) hue-rotate(135deg) saturate(2.8) brightness(1.08)'
-    : 'sepia(0.85) hue-rotate(250deg) saturate(2.7) brightness(1.08)';
+  if (ACHROMATIC_ROLES.has(copiedKey)) {
+    return 'sepia(0.85) hue-rotate(240deg) saturate(2.8) brightness(1.05)';
+  }
+  return 'hue-rotate(165deg) saturate(1.35)';
 }
 
 function buildCopiedContext(frame) {
@@ -131,6 +135,10 @@ export const plugin = Object.freeze({
     delegateVisual(ctx, frame, 'drawUnderlay', { tint: true });
   },
   drawEntity(ctx, frame) {
+    const copiedKey = frame?.ball?.telemetry?.copiedKey ?? frame?.ball?.roleState?.copiedKey ?? null;
+    if (!copiedKey) return;
+    // 防止非 L3a 角色（如寄生体、缝魂师、泡泡师等）在 L3a 和 L4 被重复绘制两次
+    if (frame?.layer === 'L3a' && !L3A_ONLY_ROLES.has(copiedKey)) return;
     delegateVisual(ctx, frame, 'drawEntity', { tint: true });
   },
   drawForeground(ctx, frame) {
