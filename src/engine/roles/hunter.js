@@ -1,8 +1,9 @@
 import { BASE_SPEED } from '../../config/constants.js';
 import { dist, nearestEnemies } from '../rules/targeting.js';
 
-const PERIOD = 720;
+const PERIOD = 960;
 const DIVE = 240;
+const BITE_DAMAGE = 7;
 
 function signal(ctx, ball, action, at = ball) {
   ctx.emit('hunter_hunt', { ballId: ball.id, action, x: at.x, y: at.y });
@@ -37,7 +38,7 @@ function surface(ctx, ball, target) {
   const execute = target.hp < target.maxHp * 0.25;
   rs.bite = { x: target.x, y: target.y, tick: ctx.tick };
   signal(ctx, ball, execute ? 'execute' : 'bite', target);
-  const dealt = ctx.hit(ball, target, execute ? 16 : 8, { kind: 'hunter_bite' });
+  const dealt = ctx.hit(ball, target, execute ? BITE_DAMAGE * 2 : BITE_DAMAGE, { kind: 'hunter_bite' });
   if (!ball.alive) return;
   if (!target.alive) dive(ctx, ball);
   else if (dealt > 0) rs.bleed = { targetId: target.id, next: ctx.tick + 120, left: 3 };
