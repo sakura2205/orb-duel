@@ -153,6 +153,7 @@ function createMockRoot({ withTitle = false } = {}) {
   const sound = register('button', 'sound');
   const wave = register('path', 'wave');
   const full = register('button', 'full');
+  register('input', 'full-toggle');
   register('input', 'rate');
   register('output', 'rate-value');
 
@@ -265,6 +266,9 @@ function createMockRoot({ withTitle = false } = {}) {
       listeners.get(type).add(fn);
     },
     removeEventListener: (type, fn) => listeners.get(type)?.delete(fn),
+    dispatchFullscreenChange: () => {
+      for (const fn of listeners.get('fullscreenchange') ?? []) fn();
+    },
     dispatchKeyDown: (event) => {
       let prevented = false;
       const ev = { preventDefault: () => { prevented = true; }, ...event };
@@ -464,6 +468,18 @@ test('mountApp 完整端到端流程：惰性肖像、HUD、选角、尺寸对�
     // 全屏拒绝安全无未捕获异常
     root.getElementById('full').onclick();
     assert.equal(root._wasFullscreenRequested(), true);
+
+    // 设置里的全屏开关跟随真实状态：被拒绝时还原，进入与退出时同步
+    const fullToggle = root.getElementById('full-toggle');
+    fullToggle.checked = true;
+    await fullToggle.onchange();
+    assert.equal(fullToggle.checked, false);
+    root.fullscreenElement = root.documentElement;
+    root.dispatchFullscreenChange();
+    assert.equal(fullToggle.checked, true);
+    root.fullscreenElement = null;
+    root.dispatchFullscreenChange();
+    assert.equal(fullToggle.checked, false);
 
     // 音效开关更新 aria-pressed 与波形路径
     root.getElementById('sound').onclick();
