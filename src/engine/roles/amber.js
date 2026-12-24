@@ -6,6 +6,7 @@ const PERIOD = 600;
 const LIMIT = 3;
 const HOLD = 144;
 const SPACING = 36;
+const CRYSTAL_DAMAGE = 8;
 
 function signal(ctx, ball, action, at) {
   ctx.emit('amber_crystal', { ballId: ball.id, action, x: at.x, y: at.y });
@@ -55,7 +56,7 @@ function collect(ctx, ball, c) {
 }
 
 function release(ctx, ball, c, target) {
-  const item = c.item ?? { kind: 'amber', n: 6 };
+  const item = c.item ?? { kind: 'amber', n: CRYSTAL_DAMAGE };
   const from = { x: c.x, y: c.y, ownerId: ball.id, kind: item.kind };
   if (item.kind === 'bee') {
     ctx.spawnEntity('missiles', { ...from, vx: 0, vy: 0, honey: false, endTick: ctx.tick + 780 }, 780);
@@ -81,7 +82,7 @@ function shatter(ctx, ball, c, enemies) {
   signal(ctx, ball, 'break', at);
   if (c.victimId != null) {
     const victim = ctx.ballById(c.victimId);
-    if (victim?.alive) ctx.hit(ball, victim, 6, { kind: 'amber_shatter' });
+    if (victim?.alive) ctx.hit(ball, victim, CRYSTAL_DAMAGE, { kind: 'amber_shatter' });
   } else if (enemies.length) {
     const target = enemies.filter((t) => t.alive).sort((a, b) => dist(a, c) - dist(b, c))[0];
     if (target) release(ctx, ball, c, target);
