@@ -4,7 +4,7 @@
 
 [在线游玩](https://sakura2205.github.io/orb-duel/) · [玩法介绍](#玩法介绍) · [角色图鉴](#角色介绍) · [编码标准](#编码标准与工程规范)
 
-零外部依赖的原生 ESM + Canvas 2D + Web Audio 2～8 球自动对战竞技场：前后端（内核与表现）彻底解耦、可确定性无头模拟、35 角色插件化可扩容。
+零外部依赖的原生 ESM + Canvas 2D + Web Audio 2～8 球自动对战竞技场：前后端（内核与表现）彻底解耦、可确定性无头模拟、角色插件化可扩容。
 
 ```sh
 git clone https://github.com/sakura2205/orb-duel.git
@@ -12,7 +12,7 @@ cd orb-duel
 npm start        # 打开 http://127.0.0.1:8080/（Node >= 20，无需 npm install）
 ```
 
-全量工程门禁验证（语法检查 + 分层依赖审计 + 全部 130 项测试，测试全程无头、不需要浏览器）：
+全量工程门禁验证（语法检查 + 分层依赖审计 + 全部测试，测试全程无头、不需要浏览器）：
 
 ```sh
 npm run verify
@@ -35,7 +35,7 @@ npm run verify
   - [分层目录与机器强制依赖红线](#分层目录与机器强制依赖红线)
   - [模拟引擎编码标准](#模拟引擎编码标准)
   - [前端设计与渲染编码标准](#前端设计与渲染编码标准)
-  - [三步新增第 26 个角色](#三步新增第-26-个角色插件化扩容标准)
+  - [三步新增角色](#三步新增角色插件化扩容标准)
   - [Git 工作流、提交规范与验收门禁](#git-工作流提交规范与验收门禁)
   - [深度文档索引](#深度文档索引)
 
@@ -83,13 +83,13 @@ npm run verify
 
 - **战斗控制**：`空格` 暂停/继续（不劫持已聚焦按钮的回车操作）；点击竞技场画布同样切换暂停态；`0.5× / 1× / 2×` 倍速；重开、全屏、音效开关，以及「命中震屏与设备振动」开关。
 - **场地配置**：横屏 / 竖屏 / 正方形切换方向，`3:2` / `2:1` 预设比例，宽高 `350–1500` 自由调节。
-- **选角与 129 段实战演示**：悬停角色卡即可预览实战演示；点击角色卡锁定，再点空位上场（战斗位可重复选角）。每个角色附独立引擎驱动的分段技能演示（共 129 段，`角色:序号` 编址），支持单段切换、自动轮播与重播。
+- **选角与实战演示**：悬停角色卡即可预览实战演示；点击角色卡锁定，再点空位上场（战斗位可重复选角）。每个角色附独立引擎驱动的分段技能演示（`角色:序号` 编址），支持单段切换、自动轮播与重播。
 
 ---
 
 ## 角色介绍
 
-全部 **35 名角色** 100% 对齐 [src/config/catalog.js](src/config/catalog.js)（下表「核心机制与数值」为该文件 `description` 逐字转录）。引擎插件与视觉插件分别为 `src/engine/roles/<key>.js` 与 `src/client/roles/<key>.js` 下的同名文件。
+全部角色 100% 对齐 [src/config/catalog.js](src/config/catalog.js)（下表「核心机制与数值」为该文件 `description` 逐字转录）。引擎插件与视觉插件分别为 `src/engine/roles/<key>.js` 与 `src/client/roles/<key>.js` 下的同名文件。
 
 ### 基础 13 位（ID 00–12）
 
@@ -170,12 +170,12 @@ npm run verify
 ```text
 src/
 ├── config/       # 纯静态数据与平衡表（catalog / constants / balance），零 DOM、零派生色
-├── protocol/     # 引擎与客户端共享的冻结契约（命令、73 项事件、快照、插件校验）
+├── protocol/     # 引擎与客户端共享的冻结契约（命令、事件、快照、插件校验）
 ├── engine/       # 确定性无头模拟（MatchEngine / rng / rules / pipeline / roles / scenarios）
 ├── client/       # 浏览器表现层（design / runtime / vfx / audio / feedback / render / roles / ui）
 └── main.js       # 组合根 boot(root)
 styles/           # tokens → base → arena → picker → rules 五层样式
-tests/            # node --test 全量测试（130 项，无头运行）
+tests/            # node --test 全量测试（无头运行）
 tools/            # 静态服务、语法检查、依赖审计（serve / check-syntax / check-deps）
 docs/             # 架构 / 设计 / 工程文档
 ```
@@ -191,16 +191,25 @@ docs/             # 架构 / 设计 / 工程文档
 
 即：客户端只通过 `MatchEngine` 与 `scenarios` 公共 API + 协议层（快照与事件）与引擎通信，绝不触碰引擎内部。
 
+### 技能设计红线
+
+新增或改动技能时必须遵守：
+
+- **不做追踪弹**：弹体出手后不得读取目标位置来改变方向。
+- **不做指向型技能**：不得点名某个敌人直接生效，命中一律由飞行中或落点处的碰撞判定产生。
+- **不做必中技能**：每个技能都要能落空，并有测试证明目标离开判定区后不受伤。
+- **突出随机性**：方向、落点、效果或时机至少有一项由 `ctx.rng` 决定，同一种子仍须完全复现。
+
 ### 模拟引擎编码标准
 
 - **多实例隔离**：零全局单例 `game`、零 `withGame()`。每场对局/技能演示都是独立 `MatchEngine` 实例，持有自己的 `state`、`rng`、实体 ID 计数与事件队列，主竞技场与选角预览并发运行互不污染。
 - **统一整数时钟**：`state.tick` 是唯一权威模拟时钟（120Hz，`DT = 1/120`，每固定步 +1），派生量 `elapsed = tick / 120` 只读。禁止用浮点时间累积做核心判定（基线的 0.36 秒锁定窗即换算为 44 tick）。
 - **确定性随机**：严禁裸 `Math.random()`（`check:deps` 直接拦截）。引擎随机一律走注入的 `createRng(seed)` / `ScriptedRng`（[src/engine/rng.js](src/engine/rng.js)）；引擎代码禁止检查 `preview`/`isDemo` 之类的标志位——演示场景靠传入 `ScriptedRng` 与预置开局达成确定性结局。客户端粒子等纯装饰随机使用独立的 `vfxRng`，与引擎 RNG 彻底隔离。
-- **纯数据可序列化**：快照与状态零循环引用、零 `Set`/`Map`（`JSON.parse(JSON.stringify(snap))` 无损）。实体统一 integer `id`/`eid` 与 plain objects/arrays；`balls[]` 的唯一阵营字段是 `factionId`（禁冗余 `teamId`，校验器直接拦截）；`telemetry` 仅输出纯数值/枚举——引擎严禁拼装中文 UI 文案，展示串由 `src/client/roles/` 按遥测数据格式化；事件名全小写 `snake_case`，全部 73 项事件经 `validateEvent` 校验（12 项生命周期/基础战斗 + 31 项原 13 角色 + 30 项扩展 12 角色）。
+- **纯数据可序列化**：快照与状态零循环引用、零 `Set`/`Map`（`JSON.parse(JSON.stringify(snap))` 无损）。实体统一 integer `id`/`eid` 与 plain objects/arrays；`balls[]` 的唯一阵营字段是 `factionId`（禁冗余 `teamId`，校验器直接拦截）；`telemetry` 仅输出纯数值/枚举——引擎严禁拼装中文 UI 文案，展示串由 `src/client/roles/` 按遥测数据格式化；事件名全小写 `snake_case`，全部事件经 `validateEvent` 校验。
 
 ### 前端设计与渲染编码标准
 
-- **视觉基因**：保留原版黑底 `#000000` 竞技场 + 纯白 `0px` 圆角硬框 + 金黄 `#FFDB39` 街机强调色；27 名角色的徽记、头像、武器与场地特效全部为程序化矢量绘制，零外部位图/字体。
+- **视觉基因**：保留原版黑底 `#000000` 竞技场 + 纯白 `0px` 圆角硬框 + 金黄 `#FFDB39` 街机强调色；全部角色的徽记、头像、武器与场地特效全部为程序化矢量绘制，零外部位图/字体。
 - **五层 CSS 分工**：`tokens.css`（设计令牌）→ `base.css`（重置/排版/焦点/控件）→ `arena.css`（主视口/HUD）→ `picker.css`（选角弹窗）→ `rules.css`（规则弹窗），禁止跨层倾倒规则。**禁用 `transition: all`**；动态数字统一 `font-variant-numeric: tabular-nums` 防抖动。
 - **色板收敛**：视觉派生色与 WCAG AA 对比度计算全部收敛在 [src/client/design/palette.js](src/client/design/palette.js)（球内墨色自动取深浅、HUD 文字色对 `#15161a`/`#000000` 保证 ≥ 4.5:1），**绝不污染**纯数据层 `config/catalog.js`。
 - **Canvas 8 层渲染规范**（`L0–L7`，见 [src/client/render/](src/client/render/)）：`L0` 背景/相机（**Canvas 内部震屏**，不改 DOM transform）→ `L1` 地面区域 → `L2` 拖尾 → `L3` 实体与球体 → `L4` 弹道与近战 → `L5` 状态/连线/光环 → `L6` 浮动文字与粒子 → `L7` 对局覆盖层。渲染函数显式传 `ctx`，零全局 `C`、零 `withCanvas()`；`label()` 严禁做跨 `save/restore` 的字体缓存。
@@ -208,7 +217,7 @@ docs/             # 架构 / 设计 / 工程文档
 - **增量特效开关**：非原版增量特效必须挂在 [src/client/design/visual-flags.js](src/client/design/visual-flags.js)（命中闪光、破盾反制光束、镜像残影、无敌偏转火花、傀儡弦震颤、重复座位角标——共 6 项，**默认全部 `false`**），未经所有者明确批准不得默认开启。
 - **交互与无障碍底线**：所有可交互元素 `:focus-visible` 金色外环；悬停效果包在 `@media (hover: hover) and (pointer: fine)` 内防触屏粘滞；支持 `prefers-reduced-motion`（并同步震屏/振动默认值）；键盘 `Space` 切换暂停时不劫持已聚焦按钮。
 
-### 三步新增第 26 个角色（插件化扩容标准）
+### 三步新增角色（插件化扩容标准）
 
 1. **元数据**：在 [src/config/catalog.js](src/config/catalog.js) 追加一条 `{ key, name, hp, color, specialty, mirrorTag, description }`。
 2. **引擎插件**：新建 [src/engine/roles/](src/engine/roles/)<key>.js 实现 `EngineRolePlugin`（`initRoleState` / `onTick` / `onWallBounce` / `onBallCollision` / `onBeforeDamage` / `onAfterDamage` / `onEliminated` / `getTelemetry`），注册进 [src/engine/roles/index.js](src/engine/roles/index.js)（经 `validateEngineRolePlugin` 校验），并在 [src/engine/scenarios/presets.js](src/engine/scenarios/presets.js) 补演示场景（`<key>:<index>` 编址）。
@@ -222,7 +231,7 @@ docs/             # 架构 / 设计 / 工程文档
 - `v0.1.0-baseline` 固定指向原版基线提交 `7ce5330`。`v2.0.0` 发布重构后的分层架构。
 - **提交格式**：Conventional Commits —— `<type>(<scope>): <祈使句摘要>`，type 限 `feat | fix | refactor | docs | test | chore | ci`，按域原子提交（工程门禁、CI 工作流、文档分开提交）。
 - **合并前强制门禁**：
-  1. 本地 `npm run verify` 100% 通过：`check:syntax` + `check:deps` + `node --test` 全量 130 项测试；
+  1. 本地 `npm run verify` 100% 通过：`check:syntax` + `check:deps` + `node --test` 全量测试；
   2. GitHub Actions CI（`ubuntu-latest`，Node 20 & 22 双矩阵）执行同一命令并全绿；
   3. 视觉/UI 改动必须过 5 视口真浏览器复检：`1440×900`、`1280×720`、`900×760`、`390×844`、`844×390`。
 - `sakura2205/orb-duel` 是正式仓库，直接克隆时远程名为 `origin`。通过 Fork 贡献时，将分支推送到自己的仓库，并向正式仓库的 `main` 提交 PR。针对正式仓库的 `gh` 命令使用 `--repo sakura2205/orb-duel`。
