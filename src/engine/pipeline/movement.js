@@ -16,6 +16,7 @@ import {
   TRAIL_LENGTH,
 } from '../../config/balance.js';
 import { HASTE_PACE } from '../../config/items.js';
+import { glide } from '../rules/airborne.js';
 import { bounceInside, reflect, wrapAcross } from '../rules/arena.js';
 import { aimVelocity } from '../rules/targeting.js';
 import { bounceOffSolids, groundPace, passPortals, rideBelts } from '../rules/terrain.js';
@@ -53,6 +54,13 @@ function statusSpeedMultiplier(ball, tick) {
   return factor;
 }
 
+/** 扎根的球不会被击退、牵引或换位带走。 */
+export function holdGround({ balls }) {
+  for (const ball of balls) {
+    if (ball.anchor) Object.assign(ball, { x: ball.anchor.x, y: ball.anchor.y, vx: 0, vy: 0 });
+  }
+}
+
 /**
  * 推进全部球体一个 tick。对每个球按基线顺序执行完整移动链。
  * 钩子约定：
@@ -77,8 +85,12 @@ export function moveBalls(ctx) {
         ball.push = null;
       }
     }
-    // 跳过移动：阵亡 / 被咬合 / 咬人中 / 冻结 / 炼金定身
-    if (!ball.alive
+    if (ball.alive && ball.airborne) {
+      glide(ctx, ball);
+      continue;
+    }
+    // 跳过移动：阵亡 / 扎根 / 被咬合 / 咬人中 / 冻结 / 炼金定身
+    if (!ball.alive || ball.anchor
       || ball.grappledById != null || ball.grappleTargetId != null
       || ball.frozenTicks > 0
       || ball.stasisUntil > tick) {

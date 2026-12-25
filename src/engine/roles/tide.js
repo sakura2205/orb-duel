@@ -42,7 +42,7 @@ export const tidePlugin = {
         // 点到有限浪头线段的距离，浪尾的泡沫不参与命中。
         const along = (t.x - w.x) * w.dx + (t.y - w.y) * w.dy;
         const across = (t.y - w.y) * w.dx - (t.x - w.x) * w.dy;
-        if (Math.hypot(along, Math.max(0, Math.abs(across) - w.width / 2)) > BALL_RADIUS) continue;
+        if (Math.hypot(along, Math.max(0, Math.abs(across) - w.width / 2)) > t.radius) continue;
         w.hits[t.id] = true;
         if (t === ball) {
           t.surfUntil = Math.max(t.surfUntil, tick + SURF);

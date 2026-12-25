@@ -113,6 +113,7 @@ export const EVENT_TYPES = Object.freeze({
   DOLL_SPLIT: 'doll_split',
   FROG_LEAP: 'frog_leap',
   SPIDER_WEB: 'spider_web',
+  VOLCANO_ERUPT: 'volcano_erupt',
   GHOST_PHASE: 'ghost_phase',
   GHOST_WISP: 'ghost_wisp',
 
@@ -283,6 +284,7 @@ export const EVENT_PAYLOAD_FIELDS = Object.freeze({
   doll_split: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   frog_leap: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   spider_web: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  volcano_erupt: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   ghost_phase: Object.freeze({ tick: 'number', ballId: 'number', durationTicks: 'number' }),
   ghost_wisp: Object.freeze({ tick: 'number', ballId: 'number', targetId: 'number', damage: 'number' }),
 
@@ -402,6 +404,9 @@ export const DAMAGE_KINDS = Object.freeze([
   'spider_silk',
   'spider_net',
   'terrain_lava',
+  'volcano_bomb',
+  'volcano_lava',
+  'volcano_stream',
 ]);
 
 /** 基础事件工厂：校验类型与 payload 后返回冻结的 plain object。 */

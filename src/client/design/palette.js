@@ -1,4 +1,5 @@
 // Derived visual palette & WCAG 2.1 contrast utilities (pure presentation layer).
+import { BOSS_UNIT_BY_KEY } from '../../config/bosses.js';
 import { ROLE_CATALOG } from '../../config/catalog.js';
 
 export const DARK_SURFACES = Object.freeze(['#111215', '#15161a', '#16171c', '#18191f']);
@@ -203,6 +204,19 @@ for (const meta of ROLE_CATALOG) {
 
 export const ROLE_PALETTE = Object.freeze(paletteEntries);
 
+/** BOSS 一方的配色，与角色同结构；同种随从不换色。 */
+export const BOSS_PALETTE = Object.freeze(Object.fromEntries(
+  Object.values(BOSS_UNIT_BY_KEY).map(({ key, color }) => [key, Object.freeze({
+    roleKey: key,
+    accent: color,
+    bodyFill: '#3b2420',
+    innerFace: null,
+    hpInk: '#ffffff',
+    uiText: ensureReadableOnDark(color),
+    needsHpStroke: true,
+  })]),
+));
+
 /**
  * Look up the frozen visual palette entry for a role key.
  * @param {string} roleKey
@@ -217,7 +231,7 @@ export const ROLE_PALETTE = Object.freeze(paletteEntries);
  * }> | undefined}
  */
 export function getRolePalette(roleKey) {
-  return ROLE_PALETTE[roleKey];
+  return ROLE_PALETTE[roleKey] ?? BOSS_PALETTE[roleKey];
 }
 
 /** 同一角色第 2～8 次出场时的色相偏移，相邻两次尽量拉开。 */
@@ -293,10 +307,10 @@ const variantCache = new Map();
 export function getSeatPalettes(roleKeys) {
   const seen = new Map();
   return roleKeys.map((roleKey) => {
-    const base = ROLE_PALETTE[roleKey];
+    const base = getRolePalette(roleKey);
     const ordinal = seen.get(roleKey) ?? 0;
     seen.set(roleKey, ordinal + 1);
-    if (!base || ordinal === 0) return base;
+    if (!base || ordinal === 0 || BOSS_PALETTE[roleKey]) return base;
     const key = `${roleKey}:${ordinal}`;
     if (!variantCache.has(key)) variantCache.set(key, createVariant(base, ordinal));
     return variantCache.get(key);

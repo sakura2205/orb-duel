@@ -11,7 +11,7 @@
 //   本轮稍后断的线传导，快照遍历 + 步末统一摘除严格等价）；
 // ② 结算 state.transfers 传伤队列（shared = true 绝不再传导；按基线 for..of 活数组语义
 //   以活动索引遍历，结算中追加的条目同轮处理，队列最后清空）。
-import { BALL_RADIUS } from '../../config/constants.js';
+import { dist } from '../rules/targeting.js';
 const PUPPET_CAST_COOLDOWN_TICKS = 600;
 const PUPPET_LINK_LIFE_TICKS = 480;
 const PUPPET_LIMIT_DIAGONAL_RATIO = 0.72;
@@ -52,7 +52,7 @@ export function processThreads(ctx) {
       removed.push(link);
       continue;
     }
-    const distance = Math.hypot(a.x - b.x, a.y - b.y);
+    const distance = dist(a, b);
     const overstretched = distance > link.limit;
     if (!overstretched && link.until > tick) {
       link.dist = distance;
@@ -118,7 +118,7 @@ export const puppetPlugin = {
       if (!t.alive || t.factionId === ball.factionId || sweep.ids.includes(t.id)) continue;
       const x = t.x - ball.x, y = t.y - ball.y;
       const along = Math.min(sweep.reach, Math.max(-sweep.reach, x * dx + y * dy));
-      if (Math.hypot(x - along * dx, y - along * dy) > BALL_RADIUS + 2) continue;
+      if (Math.hypot(x - along * dx, y - along * dy) > t.radius + 2) continue;
       sweep.ids.push(t.id);
     }
     sweep.left--;
@@ -127,7 +127,7 @@ export const puppetPlugin = {
     if (!sweep.ids.length) return;
     const a = ctx.ballById(sweep.ids[0]);
     const b = sweep.ids.length > 1 ? ctx.ballById(sweep.ids[1]) : ball;
-    const distance = Math.hypot(a.x - b.x, a.y - b.y);
+    const distance = dist(a, b);
     const limit = Math.min(
       Math.hypot(state.width, state.height) * PUPPET_LIMIT_DIAGONAL_RATIO,
       distance + PUPPET_LIMIT_REACH_BONUS,

@@ -6,6 +6,8 @@
 // 随后对 39 内且不在灼烧锁（132 tick）中的敌人结算 7 点踩火伤害。
 // 契约说明：基线 enemies(p) 为全体其他存活球（FFA 语义），无阵营过滤，保持等价；
 // 基线 k.loop/k.flash 为纯视觉，不建模。
+import { dist } from '../rules/targeting.js';
+
 const EMBER_INTERVAL_TICKS = 12;
 const TRAIL_LIFE_TICKS = 600;
 const TRAIL_GAP = 6;
@@ -59,7 +61,7 @@ export const emberPlugin = {
     }
     // ② 追加当前点：与尾点间距 >6 才追加（>100 视为传送，清空火径）
     const last = path.length ? path[path.length - 1] : null;
-    const gap = last ? Math.hypot(last.x - ball.x, last.y - ball.y) : Infinity;
+    const gap = last ? dist(last, ball) : Infinity;
     if (!last || gap > TRAIL_GAP) {
       if (last && gap > TELEPORT_GAP) {
         for (const point of path) ctx.destroyEntity(point, { silent: true });
@@ -117,7 +119,7 @@ export const emberPlugin = {
     for (const target of state.balls) {
       if (target === ball || !isAlive(target)) continue;
       if (rs.hits[target.id] > tick) continue;
-      if (path.some((point) => Math.hypot(point.x - target.x, point.y - target.y) < BURN_RADIUS)) {
+      if (path.some((point) => dist(point, target) < BURN_RADIUS)) {
         rs.hits[target.id] = tick + BURN_LOCK_TICKS;
         ctx.hit(ball, target, BURN_DAMAGE, { reportHit: true, kind: 'ember_burn' });
         rs.lastAt = tick;

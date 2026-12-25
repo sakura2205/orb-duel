@@ -3,7 +3,7 @@
 // 触摸链（剑客先手 strike → 穿盾削伤 → 瘟疫传播 → 狂战爪击 → 死亡退出 → 冻结碎裂
 // → 电火花转移）→ 咬合分支 → 互锁分支 → 冻结分支（推离 + 心碎/盾击/咬合）→ 自由分离 clash
 // （心碎 → 盾击（双壁垒随机序）→ 吸血咬合）。
-import { BALL_RADIUS, BASE_SPEED, COLLISION_LOCK_TICKS } from '../../config/constants.js';
+import { BASE_SPEED, COLLISION_LOCK_TICKS } from '../../config/constants.js';
 import { COLLISION_CHIP_DAMAGE } from '../../config/balance.js';
 import { strike } from '../roles/sword.js';
 import { bash } from '../roles/shield.js';
@@ -11,6 +11,7 @@ import { bite } from '../roles/vampire.js';
 import { heartbreakPair } from '../roles/charm.js';
 import { processContactSpread } from '../roles/plague.js';
 import { mimicFirstStrike } from '../roles/mimic.js';
+import { isAlly } from '../rules/targeting.js';
 
 /**
  * 首次接触结算：同一对球每轮重叠只结算一次（touchIds 标记，分离后清除）。
@@ -68,7 +69,8 @@ function resolveTouch(ctx, a, b) {
   const src = a.spark && !b.spark ? a : b.spark && !a.spark ? b : null;
   if (src) {
     const dst = src === a ? b : a;
-    if (dst.id !== src.spark.ownerBallId) {
+    // 施法者和施法者的队友接不到自己人的火花
+    if (!isAlly(dst, ctx.ballById(src.spark.ownerBallId))) {
       dst.spark = src.spark;
       src.spark = null;
       ctx.emit('lightning_spark_transfer', {
@@ -106,8 +108,22 @@ function clash(ctx, a, b) {
   }
 }
 
+/** 自由重叠：位置各退一半；对方扎根不动时由自己退满。 */
+function pushApart(a, b, dx, dy, d) {
+  const q = (a.radius + b.radius - d) / 2 / (d || 1);
+  const [shareA, shareB] = [b.anchor ? 2 : 1, a.anchor ? 2 : 1];
+  a.x -= dx * q * shareA;
+  a.y -= dy * q * shareA;
+  b.x += dx * q * shareB;
+  b.y += dy * q * shareB;
+}
+
+/** 被咬住、咬着人或冻住的球不会被队友撞开。 */
+const isHeld = (ball) => ball.grappleTargetId != null || ball.grappledById != null || ball.frozenTicks > 0;
+
 /**
  * 结算全部球体两两碰撞（按 slotIndex 升序保证确定性）。
+ * 队友之间只弹开，不结算伤害与技能。
  * 分支顺序等价基线：触摸 → 咬合 → 互锁 → 冻结 → 分离 + clash。
  */
 export function resolveCollisions(ctx) {
@@ -120,8 +136,15 @@ export function resolveCollisions(ctx) {
       const dy = b.y - a.y;
       const d = Math.hypot(dx, dy);
       // 分离过远或任一方虚化：清除本轮触摸标记
-      if (d > 2 * BALL_RADIUS || a.phaseUntil > tick || b.phaseUntil > tick) {
+      if (d > a.radius + b.radius || a.phaseUntil > tick || b.phaseUntil > tick) {
         delete a.touchIds[b.id];
+        continue;
+      }
+      if (isAlly(a, b)) {
+        if (!(a.lockUntil[b.id] > tick) && !isHeld(a) && !isHeld(b)) {
+          pushApart(a, b, dx, dy, d);
+          ctx.separateBalls(a, b);
+        }
         continue;
       }
       if (!resolveTouch(ctx, a, b)) continue;
@@ -164,12 +187,7 @@ export function resolveCollisions(ctx) {
         if (moving.roleKey === 'vampire') bite(ctx, moving, still);
         continue;
       }
-      // 自由重叠：位置各退一半后进入 clash
-      const q = (2 * BALL_RADIUS - d) / 2 / (d || 1);
-      a.x -= dx * q;
-      a.y -= dy * q;
-      b.x += dx * q;
-      b.y += dy * q;
+      pushApart(a, b, dx, dy, d);
       clash(ctx, a, b);
     }
   }

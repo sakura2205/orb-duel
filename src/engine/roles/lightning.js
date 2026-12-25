@@ -1,6 +1,7 @@
 // 预判落雷，只有落点内有敌球时才从最近的命中者逐跳传导。
 import { landingPoint } from '../rules/ballistics.js';
 import { applyDamage, releaseGrapple } from '../rules/damage.js';
+import { dist } from '../rules/targeting.js';
 
 const CAPACITY = 6;
 const STORM_TIME = 900;
@@ -63,7 +64,7 @@ export const lightningPlugin = {
     const enemies = () => ctx.state.balls.filter(t => t.alive && t.factionId !== ball.factionId);
     if (!rs.warning) {
       if (ball.frozenTicks > 0 || ball.grappledById != null || rs.storm < STORM_TIME) return;
-      const target = enemies().sort((a,b) => Math.hypot(a.x-ball.x,a.y-ball.y) - Math.hypot(b.x-ball.x,b.y-ball.y))[0];
+      const target = enemies().sort((a,b) => dist(a, ball) - dist(b, ball))[0];
       if (!target) return;
       rs.warning = { ...landingPoint(ctx, target, 0.42), r: 86, left: 54 };
       rs.storm = rs.n = 0;
@@ -77,7 +78,7 @@ export const lightningPlugin = {
     const targets = [];
     let start = point;
     while (candidates.length) {
-      const distance = t => Math.hypot(t.x - start.x, t.y - start.y);
+      const distance = t => dist(t, start);
       candidates.sort((a,b) => distance(a) - distance(b));
       if (distance(candidates[0]) > (targets.length ? 245 : point.r)) break;
       start = candidates.shift();

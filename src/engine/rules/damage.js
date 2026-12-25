@@ -15,7 +15,7 @@ import {
 import { SHIELD_PARRY_TICKS } from '../../config/constants.js';
 import { POWER_DAMAGE_SCALE } from '../../config/items.js';
 import { DEPLOYABLE_ENTITY_KINDS } from '../../protocol/events.js';
-import { dist } from './targeting.js';
+import { dist, isAlly } from './targeting.js';
 import { interceptParasiteHeal } from '../roles/parasite.js';
 
 function furyActive(ctx, ball) {
@@ -77,8 +77,9 @@ function hurt(ctx, target, amount, opts) {
   const pierceShield = opts.pierceShield ?? false;
   const rawAmount = amount;
 
-  // 无敌偏转（狂战不屈窗口）或已阵亡：伤害无效。
+  // 已阵亡，或队友打来的：伤害无效（自伤照常结算）。
   if (!target.alive || target.hp <= 0) return 0;
+  if (source && source !== target && isAlly(source, target)) return 0;
   // 技能命中独立于实际扣血。护盾全吸收和无敌偏转仍保留命中位置。
   if (opts.reportHit && amount > 0 && source) {
     emit('skill_hit', {

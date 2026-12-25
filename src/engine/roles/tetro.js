@@ -1,4 +1,4 @@
-import { BALL_RADIUS, BASE_SPEED, DT } from '../../config/constants.js';
+import { BASE_SPEED, DT } from '../../config/constants.js';
 import { enemiesOf } from '../rules/targeting.js';
 
 const PERIOD = 360;
@@ -64,7 +64,7 @@ function touches(piece, target) {
     const top = piece.y + row * CELL;
     const dx = target.x - Math.max(left, Math.min(left + CELL, target.x));
     const dy = target.y - Math.max(top, Math.min(top + CELL, target.y));
-    return Math.hypot(dx, dy) <= BALL_RADIUS;
+    return Math.hypot(dx, dy) <= target.radius;
   });
 }
 

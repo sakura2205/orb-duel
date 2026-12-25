@@ -6,6 +6,7 @@ import { BALL_RADIUS } from '../../config/constants.js';
 import { advanceShot } from '../rules/ballistics.js';
 import { applyChill } from '../roles/frost.js';
 import { applyImpact } from '../rules/damage.js';
+import { dist } from '../rules/targeting.js';
 
 /** 投射物命中判定外延（等价基线 R + 7）。 */
 const PROJECTILE_HIT_PADDING = 7;
@@ -42,7 +43,7 @@ export function fly(ctx) {
     for (const ball of state.balls) {
       if (ball.factionId !== owner.factionId
         && ball.alive
-        && Math.hypot(shard.x - ball.x, shard.y - ball.y) < BALL_RADIUS + PROJECTILE_HIT_PADDING) {
+        && dist(shard, ball) < BALL_RADIUS + PROJECTILE_HIT_PADDING) {
         if (shard.kind === 'glass') {
           // 碎镜碎片防重：同波（同 born tick）对同一球只结算一次
           const glassHits = owner.roleState.glassHits;

@@ -4,6 +4,7 @@
 import { MIN_SEATS, MAX_SEATS } from '../config/constants.js';
 import { validateCustomMap } from '../config/custom-map.js';
 import { MAP_BY_KEY } from '../config/maps.js';
+import { BOSS_BY_KEY, SQUAD_SIZE_MIN } from '../config/bosses.js';
 import { validateRelaySeats } from '../config/teams.js';
 
 /**
@@ -35,6 +36,7 @@ export const COMMAND_PAYLOAD_FIELDS = Object.freeze({
     height: '正数，场地逻辑高度，范围 ARENA_SIZE_MIN..ARENA_SIZE_MAX',
     seats: 'SeatConfig 数组，长度 MIN_SEATS..MAX_SEATS；车轮战改按队伍数量与每队人数限制',
     relay: '可选布尔，车轮战：同阵营按座位顺序轮流上场，每队同时只有一颗球在场，缺省关闭',
+    boss: '可选 BOSS key（BOSS_CATALOG）：全部座位同队挑战它，至少 1 人，不能与 relay 同用',
     mapKey: '可选地图 key（MAP_CATALOG），缺省为经典空场',
     customMap: '可选自制地图（config/custom-map.js），提供时忽略 mapKey，尺寸须与场地一致',
     items: '可选布尔，是否刷新随机道具，缺省关闭',
@@ -108,17 +110,19 @@ function createCommand(type, payload = {}) {
  * @param {number} args.height 场地逻辑高度。
  * @param {SeatConfig[]} args.seats 出战座位（2～8 个；车轮战见 config/teams.js）。
  * @param {boolean} [args.relay] 是否车轮战。
+ * @param {string} [args.boss] BOSS key，提供时全部座位同队挑战它。
  * @param {string} [args.mapKey] 地图 key。
  * @param {object} [args.customMap] 自制地图，优先于 mapKey。
  * @param {boolean} [args.items] 是否刷新随机道具。
  * @returns {Readonly<object>} 冻结的 configure 命令。
  */
-export function createConfigureCommand({ width, height, seats, relay, mapKey, customMap, items, seed }) {
+export function createConfigureCommand({ width, height, seats, relay, boss, mapKey, customMap, items, seed }) {
   return createCommand(COMMAND_TYPES.CONFIGURE, {
     width,
     height,
     seats,
     ...(relay != null ? { relay } : {}),
+    ...(boss != null ? { boss } : {}),
     ...(mapKey != null ? { mapKey } : {}),
     ...(customMap != null ? { customMap } : {}),
     ...(items != null ? { items } : {}),
@@ -216,11 +220,16 @@ export function validateCommand(command) {
           errors.push(`command.${key} must be a boolean when present`);
         }
       }
+      if (command.boss != null && !BOSS_BY_KEY[command.boss]) {
+        errors.push(`command.boss must be a BOSS_CATALOG key, got ${command.boss}`);
+      }
+      if (command.boss != null && command.relay) errors.push('command.boss cannot be combined with relay');
+      const minSeats = command.boss != null ? SQUAD_SIZE_MIN : MIN_SEATS;
       const seats = command.seats;
       if (!Array.isArray(seats)) {
         errors.push('command.seats must be an array of SeatConfig');
       } else {
-        if (seats.length < MIN_SEATS) errors.push(`command.seats needs at least ${MIN_SEATS} entries`);
+        if (seats.length < minSeats) errors.push(`command.seats needs at least ${minSeats} entries`);
         if (!command.relay && seats.length > MAX_SEATS) errors.push(`command.seats allows at most ${MAX_SEATS} entries`);
         seats.forEach((seat, index) => {
           for (const seatError of validateSeatConfig(seat)) {

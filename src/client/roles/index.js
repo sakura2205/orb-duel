@@ -1,4 +1,5 @@
 import { ROLE_CATALOG } from '../../config/catalog.js';
+import { BOSS_VISUAL_PLUGINS } from '../bosses/volcano.js';
 import { validateClientRoleVisualPlugin } from '../../protocol/role-plugin.js';
 
 import sword from './sword.js';
@@ -143,33 +144,37 @@ const ordered = ROLE_CATALOG.map((meta) => {
 export const ROLE_VISUAL_PLUGINS = Object.freeze(ordered);
 export const ROLE_VISUAL_BY_KEY = Object.freeze(byKey);
 
+const ALL_VISUALS = Object.freeze([...ROLE_VISUAL_PLUGINS, ...BOSS_VISUAL_PLUGINS]);
+const VISUAL_BY_KEY = Object.freeze(Object.fromEntries(ALL_VISUALS.map((plugin) => [plugin.roleKey, plugin])));
+
+/** 场上全部单位的外观：角色在前，BOSS 一方在后。 */
 export const RoleVisualRegistry = Object.freeze({
   get(roleKey) {
-    return ROLE_VISUAL_BY_KEY[roleKey];
+    return VISUAL_BY_KEY[roleKey];
   },
 
   list() {
-    return ROLE_VISUAL_PLUGINS;
+    return ALL_VISUALS;
   },
 
   has(roleKey) {
-    return Object.prototype.hasOwnProperty.call(ROLE_VISUAL_BY_KEY, roleKey);
+    return Object.prototype.hasOwnProperty.call(VISUAL_BY_KEY, roleKey);
   },
 
   formatTelemetry(roleKey, telemetry) {
-    const plugin = ROLE_VISUAL_BY_KEY[roleKey];
+    const plugin = VISUAL_BY_KEY[roleKey];
     if (!plugin) return '';
     return plugin.formatTelemetry(telemetry ?? {});
   },
 
   formatDemoBadge(roleKey, telemetry) {
-    const plugin = ROLE_VISUAL_BY_KEY[roleKey];
+    const plugin = VISUAL_BY_KEY[roleKey];
     if (!plugin) return '技能演示';
     return plugin.formatDemoBadge ? plugin.formatDemoBadge(telemetry ?? {}) : '技能演示';
   },
 
   getAudioProfile(roleKey) {
-    return ROLE_VISUAL_BY_KEY[roleKey]?.audioProfile ?? null;
+    return VISUAL_BY_KEY[roleKey]?.audioProfile ?? null;
   },
 });
 

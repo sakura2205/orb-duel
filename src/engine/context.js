@@ -5,7 +5,7 @@ import { BALL_RADIUS } from '../config/constants.js';
 import { HASTE_COOLDOWN_STEP } from '../config/items.js';
 import { createEvent, DEPLOYABLE_ENTITY_KINDS } from '../protocol/events.js';
 import { ENTITY_COLLECTIONS } from '../protocol/snapshot.js';
-import { isAlly } from './rules/targeting.js';
+import { dist, isAlly } from './rules/targeting.js';
 import {
   applyDamage,
   applyImpact,
@@ -140,7 +140,7 @@ export function createContext(state, pendingEvents) {
       for (const target of state.balls) {
         if (target === source || !target.alive) continue;
         if (isAlly(source, target)) continue;
-        if (Math.hypot(target.x - at.x, target.y - at.y) <= radius + BALL_RADIUS) {
+        if (dist(target, at) <= radius + BALL_RADIUS) {
           total += ctx.hit(source, target, amount, opts);
         }
       }

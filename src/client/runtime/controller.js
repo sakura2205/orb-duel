@@ -16,6 +16,7 @@ import {
   createResumeCommand,
   createStartCommand,
 } from '../../protocol/commands.js';
+import { BOSS_BY_KEY, SQUAD_FACTION } from '../../config/bosses.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { createVisualFlags } from '../design/visual-flags.js';
 import { RoleVisualRegistry } from '../roles/index.js';
@@ -33,14 +34,16 @@ import { TitleBackdrop } from '../render/title-backdrop.js';
 import { TitleFighters } from '../render/title-fighters.js';
 import { HudView } from '../ui/hud.js';
 import { MapRoomView } from '../ui/map-room.js';
+import { BossSetupView } from '../ui/boss-setup.js';
 import { MatchMenuView } from '../ui/match-menu.js';
 import { PickerView } from '../ui/picker.js';
 import { RulesView } from '../ui/rules.js';
 import { SettingsView } from '../ui/settings.js';
+import { RelayDrawView } from '../ui/relay-draw.js';
 import { RelaySetupView } from '../ui/relay-setup.js';
 import { TitleView } from '../ui/title.js';
 import { bindAppControls } from '../ui/controls.js';
-import { drawBrawlSeats, drawRelaySeats, pickRandomRoles } from './random-roster.js';
+import { drawBrawlSeats, drawRelaySeats, drawSeats, pickRandomRoles } from './random-roster.js';
 
 const DEFAULT_SEATS = Object.freeze([{ roleKey: 'sword' }, { roleKey: 'vampire' }]);
 
@@ -92,7 +95,7 @@ export class GameController {
     this.lastNow = 0;
     this.carry = 0;
     this.lastMode = null;
-    /** 随机阵容的对局（乱斗、车轮战）记下怎么再抽一局；自选阵容为 null。 */
+    /** 随机阵容的对局（乱斗、车轮战、BOSS 战）记下怎么再抽一局；自选阵容为 null。 */
     this.redraw = null;
     this.preview = null;
     this.destroyed = false;
@@ -144,6 +147,17 @@ export class GameController {
     });
     this.settings = new SettingsView({ root: this.root });
     this.relay = new RelaySetupView({ root: this.root, onStart: (options) => this.#startRelay(options) });
+    this.relayDraw = new RelayDrawView({
+      root: this.root,
+      portraits: this.portraits,
+      onStop: (order) => this.audio.playReelStop(order),
+    });
+    this.boss = new BossSetupView({
+      root: this.root,
+      portraits: this.portraits,
+      onRandom: (choice) => this.#startBossMatch(choice),
+      onPick: ({ boss, size }) => this.picker.openSquad(pickRandomRoles(size), boss),
+    });
     this.maps = new MapRoomView({ root: this.root, inspectMap });
     this.livePortrait = new LivePortrait({
       root: this.root,
@@ -183,6 +197,7 @@ export class GameController {
         start: () => this.#openPicker(),
         random: () => this.#startRandomBrawl(),
         relay: () => this.relay.open(),
+        boss: () => this.boss.open(),
         codex: () => this.picker.openCodex(),
         maps: () => this.maps.open(),
         settings: () => this.settings.open(),
@@ -193,6 +208,7 @@ export class GameController {
       actions: {
         random: () => this.#startRandomBrawl(),
         relay: () => this.relay.open(),
+        boss: () => this.boss.open(),
         maps: () => this.maps.open(),
         settings: () => this.settings.open(),
         title: () => {
@@ -207,7 +223,7 @@ export class GameController {
       onTogglePlay: () => this.togglePlay(),
       onReset: () => this.resetMatch(true),
       onRematch: () => this.redraw?.(),
-      onOpenPicker: () => this.#openPicker(),
+      onOpenPicker: () => this.#changeRoster(),
       onOpenMaps: () => this.maps.open(),
       onOpenSettings: () => this.settings.open(),
       onOpenRules: () => this.rules.open(this.getSnapshot()),
@@ -300,8 +316,8 @@ export class GameController {
     }
     let result;
     if (command.type === COMMAND_TYPES.CONFIGURE && !this.engine?.dispatch && !this.engine?.configure) {
-      const { width, height, seats, relay, mapKey, customMap, items, seed } = command;
-      this.engine = this.createEngine({ width, height, seats, relay, mapKey, customMap, items, seed });
+      const { width, height, seats, relay, boss, mapKey, customMap, items, seed } = command;
+      this.engine = this.createEngine({ width, height, seats, relay, boss, mapKey, customMap, items, seed });
     } else {
       result = this.#sendToEngine(this.engine, command);
     }
@@ -374,6 +390,8 @@ export class GameController {
     this.rules?.destroy?.();
     this.settings.destroy();
     this.relay.destroy();
+    this.relayDraw.destroy();
+    this.boss.destroy();
     this.maps.destroy();
     this.title.destroy();
     this.menu.destroy();
@@ -404,6 +422,7 @@ export class GameController {
           height: command.height,
           seats: command.seats,
           relay: command.relay,
+          boss: command.boss,
           mapKey: command.mapKey,
           customMap: command.customMap,
           items: command.items,
@@ -471,6 +490,17 @@ export class GameController {
     this.picker.open(snap);
   }
 
+  /** 对战中换人：BOSS 战继续挑战同一个 BOSS，其余回到普通选角。 */
+  #changeRoster() {
+    const { balls } = this.getSnapshot();
+    const boss = balls.find((ball) => BOSS_BY_KEY[ball.roleKey]);
+    if (!boss) {
+      this.#openPicker();
+      return;
+    }
+    this.picker.openSquad(balls.filter((ball) => ball.factionId === SQUAD_FACTION).map((ball) => ball.roleKey), boss.roleKey);
+  }
+
   #openTitle() {
     const mode = this.getSnapshot()?.mode;
     this.title.open({ canContinue: mode === 'running' || mode === 'paused' });
@@ -487,12 +517,21 @@ export class GameController {
     this.#applyConfig(createConfigureCommand({ ...this.#getMatchOptions(), seats }), () => this.#startRandomBrawl());
   }
 
-  /** 车轮战：每队随机抽人，按顺序轮流上场。 */
+  /** 车轮战：每队随机抽人，转轮揭晓后按顺序轮流上场。 */
   #startRelay(options) {
     const seats = drawRelaySeats(options);
-    this.#applyConfig(
+    this.audio.unlock();
+    this.relayDraw.play(seats, () => this.#applyConfig(
       createConfigureCommand({ ...this.#getMatchOptions(), seats, relay: true }),
       () => this.#startRelay(options),
+    ));
+  }
+
+  /** BOSS 战：随机抽 size 个挑战者，立刻开打。 */
+  #startBossMatch({ boss, size }) {
+    this.#applyConfig(
+      createConfigureCommand({ ...this.#getMatchOptions(), seats: drawSeats(size), boss }),
+      () => this.#startBossMatch({ boss, size }),
     );
   }
 

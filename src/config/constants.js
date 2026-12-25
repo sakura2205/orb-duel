@@ -104,6 +104,7 @@ export const BALL_STATUS_FIELDS = Object.freeze([
   'surfTicks',
   'hasteTicks',
   'powerTicks',
+  'airborneTicks',
 ]);
 
 /** status 中取值可为 integer|null（默认 null）的字段名单（frozen）。 */

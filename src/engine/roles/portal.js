@@ -11,6 +11,7 @@
 // + entities.beams（光束，非部署物，kind 'beam'）。管线 fly 不推进二者，由本插件自推进。
 // 每名主人在 onTick 只推进自己的光束（模仿者委托执行时同样只推进自己的）。
 import { BALL_RADIUS } from '../../config/constants.js';
+import { distToSegment } from '../rules/targeting.js';
 import { keepInside } from '../rules/arena.js';
 
 const BEAM_DAMAGE = 14;
@@ -116,20 +117,12 @@ function warpGates(ball, ctx) {
 function advanceBeams(ctx, owner) {
   const beams = ctx.state.entities.beams.filter((beam) => beam.ownerId === owner.id);
   for (const beam of beams.reverse()) {
-    const dx = beam.zx - beam.ax;
-    const dy = beam.zy - beam.ay;
+    const [gateA, gateB] = [{ x: beam.ax, y: beam.ay }, { x: beam.zx, y: beam.zy }];
     for (const target of ctx.state.balls) {
       // 光束命中反伤盾后主人可能阵亡，其光束已随阵亡清理。
       if (!isLiving(owner)) return;
       if (!isLiving(target) || target === owner || beam.hitIds[target.id]) continue;
-      // 球心到门间线段的投影参数（等价基线 clamp01 点积投影）
-      const k = Math.max(
-        0,
-        Math.min(1, ((target.x - beam.ax) * dx + (target.y - beam.ay) * dy) / (dx * dx + dy * dy || 1)),
-      );
-      if ((target.x - beam.ax - dx * k) ** 2 + (target.y - beam.ay - dy * k) ** 2 > BEAM_HIT_RANGE ** 2) {
-        continue;
-      }
+      if (distToSegment(target, gateA, gateB) > BEAM_HIT_RANGE) continue;
       beam.hitIds[target.id] = true;
       ctx.applyDamage(target, BEAM_DAMAGE + beam.bonus, { source: owner, reportHit: true, kind: 'portal_beam' });
     }

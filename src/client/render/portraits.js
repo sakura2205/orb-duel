@@ -1,7 +1,8 @@
 // 按需惰性生成的角色肖像缓存（复用 createBallSnapshot + ClientRoleVisualPlugin.drawBody 与 plugin.portrait）。
+import { BOSS_UNIT_BY_KEY } from '../../config/bosses.js';
 import { ROLE_BY_KEY } from '../../config/catalog.js';
 import { createBallSnapshot } from '../../protocol/snapshot.js';
-import { ROLE_PALETTE } from '../design/palette.js';
+import { ROLE_PALETTE, getRolePalette } from '../design/palette.js';
 import { DEFAULT_VISUAL_FLAGS } from '../design/visual-flags.js';
 import { RoleVisualRegistry } from '../roles/index.js';
 import { recolorSprites, withRecolor } from './recolor.js';
@@ -25,12 +26,14 @@ function defaultCreateCanvas(root) {
   return canvas;
 }
 
+const metaOf = (roleKey) => ROLE_BY_KEY[roleKey] ?? BOSS_UNIT_BY_KEY[roleKey];
+
 /**
  * 在 ctx 当前变换下绘制一张 PORTRAIT_SIZE 见方的角色肖像。
- * rolePalette 可换成重复席位的配色；drawFace 提供时在生命数字的位置画表情。
+ * rolePalette 可换成重复席位的配色。
  */
-export function drawPortrait(ctx, { roleKey, registry, palette, sprites, time = 0, rolePalette = palette[roleKey], drawFace }) {
-  const meta = ROLE_BY_KEY[roleKey];
+export function drawPortrait(ctx, { roleKey, registry, palette, sprites, time = 0, rolePalette = palette[roleKey] ?? getRolePalette(roleKey) }) {
+  const meta = metaOf(roleKey);
   const plugin = registry.get(roleKey);
   const { scale, offsetX, offsetY } = { ...DEFAULT_PORTRAIT_TRANSFORM, ...plugin.portrait };
   const ball = createBallSnapshot({
@@ -41,8 +44,9 @@ export function drawPortrait(ctx, { roleKey, registry, palette, sprites, time = 
     alive: true,
     x: 0,
     y: 0,
-    hp: meta.hp,
-    maxHp: meta.hp,
+    radius: meta.radius,
+    hp: meta.hp ?? 1,
+    maxHp: meta.hp ?? 1,
   });
 
   ctx.save();
@@ -67,7 +71,6 @@ export function drawPortrait(ctx, { roleKey, registry, palette, sprites, time = 
     sprites: recolorSprites(sprites, rolePalette.recolor),
     visualFlags: DEFAULT_VISUAL_FLAGS,
     isPortrait: true,
-    drawFace,
   };
   withRecolor(ctx, rolePalette.recolor, () => plugin.drawBody(ctx, frame));
   ctx.restore();
@@ -94,11 +97,11 @@ export class PortraitCache {
   }
 
   /** rolePalette 缺省为角色原色；重复席位传入自己的配色，各自缓存。 */
-  getDataUrl(roleKey, rolePalette = this.palette[roleKey]) {
+  getDataUrl(roleKey, rolePalette = this.palette[roleKey] ?? getRolePalette(roleKey)) {
     const cacheKey = rolePalette?.recolor ? rolePalette : roleKey;
     if (this._cache.has(cacheKey)) return this._cache.get(cacheKey);
 
-    const meta = ROLE_BY_KEY[roleKey];
+    const meta = metaOf(roleKey);
     const plugin = this.registry?.get?.(roleKey);
     if (!meta || !plugin) return '';
 

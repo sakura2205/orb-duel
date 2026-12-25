@@ -19,9 +19,15 @@ import { resolveArena } from '../config/custom-map.js';
 import { DEFAULT_MAP_KEY } from '../config/maps.js';
 import { ENTITY_COLLECTIONS } from '../protocol/snapshot.js';
 import { ROLE_BY_KEY, TRAINING_DUMMY } from '../config/catalog.js';
+import { BOSS_BY_KEY, BOSS_FACTION, BOSS_UNIT_BY_KEY, SQUAD_FACTION } from '../config/bosses.js';
 import { edgesOf, isInside, keepInside } from './rules/arena.js';
 import { SPOT_GAP, openSpots } from './rules/open-space.js';
+import { randomSpot } from './rules/placement.js';
 import { isClear, pushOutOfSolids } from './rules/terrain.js';
+
+const BOSS_SPOT_CANDIDATES = 16;
+/** BOSS 与障碍、挑战者出生点之间至少留出的空隙。 */
+const BOSS_CLEARANCE = 24;
 
 /** 场地实体集合骨架：全部为纯记录数组（与 protocol ENTITY_COLLECTIONS 一一对应）。 */
 export function createEntityCollections() {
@@ -84,7 +90,10 @@ export function randomLaunch(state) {
 
 /** 内部球体工厂：状态 untilTick 用绝对 tick 表达，快照时映射为剩余计数。 */
 function createBall(seat, slotIndex, id, position) {
+  const unit = BOSS_UNIT_BY_KEY[seat.roleKey];
   const meta = seat.roleKey === TRAINING_DUMMY.key ? TRAINING_DUMMY : ROLE_BY_KEY[seat.roleKey];
+  const { radius } = unit ?? { radius: BALL_RADIUS };
+  const hp = seat.hp ?? meta.hp;
   return {
     id,
     slotIndex,
@@ -94,9 +103,10 @@ function createBall(seat, slotIndex, id, position) {
     y: position.y,
     vx: 0,
     vy: 0,
-    radius: BALL_RADIUS,
-    hp: meta.hp,
-    maxHp: meta.hp,
+    radius,
+    bulk: radius - BALL_RADIUS,
+    hp,
+    maxHp: hp,
     shield: 0,
     alive: true,
     facingAngle: 0,
@@ -130,6 +140,10 @@ function createBall(seat, slotIndex, id, position) {
     solidLockUntil: -1,
     // 正站在传送门上：走出去之前不再触发
     onPortal: false,
+    // 扎根位置：BOSS 一方的球固定在这里，其他球为 null
+    anchor: unit ? { ...position } : null,
+    // 被震飞时的起落点与落地 tick，不在空中为 null
+    airborne: null,
     // 咬合关系（吸血鬼 bite）：引擎级双向 id，快照 grappleTargetId/grappledById 镜像
     grappleTargetId: null,
     grappledById: null,
@@ -212,4 +226,26 @@ export function spawnBalls(ctx, seats, isRelay = false) {
   state.reserves = entrants.filter((entrant) => !isStarter(entrant));
   const positions = spawnPoints(starters.length, state.width, state.height, state.rng, state.terrain, state.edges);
   starters.forEach((entrant, i) => spawnBall(ctx, entrant, positions[i]));
+}
+
+/** 从随机空地里挑离场地中央最近的一处安放 BOSS。 */
+function bossSpot(ctx, radius) {
+  const { state } = ctx;
+  const off = ({ x, y }) => Math.hypot(x - state.width / 2, y - state.height / 2);
+  const spots = Array.from({ length: BOSS_SPOT_CANDIDATES }, () => randomSpot(ctx, radius + BOSS_CLEARANCE)).filter(Boolean);
+  if (!spots.length) return spawnPoints(1, state.width, state.height, state.rng, state.terrain, state.edges)[0];
+  return spots.reduce((best, spot) => (off(spot) < off(best) ? spot : best));
+}
+
+/** BOSS 战：挑战者全员同队，避开 BOSS 脚下出生。 */
+export function spawnBossMatch(ctx, seats, bossKey) {
+  const { state } = ctx;
+  const boss = BOSS_BY_KEY[bossKey];
+  const spot = bossSpot(ctx, boss.radius);
+  const mound = { kind: 'pillar', ...spot, r: boss.radius + BOSS_CLEARANCE };
+  const positions = spawnPoints(seats.length, state.width, state.height, state.rng, [...state.terrain, mound], state.edges);
+  seats.forEach((seat, slotIndex) => spawnBall(ctx, { ...seat, slotIndex, factionId: SQUAD_FACTION }, positions[slotIndex]));
+  spawnBall(ctx, {
+    roleKey: bossKey, slotIndex: seats.length, factionId: BOSS_FACTION, hp: boss.hpPerSeat * seats.length,
+  }, spot);
 }

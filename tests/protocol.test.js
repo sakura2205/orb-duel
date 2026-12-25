@@ -296,7 +296,7 @@ test('constants.js 点名常量取原版实测值', async () => {
   }
 });
 
-test('BALL_STATUS_FIELDS 覆盖 16 个字段且共享枚举数组冻结', () => {
+test('BALL_STATUS_FIELDS 覆盖 17 个字段且共享枚举数组冻结', () => {
   assert.deepEqual([...BALL_STATUS_FIELDS], [
     'frozenTicks',
     'stasisTicks',
@@ -314,6 +314,7 @@ test('BALL_STATUS_FIELDS 覆盖 16 个字段且共享枚举数组冻结', () => 
     'surfTicks',
     'hasteTicks',
     'powerTicks',
+    'airborneTicks',
   ]);
   assert.deepEqual([...NULLABLE_BALL_STATUS_FIELDS], ['charmedById', 'grappleTargetId', 'grappledById']);
   for (const list of [BALL_STATUS_FIELDS, NULLABLE_BALL_STATUS_FIELDS, MATCH_MODES]) {
@@ -332,13 +333,13 @@ test('balance.js 壁垒与体碰基础数值与原版黄金基线一致', () => 
 
 // ── 三、事件契约 ──────────────────────────────────────────────────────
 
-test('EVENT_TYPES 全小写 snake_case、无重名、覆盖 110 个事件', () => {
+test('EVENT_TYPES 全小写 snake_case、无重名、覆盖 111 个事件', () => {
   const keys = Object.keys(EVENT_TYPES);
   const values = Object.values(EVENT_TYPES);
   assert.equal(keys.length, values.length);
   assert.equal(new Set(values).size, values.length, 'event names must be unique');
   for (const value of values) assert.match(value, SNAKE_CASE_RE, `event name "${value}"`);
-  assert.equal(values.length, 110);
+  assert.equal(values.length, 111);
 });
 
 test('事件类型覆盖生命周期点名事件与全部 27 角色前缀', () => {
@@ -484,8 +485,8 @@ test('交叉增补字段覆盖既有事件与两个无伤害触发事件', () =>
 test('DEPLOYABLE_ENTITY_KINDS 与 DAMAGE_KINDS 冻结且内容完整', () => {
   assert.deepEqual([...DEPLOYABLE_ENTITY_KINDS], ['portal', 'thorn', 'bee', 'wall', 'mirror']);
   assert.equal(Object.isFrozen(DEPLOYABLE_ENTITY_KINDS), true);
-  assert.equal(DAMAGE_KINDS.length, 93);
-  assert.equal(new Set(DAMAGE_KINDS).size, 93);
+  assert.equal(DAMAGE_KINDS.length, 96);
+  assert.equal(new Set(DAMAGE_KINDS).size, 96);
   for (const kind of DAMAGE_KINDS) assert.match(kind, SNAKE_CASE_RE);
   assert.equal(Object.isFrozen(DAMAGE_KINDS), true);
   for (const required of ['contact', 'sword_wave', 'mirror_shard', 'builder_siege', 'ghost_wisp']) {
@@ -767,6 +768,7 @@ test('createBallSnapshot 默认 status 归零且可空 ID 字段为 null', () =>
     surfTicks: 0,
     hasteTicks: 0,
     powerTicks: 0,
+    airborneTicks: 0,
   });
   assert.deepEqual(ball.roleState, {});
   assert.deepEqual(ball.telemetry, { kind: 'sword' });
@@ -785,6 +787,7 @@ test('ball.status 校验可空整数 ID 与非负 tick 字段', () => {
     surfTicks: 60,
     hasteTicks: 0,
     powerTicks: 0,
+    airborneTicks: 0,
   };
   assert.deepEqual(validateSnapshot(withNullIds), []);
 

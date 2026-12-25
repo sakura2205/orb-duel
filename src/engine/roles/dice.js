@@ -11,7 +11,7 @@ import { launchAngle } from '../rules/ballistics.js';
 // 插件只发射与结算骰面逻辑；爆骰归 entities.boulders（非部署物，销毁无事件）。
 // 掷骰时无存活目标：仅记账后整段提前返回（等价基线 return，跳过冲刺与爆骰结算）。
 import { BALL_RADIUS, DT } from '../../config/constants.js';
-import { othersOf } from '../rules/targeting.js';
+import { dist, enemiesOf } from '../rules/targeting.js';
 
 const ROLL_PERIOD_TICKS = 600;
 const SELF_HIT_DAMAGE = 3;
@@ -71,7 +71,7 @@ function goldRush(ctx, ball, rs) {
   const round = CROWN_VOLLEY_DELAY_TICKS.indexOf(ctx.tick - rs.jackAt);
   if (round < 0) return;
   ctx.emit('dice_volley', { ballId: ball.id, round });
-  for (const target of othersOf(ball, ctx.state)) {
+  for (const target of enemiesOf(ball, ctx.state)) {
     const angle = launchAngle(ctx, ball, target, CROWN_SPEED)
       + (round - 1) * CROWN_VOLLEY_ANGLE_OFFSET;
     ctx.launchShard(ball, ball, angle, {
@@ -118,7 +118,7 @@ export const dicePlugin = {
     const { state } = ctx;
     const tick = state.tick;
     const rs = ball.roleState;
-    const others = othersOf(ball, state);
+    const others = enemiesOf(ball, state);
     // ① 掷骰（等价基线 ready(600)，冻结/咬合暂停）
     if (ctx.ready(ball, ROLL_PERIOD_TICKS)) {
       const face = 1 + ctx.randomInt(6);
@@ -129,7 +129,7 @@ export const dicePlugin = {
       ctx.emit('dice_roll', { ballId: ball.id, face, streak: rs.run });
       const target = others
         .slice()
-        .sort((a, c) => Math.hypot(a.x - ball.x, a.y - ball.y) - Math.hypot(c.x - ball.x, c.y - ball.y))[0]
+        .sort((a, c) => dist(a, ball) - dist(c, ball))[0]
         ?? null;
       // 无存活目标：仅记账后整段返回（等价基线 return：跳过金币冲刺与爆骰结算）
       if (!target) return;

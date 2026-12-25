@@ -4,6 +4,7 @@
 // 受魅惑（被目标魅惑着）刀伤 ×0.65 向上取整；斩击后叠层清零。
 // 撞墙叠层（引擎 onWallBounce 钩子调度）。契约 helper：模块级导出 strike。
 import { applyDamage, applyImpact } from '../rules/damage.js';
+import { dist } from '../rules/targeting.js';
 
 /** 叠层门槛：0/5/10/15 → tier 0~3（等价基线 thresholds + findLastIndex）。 */
 export const THRESHOLDS = [0, 5, 10, 15];
@@ -52,7 +53,7 @@ export function strike(ctx, a, b) {
     const waveDamage = level === 3 ? 14 : 7;
     for (const t of ctx.state.balls) {
       if (t === a || t === b || !t.alive) continue;
-      if (Math.hypot(t.x - b.x, t.y - b.y) < radius) {
+      if (dist(t, b) < radius) {
         applyImpact(ctx, t, waveDamage, a, { kind: 'sword_wave' });
       }
     }

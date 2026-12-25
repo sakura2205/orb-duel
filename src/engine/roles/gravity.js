@@ -16,6 +16,7 @@
 // 实体：entities.wells（非部署物，无 deployable_destroyed）。
 import { DT } from '../../config/constants.js';
 import { keepInside } from '../rules/arena.js';
+import { dist } from '../rules/targeting.js';
 
 const ORBIT_DELAY_TICKS = 1080;
 const ORBIT_HELD_RATE = 0.75;
@@ -43,7 +44,7 @@ function isLiving(ball) {
 function absorbMass(ctx, well, owner) {
   for (const target of ctx.state.balls) {
     if (target === owner || !isLiving(target)) continue;
-    if (Math.hypot(target.x - well.x, target.y - well.y) < MASS_ABSORB_RADIUS) {
+    if (dist(target, well) < MASS_ABSORB_RADIUS) {
       well.mass = Math.min(MASS_CAP, well.mass + MASS_PER_ABSORB);
     }
   }
@@ -57,14 +58,14 @@ function swallowDeployables(ctx, well, owner, ball) {
   if (ball.roleKey === 'garden') {
     for (const thorn of [...ctx.state.entities.thorns]) {
       if (thorn.ownerId !== ball.id) continue;
-      if (Math.hypot(thorn.x - well.x, thorn.y - well.y) <= THORN_SWALLOW_RADIUS) {
+      if (dist(thorn, well) <= THORN_SWALLOW_RADIUS) {
         ctx.destroyEntity(thorn, { destroyerId: owner.id });
       }
     }
   } else if (ball.roleKey === 'portal') {
     for (const gate of [...ctx.state.entities.portals]) {
       if (gate.ownerId !== ball.id) continue;
-      if (Math.hypot(gate.x - well.x, gate.y - well.y) <= GATE_SWALLOW_RADIUS) {
+      if (dist(gate, well) <= GATE_SWALLOW_RADIUS) {
         ctx.destroyEntity(gate, { destroyerId: owner.id });
       }
     }
@@ -78,7 +79,7 @@ function collapseWell(ctx, well, owner) {
   for (const ball of ctx.state.balls) {
     if (ball === owner || !isLiving(ball)) continue;
     swallowDeployables(ctx, well, owner, ball);
-    const d = Math.hypot(well.x - ball.x, well.y - ball.y);
+    const d = dist(well, ball);
     if (d > PULL_RADIUS) continue;
     const n = coreBonus
       + Math.round(PULL_POWER * (1 - (PULL_DAMAGE_FALLOFF * d) / PULL_RADIUS))
@@ -136,7 +137,7 @@ export const gravityPlugin = {
         const target = ctx.state.balls
           .filter((other) => other !== ball && isLiving(other))
           .sort(
-            (a, b) => Math.hypot(a.x - ball.x, a.y - ball.y) - Math.hypot(b.x - ball.x, b.y - ball.y),
+            (a, b) => dist(a, ball) - dist(b, ball),
           )[0];
         if (target) {
           const center = {

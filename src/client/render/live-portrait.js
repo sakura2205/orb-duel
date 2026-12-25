@@ -1,5 +1,4 @@
 // 动态立绘：角色画成贴图后铺在网格上，用 WebGL 逐顶点变形，做出呼吸、转头、摇摆与点击反应。
-import { circle, line, poly } from './primitives.js';
 import { drawPortrait, PORTRAIT_SIZE } from './portraits.js';
 
 const TEXTURE_SIZE = 640;
@@ -7,8 +6,6 @@ const TEXTURE_SIZE = 640;
 const FIGURE_SCALE = 0.84;
 const GRID = 24;
 const GAZE_HOLD_SECONDS = 2.5;
-const BLINK_SECONDS = 0.16;
-const PROVOKED_SECONDS = 0.9;
 
 const VERTEX_SHADER = `
 attribute vec2 a_pos;
@@ -89,30 +86,6 @@ function createMesh(canvas) {
   return { gl, locations };
 }
 
-/** 斜切的眼睛与紧抿的嘴。画在生命数字的位置，颜色沿用数字颜色；坐标系为球体局部坐标。 */
-function drawFace(ctx, ink, { lookX, lookY, openness, provoked }) {
-  const pupil = ink === '#ffffff' ? '#111216' : '#ffffff';
-  ctx.save();
-  ctx.translate(lookX * 3.5, lookY * 2.5);
-  for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.translate(side * 7.5, -2);
-    ctx.scale(side, Math.max(0.12, openness));
-    // 内眼角压低、外眼角挑起；被点击时怒睁。
-    poly(ctx, ink, -5, 0, 5.5, provoked ? -6.5 : -4.2, 4.5, 1.8, -2.5, 2.8);
-    circle(ctx, 0.6 + side * lookX * 1.6, -0.4, 1.3, pupil);
-    ctx.restore();
-  }
-  if (provoked) {
-    poly(ctx, ink, -6, 5.5, 6, 5.5, 4.5, 10.5, -4.5, 10.5);
-    line(ctx, -5, 8, 5, 8, pupil, 1);
-    for (const x of [-2.5, 0, 2.5]) line(ctx, x, 5.5, x, 10.5, pupil, 1);
-  } else {
-    line(ctx, -3.5, 7.8, 3.5, 7.8, ink, 1.8);
-  }
-  ctx.restore();
-}
-
 /** 向目标值弹性靠拢的数值，用来做惯性摆动。 */
 class Spring {
   constructor(stiffness, damping) {
@@ -145,8 +118,6 @@ export class LivePortrait {
     this.lastNow = null;
     this.pointer = null;
     this.pointerAge = Infinity;
-    this.nextBlink = 1.5;
-    this.provoked = 0;
     this.onPointerMove = (e) => this.#trackPointer(e);
   }
 
@@ -174,8 +145,6 @@ export class LivePortrait {
     this.lastNow = now;
     this.time += dt;
     this.pointerAge += dt;
-    this.provoked = Math.max(0, this.provoked - dt);
-    if (this.time > this.nextBlink + BLINK_SECONDS) this.nextBlink = this.time + 1.4 + Math.random() * 3.2;
 
     const [targetX, targetY] = this.#gazeTarget();
     this.lookX.step(targetX, dt);
@@ -200,7 +169,7 @@ export class LivePortrait {
     this.mesh = createMesh(this.canvas);
     if (!this.mesh) return false;
     this.figure = createCanvas().getContext('2d');
-    this.canvas.onclick = () => this.#provoke();
+    this.canvas.onclick = () => this.#poke();
     this.lookX = new Spring(60, 13);
     this.lookY = new Spring(60, 13);
     this.lagX = new Spring(45, 5);
@@ -209,10 +178,8 @@ export class LivePortrait {
     return true;
   }
 
-  #provoke() {
-    if (this.still) return;
-    this.provoked = PROVOKED_SECONDS;
-    this.squash.velocity = 14;
+  #poke() {
+    if (!this.still) this.squash.velocity = 14;
   }
 
   #trackPointer(e) {
@@ -237,8 +204,6 @@ export class LivePortrait {
     const { gl, locations } = this.mesh;
     const t = this.time;
     const [lookX, lookY] = [this.lookX.value, this.lookY.value];
-    const blink = (t - this.nextBlink) / BLINK_SECONDS;
-    const openness = blink > 0 && blink < 1 ? Math.abs(blink * 2 - 1) : 1;
 
     const ctx = this.figure;
     const scale = (TEXTURE_SIZE / PORTRAIT_SIZE) * FIGURE_SCALE;
@@ -252,7 +217,6 @@ export class LivePortrait {
       palette: this.palette,
       sprites: this.sprites,
       time: t,
-      drawFace: (target, ink) => drawFace(target, ink, { lookX, lookY, openness, provoked: this.provoked > 0 }),
     });
 
     gl.viewport(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);

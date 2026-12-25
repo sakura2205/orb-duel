@@ -60,9 +60,41 @@
   height: auto;
 }
 
-/* Roster */
+/* Roster: ability sort bar above the cards */
+.roster {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border-default);
+}
+
+#ability-sort {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 10px 14px 0;
+}
+
+#ability-sort button {
+  flex: 1 0 auto;
+  height: 30px;
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+#ability-sort button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 #cards {
   display: grid;
+  flex: 1;
+  min-height: 0;
   grid-template-columns: repeat(var(--roster-columns), minmax(0, 1fr));
   align-content: start;
   gap: 6px;
@@ -70,11 +102,10 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  background: var(--bg-panel);
-  border-right: 1px solid var(--border-default);
 }
 
 #cards button {
+  position: relative;
   flex-direction: column;
   gap: 1px;
   height: auto;
@@ -84,6 +115,18 @@
   background: color-mix(in srgb, var(--t) 12%, #16171c);
   font-size: 12px;
   line-height: 1.25;
+}
+
+/* Grade of the axis being sorted by */
+#cards [data-grade]::after {
+  content: attr(data-grade);
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  color: var(--accent);
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 900;
 }
 
 #cards button span {
@@ -562,8 +605,17 @@
     grid-auto-flow: column;
     gap: 5px;
     padding: 8px 10px;
+  }
+
+  .roster {
     border-right: 0;
     border-bottom: 1px solid var(--border-default);
+  }
+
+  #ability-sort {
+    padding: 8px 10px 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .bio {

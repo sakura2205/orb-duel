@@ -84,6 +84,15 @@ header small {
   min-width: 0;
 }
 
+/* Boss: a full-width bar above the challengers */
+#hud .boss {
+  width: 100%;
+}
+
+#hud .boss .bar {
+  height: 10px;
+}
+
 /* Relay: one card per team, named after its colour */
 #hud .team {
   overflow: hidden;

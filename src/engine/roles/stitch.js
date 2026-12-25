@@ -1,6 +1,6 @@
 import { BALL_RADIUS, DT } from '../../config/constants.js';
 import { keepInside } from '../rules/arena.js';
-import { dist, nearestEnemies } from '../rules/targeting.js';
+import { dist, distToSegment, nearestEnemies } from '../rules/targeting.js';
 
 const PERIOD = 360;
 const MAX_PINS = 4;
@@ -16,15 +16,6 @@ function signal(ctx, ball, action, at = ball) {
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
-}
-
-function pointToSegmentDist(px, py, ax, ay, bx, by) {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const lenSq = dx * dx + dy * dy;
-  if (lenSq <= 1e-6) return Math.hypot(px - ax, py - ay);
-  const t = clamp(((px - ax) * dx + (py - ay) * dy) / lenSq, 0, 1);
-  return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
 }
 
 /** 计算相邻两针之间随缝魂师移动牵引而变角的丝线折点。 */
@@ -130,8 +121,8 @@ export const stitchPlugin = {
           if (!enemy.alive || enemy.phaseUntil > tick) continue;
           const key = `${a.id}_${b.id}_${enemy.id}`;
           if ((rs.cutHits[key] ?? 0) > tick) continue;
-          const d1 = pointToSegmentDist(enemy.x, enemy.y, a.x, a.y, mid.x, mid.y);
-          const d2 = pointToSegmentDist(enemy.x, enemy.y, mid.x, mid.y, b.x, b.y);
+          const d1 = distToSegment(enemy, a, mid);
+          const d2 = distToSegment(enemy, mid, b);
           if (Math.min(d1, d2) <= BALL_RADIUS + 4) {
             rs.cutHits[key] = tick + THREAD_COOLDOWN;
             rs.flashes.push({ x: enemy.x, y: enemy.y, tick });

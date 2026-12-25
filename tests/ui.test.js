@@ -550,8 +550,8 @@ test('全部协议事件注入 VFX/音频/震屏三大消费者零异常（全�
     assert.doesNotThrow(() => feedback.consume(events, snapshot), `FeedbackConsumer failed on ${type}`);
     count += 1;
   }
-  assert.equal(count, 110);
-  assert.equal(Object.values(EVENT_TYPES).length, 110);
+  assert.equal(count, 111);
+  assert.equal(Object.values(EVENT_TYPES).length, 111);
 });
 
 // ── ② 97 场景 × 真实组件端到端 ───────────────────────────────────────
@@ -585,7 +585,14 @@ test('97 场景全量：真实引擎×真实消费者×真实渲染器零异常�
   const itemMatch = new MatchEngine({ seed: 1, mapKey: 'chaos', items: true, seats: [{ roleKey: 'time' }, { roleKey: 'rock' }] });
   itemMatch.dispatch({ type: 'start' });
   harness.runEngine(itemMatch, { maxTicks: 900, onSnapshot: tracker.observe });
-  tracker.assertAllSeen('97 场景与道具对局');
+  // BOSS 战同理：从第二阶段开打，岩浆、岩壳、小火山、地脉与震飞都要画到。
+  const bossMatch = new MatchEngine({ seed: 1, boss: 'volcano', seats: ['shield', 'snow', 'gravity', 'mimic'].map((roleKey) => ({ roleKey })) });
+  bossMatch.dispatch({ type: 'start' });
+  const saved = bossMatch.exportState();
+  Object.assign(saved.balls.at(-1), { hp: 250 });
+  bossMatch.importState(saved);
+  harness.runEngine(bossMatch, { maxTicks: 3000, onSnapshot: tracker.observe });
+  tracker.assertAllSeen('97 场景、道具对局与 BOSS 战');
 });
 
 // ── ③ boot() 主对局端到端：27 角色全配置 + 8 球混战 ──────────────────
@@ -636,7 +643,7 @@ test('boot() 真实引擎端到端：27 角色两两配置与 8 球混战全程�
         });
         app.dispatch({ type: 'start' });
         assert.equal(app.getSnapshot().mode, 'running', `${label}: 开战后应为 running`);
-        for (let frame = 0; frame < 110; frame++) {
+        for (let frame = 0; frame < 111; frame++) {
           now += 80;
           app.tickFrame(now);
           assertNoBadText(root, `${label} frame#${frame}`);

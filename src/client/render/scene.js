@@ -1,6 +1,7 @@
 // 8 层确定性 Canvas 2D 渲染管线（L0–L7，零 DOM 读取、零 canvas.style 写入、零快照修改）。
 import { BALL_RADIUS, TICK_HZ } from '../../config/constants.js';
 import { TRAINING_DUMMY } from '../../config/catalog.js';
+import { AIRBORNE_TICKS, BOSS_UNIT_BY_KEY } from '../../config/bosses.js';
 import { TRAIL_LENGTH } from '../../config/balance.js';
 import { resolveArena } from '../../config/custom-map.js';
 import { TEAM_BY_KEY } from '../../config/teams.js';
@@ -10,6 +11,7 @@ import { winnerName } from '../design/winner.js';
 import { RoleVisualRegistry } from '../roles/index.js';
 import { recolorSprites, withRecolor } from './recolor.js';
 import { ITEM_COLORS, drawPickup } from './pickups.js';
+import { drawLavaBombs, drawLavaGround } from './lava.js';
 import { SpriteCache } from './sprites.js';
 import { clipToOutline, drawOutline, drawTerrain } from './terrain.js';
 import {
@@ -36,6 +38,7 @@ const SPARK_HOT_TICKS = 240;
 const CHARM_LIFE_TICKS = 300;
 const OVERHEAD_FLIP_Y = 76;
 const TEAM_RING_RADIUS = BALL_RADIUS + 6;
+const AIRBORNE_HOP = 70;
 
 function resolveTargetAngle(ball, aliveBalls) {
   let target = null;
@@ -74,11 +77,23 @@ function drawTrainingDummy(ctx, ball) {
   ctx.fillRect(-r, r + 6, left, 5);
 }
 
+/** 被震飞的球抬离地面，原处留下影子；返回抬起的高度。 */
+function liftAirborne(ctx, ball) {
+  const left = ball.status?.airborneTicks ?? 0;
+  if (!left) return 0;
+  const height = Math.sin((Math.PI * left) / AIRBORNE_TICKS);
+  ctx.save();
+  ctx.globalAlpha = 0.4 - 0.2 * height;
+  circle(ctx, ball.x, ball.y, ball.radius * (1 - 0.3 * height), '#000000');
+  ctx.restore();
+  return AIRBORNE_HOP * height;
+}
+
 function drawClampedOverheadStack(ctx, ball, snapshot, vfx, time) {
   const st = ball.status ?? {};
   const flipDown = ball.y < OVERHEAD_FLIP_Y;
   const dir = flipDown ? 1 : -1;
-  let offset = 46;
+  let offset = ball.radius + 18;
 
   const allocY = (step = 24) => {
     const y = ball.y + dir * offset;
@@ -201,6 +216,8 @@ export class ArenaRenderer {
     ctx.save();
     clipToOutline(ctx, outline);
     drawTerrain(ctx, terrain, time);
+    const lava = snapshot.entities?.lava ?? [];
+    drawLavaGround(ctx, lava, snapshot.tick);
     drawOutline(ctx, outline);
     for (const ball of balls) {
       // 场景预置的场地物仍由原视觉插件绘制，木桩自身没有角色外观。
@@ -245,7 +262,7 @@ export class ArenaRenderer {
           ? resolveTargetAngle(ball, aliveBalls)
           : (ball.facingAngle ?? 0);
         ctx.save();
-        ctx.translate(ball.x, ball.y);
+        ctx.translate(ball.x, ball.y - liftAirborne(ctx, ball));
         if (ball.roleKey === TRAINING_DUMMY.key) {
           drawTrainingDummy(ctx, ball);
         } else if (plugin?.drawBody) {
@@ -276,6 +293,7 @@ export class ArenaRenderer {
       paint(plugin, 'drawEntity', ball, { layer: 'L4' });
       paint(plugin, 'drawForeground', ball, { layer: 'L4' });
     }
+    drawLavaBombs(ctx, lava, snapshot.tick);
     this.#drawTransientL4Vfx(ctx, vfxStore, ballsById);
     ctx.restore();
 
@@ -301,7 +319,8 @@ export class ArenaRenderer {
     // 24 点球体拖尾
     for (const ball of aliveBalls) {
       const st = ball.status ?? {};
-      if (ball.roleKey === TRAINING_DUMMY.key || ball.telemetry?.diveTicks > 0) continue;
+      if (ball.roleKey === TRAINING_DUMMY.key || BOSS_UNIT_BY_KEY[ball.roleKey]) continue;
+      if (ball.telemetry?.diveTicks > 0 || st.airborneTicks > 0) continue;
       if (st.grappleTargetId != null || st.grappledById != null || st.frozenTicks > 0) continue;
       const col = paletteById.get(ball.id).accent;
       const trail = vfxStore?.trails?.get?.(ball.id);

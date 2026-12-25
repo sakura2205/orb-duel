@@ -1,3 +1,4 @@
+import { BOSS_BY_KEY, BOSS_UNIT_BY_KEY } from '../../config/bosses.js';
 import { ROLE_BY_KEY } from '../../config/catalog.js';
 import { TEAM_BY_KEY } from '../../config/teams.js';
 import { ROLE_PALETTE, getSeatPalettes } from '../design/palette.js';
@@ -60,12 +61,16 @@ function renderStatus(root, el, ball, text) {
   }
 }
 
-/** 血量卡对应的球：各自为战时每颗一张；组队时每队一张，显示最后上场的那颗。 */
+/** 血量卡对应的球：各自为战时每颗一张；组队时每队一张，显示最后上场的那颗；BOSS 占最前一张，随从不列。 */
 function cardBalls(balls) {
   const cards = new Map();
-  for (const ball of balls) cards.set(TEAM_BY_KEY[ball.factionId] ? ball.factionId : ball.id, ball);
+  for (const ball of balls) {
+    if (BOSS_UNIT_BY_KEY[ball.roleKey] && !BOSS_BY_KEY[ball.roleKey]) continue;
+    cards.set(TEAM_BY_KEY[ball.factionId] ? ball.factionId : ball.id, ball);
+  }
   // 按座位排序：旧球移出快照后，队伍的左右次序仍不变。
-  return [...cards.values()].sort((a, b) => a.slotIndex - b.slotIndex);
+  const orderOf = ({ roleKey, slotIndex }) => (BOSS_BY_KEY[roleKey] ? -1 : slotIndex);
+  return [...cards.values()].sort((a, b) => orderOf(a) - orderOf(b));
 }
 
 export class HudView {
@@ -155,7 +160,9 @@ export class HudView {
 
     const hud = this.byId('hud');
     if (hud) {
-      hud.className = balls.length >= 3 ? `squad size-${balls.length}` : '';
+      const boss = BOSS_BY_KEY[balls[0]?.roleKey];
+      const count = balls.length - (boss ? 1 : 0);
+      hud.className = count >= 3 ? `squad size-${count}` : '';
       const roleCounts = new Map();
       for (const ball of balls) {
         roleCounts.set(ball.roleKey, (roleCounts.get(ball.roleKey) ?? 0) + 1);
@@ -170,20 +177,20 @@ export class HudView {
         parent.appendChild(el);
         return el;
       };
-      hud.style?.setProperty?.('--count', String(balls.length));
+      hud.style?.setProperty?.('--count', String(count));
       hud.replaceChildren();
       for (let i = 0; i < balls.length; i += 1) {
         const ball = balls[i];
-        const meta = ROLE_BY_KEY[ball.roleKey];
+        const meta = ROLE_BY_KEY[ball.roleKey] ?? BOSS_BY_KEY[ball.roleKey];
         const baseName = meta?.name ?? ball.roleKey;
-        const count = roleCounts.get(ball.roleKey) ?? 1;
+        const sameRoleCount = roleCounts.get(ball.roleKey) ?? 1;
         const ordinal = (seenRole.get(ball.roleKey) ?? 0) + 1;
         seenRole.set(ball.roleKey, ordinal);
-        const displayName = count > 1 ? `${baseName} #${ordinal}` : baseName;
+        const displayName = sameRoleCount > 1 ? `${baseName} #${ordinal}` : baseName;
         const uiColor =
-          (ordinal > 1 ? seatPalettes[i] : this.palette?.[ball.roleKey])?.uiText ?? meta?.color ?? '#ffffff';
-        const isRight = balls.length === 2 && i === 1;
-        const fighterClass = isRight ? 'fighter right' : 'fighter';
+          (ordinal > 1 || meta === boss ? seatPalettes[i] : this.palette?.[ball.roleKey])?.uiText ?? meta?.color ?? '#ffffff';
+        const isRight = balls.length === 2 && !boss && i === 1;
+        const fighterClass = `fighter${isRight ? ' right' : ''}${meta === boss ? ' boss' : ''}`;
         const maxHp = Math.max(0, Math.round(ball.maxHp ?? 0));
 
         const fighter = add(hud, 'div', fighterClass);

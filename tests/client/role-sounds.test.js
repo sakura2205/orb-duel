@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { AudioConsumer } from '../../src/client/audio/consumer.js';
+import { BOSS_VISUAL_PLUGINS } from '../../src/client/bosses/volcano.js';
 import { ROLE_VISUAL_PLUGINS, RoleVisualRegistry } from '../../src/client/roles/index.js';
 import { ROLE_CATALOG } from '../../src/config/catalog.js';
 import { MatchEngine } from '../../src/engine/MatchEngine.js';
@@ -9,7 +10,7 @@ import { SCENARIOS } from '../../src/engine/scenarios/presets.js';
 import { EVENT_TYPES } from '../../src/protocol/events.js';
 
 const EVENT_NAMES = new Set(Object.values(EVENT_TYPES));
-const skillEntries = ROLE_VISUAL_PLUGINS.flatMap(({ roleKey, audioProfile }) => (
+const skillEntries = [...ROLE_VISUAL_PLUGINS, BOSS_VISUAL_PLUGINS[0]].flatMap(({ roleKey, audioProfile }) => (
   Object.entries(audioProfile.skills ?? {}).map(([key, voices]) => ({ roleKey, key, voices }))
 ));
 

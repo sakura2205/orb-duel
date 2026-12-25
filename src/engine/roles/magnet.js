@@ -12,6 +12,7 @@ import { launchAngle, returnAngle } from '../rules/ballistics.js';
 import { TRAINING_DUMMY } from '../../config/catalog.js';
 import { BALL_RADIUS, TICK_HZ } from '../../config/constants.js';
 import { applyDamage, releaseGrapple } from '../rules/damage.js';
+import { dist } from '../rules/targeting.js';
 
 const MAGNET_COOLDOWN_TICKS = 780;
 const OUTBOUND_DAMAGE = 12;
@@ -64,7 +65,7 @@ export const magnetPlugin = {
       if (ball.frozenTicks > 0 || ball.grappledById != null || rs.flux < MAGNET_COOLDOWN_TICKS) return;
       const target = state.balls
         .filter((other) => other !== ball && isAlive(other))
-        .sort((a, b) => Math.hypot(a.x - ball.x, a.y - ball.y) - Math.hypot(b.x - ball.x, b.y - ball.y))[0];
+        .sort((a, b) => dist(a, ball) - dist(b, ball))[0];
       if (!target) return;
       rs.flux = 0;
       disc = ctx.spawnEntity('missiles', {
@@ -128,12 +129,12 @@ export function advanceDisc(ball, ctx, disc) {
   disc.tail.unshift([disc.x, disc.y]);
   if (disc.tail.length > 10) disc.tail.pop();
   const slowed = state.entities.wells.some(
-    (well) => wellActive(well) && Math.hypot(disc.x - well.x, disc.y - well.y) < WELL_HORIZON,
+    (well) => wellActive(well) && dist(disc, well) < WELL_HORIZON,
   );
   // 去程进入黑洞核心：立即折返并清空命中表（当帧不位移不结算，等价基线 continue）
   if (!disc.back
     && state.entities.wells.some(
-      (well) => wellActive(well) && Math.hypot(disc.x - well.x, disc.y - well.y) < WELL_CORE_RANGE,
+      (well) => wellActive(well) && dist(disc, well) < WELL_CORE_RANGE,
     )) {
     turnBack(ball, ctx, disc);
     return;
@@ -153,7 +154,7 @@ export function advanceDisc(ball, ctx, disc) {
   // ⑤ 磁盘命中（基线无阵营过滤；命中过的不重复结算）
   for (const target of state.balls) {
     if (target === ball || !isAlive(target) || disc.hitIds[target.id]) continue;
-    if (Math.hypot(disc.x - target.x, disc.y - target.y) > BALL_RADIUS + DISC_HIT_PADDING) continue;
+    if (dist(disc, target) > BALL_RADIUS + DISC_HIT_PADDING) continue;
     disc.hitIds[target.id] = true;
     // 折返时已清空 hitIds，回程每名敌人只奖励一次。
     if (disc.back && ball.roleKey === 'magnet' && target.factionId !== ball.factionId) {
@@ -177,7 +178,7 @@ export function advanceDisc(ball, ctx, disc) {
   if (!ball.alive) return;
   // ⑥ 回收 / 折返判定
   if (disc.back) {
-    if (Math.hypot(disc.x - ball.x, disc.y - ball.y) <= BALL_RADIUS) {
+    if (dist(disc, ball) <= BALL_RADIUS) {
       if (ball.roleKey === 'magnet') {
         rs.flux = Math.min(MAGNET_COOLDOWN_TICKS, rs.flux + CATCH_BONUS_TICKS);
       }

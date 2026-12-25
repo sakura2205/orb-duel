@@ -10,9 +10,9 @@ const SCALE_MIN = 0.6;
 const SCALE_MAX = 2.5;
 
 /** 该位置离边框至少 margin、离障碍至少 clearance。 */
-export function isOpenSpot({ width, height, edges, terrain }, { x, y }, margin, clearance = margin) {
+export function isOpenSpot({ width, height, edges, terrain, entities }, { x, y }, margin, clearance = margin) {
   return x >= margin && y >= margin && x <= width - margin && y <= height - margin
-    && isClear(terrain, x, y, clearance) && isInside(edges, x, y, margin);
+    && isClear(terrain, x, y, clearance) && isClear(entities.lava, x, y, clearance) && isInside(edges, x, y, margin);
 }
 
 /** 离边框至少 margin、离障碍至少 clearance 的随机位置；连续找不到时返回 null。 */

@@ -1,9 +1,9 @@
-// 地形规则：障碍反弹、地面加减速、传送带位移与熔岩灼伤。
+// 地形规则：障碍反弹（含岩浆冷却成的岩壳）、地面加减速、传送带位移与熔岩灼伤。
 // 地形列表由 config/custom-map.js 的 resolveArena 换算得到，存放在 state.terrain，对局中不变。
 import { BALL_RADIUS, BASE_SPEED, DT } from '../../config/constants.js';
 import { reflect } from './arena.js';
 
-const SOLID_KINDS = new Set(['pillar', 'wall', 'bumper']);
+const SOLID_KINDS = new Set(['pillar', 'wall', 'bumper', 'crust']);
 /** 出生点与道具要避开的地形。 */
 const AVOIDED_KINDS = new Set([...SOLID_KINDS, 'lava', 'portal']);
 const GROUND_PACE = { ice: 1.3, swamp: 0.6 };
@@ -14,6 +14,8 @@ const BUMPER_SPREAD = 0.7;
 const BOUNCE_LOCK_TICKS = 18;
 const LAVA_PERIOD_TICKS = 60;
 const LAVA_DAMAGE = 3;
+/** 岩壳被小球撞这么多次后碎掉。 */
+const CRUST_HITS = 3;
 
 /** 点到地形边缘的带符号距离（内部为负）与朝外的单位法线。 */
 function surface(item, x, y) {
@@ -48,6 +50,11 @@ function surfaceAt(item, dx, dy) {
 
 function standsOn(item, ball) {
   return surface(item, ball.x, ball.y).gap < 0;
+}
+
+/** 球的身体是否碰到这块地形。 */
+export function coversBall(item, ball) {
+  return surface(item, ball.x, ball.y).gap < ball.radius;
 }
 
 /** 该点放一颗球是否会与障碍重叠。 */
@@ -124,10 +131,23 @@ function kick(ctx, ball, { normalX, normalY }) {
   ball.vy = Math.sin(angle) * speed;
 }
 
-/** 半径为 radius 的物体与障碍碰撞：推出重叠并反弹。返回最后一次反弹的接触面，没有则返回 null。 */
+/** 岩壳碎掉，从场上消失。 */
+export function crumble(ctx, crust) {
+  ctx.emit('volcano_erupt', { ballId: crust.ownerId, action: 'crumble', x: crust.x, y: crust.y });
+  ctx.destroyEntity(crust, { silent: true });
+}
+
+function crack(ctx, crust) {
+  crust.hits += 1;
+  if (crust.hits >= CRUST_HITS) crumble(ctx, crust);
+  else ctx.emit('volcano_erupt', { ballId: crust.ownerId, action: 'crack', x: crust.x, y: crust.y });
+}
+
+/** 半径为 radius 的物体与障碍碰撞：推出重叠并反弹。返回最后一次反弹的接触面与障碍，没有则返回 null。 */
 export function bounceBodyOffSolids(ctx, body, radius) {
   let hit = null;
-  for (const item of ctx.state.terrain) {
+  const { terrain, entities } = ctx.state;
+  for (const item of entities.lava.length ? [...terrain, ...entities.lava] : terrain) {
     if (!SOLID_KINDS.has(item.kind)) continue;
     const contact = surface(item, body.x, body.y);
     if (contact.gap >= radius) continue;
@@ -136,7 +156,7 @@ export function bounceBodyOffSolids(ctx, body, radius) {
     if (body.vx * contact.normalX + body.vy * contact.normalY >= 0) continue;
     if (item.kind === 'bumper') kick(ctx, body, contact);
     else reflect(body, contact);
-    hit = contact;
+    hit = { ...contact, item };
   }
   return hit;
 }
@@ -146,6 +166,7 @@ export function bounceOffSolids(ctx, ball) {
   const hit = bounceBodyOffSolids(ctx, ball, BALL_RADIUS);
   if (!hit || ball.solidLockUntil > ctx.tick) return null;
   ball.solidLockUntil = ctx.tick + BOUNCE_LOCK_TICKS;
+  if (hit.item.kind === 'crust') crack(ctx, hit.item);
   return { normalX: hit.normalX, normalY: hit.normalY };
 }
 
