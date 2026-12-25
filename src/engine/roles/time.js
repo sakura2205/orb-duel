@@ -91,7 +91,7 @@ export const timePlugin = {
     const rs = ball.roleState;
     // ① 充能：冻结与咬合均暂停（等价基线）
     if (ball.frozenTicks <= 0 && ball.grappledById == null) {
-      rs.sand = Math.min(TIME_COOLDOWN_TICKS, rs.sand + 1);
+      rs.sand = Math.min(TIME_COOLDOWN_TICKS, rs.sand + ctx.cooldownStep(ball));
     }
     // ② 时印倒计时（冻结/咬合中也照常流逝，等价基线顺序）
     const mark = state.entities.timeMarks.find((m) => m.ownerId === ball.id);

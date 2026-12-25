@@ -143,7 +143,7 @@ export const frostPlugin = {
     if (ball.frozenTicks <= 0 && rs.thawedTick !== tick) {
       rs.charge = Math.min(
         CHARGE_DELAY_TICKS,
-        rs.charge + (ball.grappledById != null ? CHARGE_HELD_RATE : 1),
+        rs.charge + (ball.grappledById != null ? CHARGE_HELD_RATE : 1) * ctx.cooldownStep(ball),
       );
       // 被咬合只充能不放（等价基线 held continue）；无目标时满充保持（等价基线不重置 charge）
       if (ball.grappledById == null && rs.charge >= CHARGE_DELAY_TICKS) {

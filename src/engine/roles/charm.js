@@ -91,7 +91,7 @@ export function processCharms(ctx) {
     const rs = p.roleState;
     const eligible = t => t.factionId !== p.factionId && t.alive && t.grappleTargetId == null
       && t.grappledById == null && t.frozenTicks <= 0 && !isCharmed(t, tick);
-    if (p.frozenTicks <= 0 && p.grappledById == null && ++rs.waitLove >= LOVE_DELAY) {
+    if (p.frozenTicks <= 0 && p.grappledById == null && (rs.waitLove += ctx.cooldownStep(p)) >= LOVE_DELAY) {
       const choices = state.balls.filter(eligible);
       if (choices.length) {
         const angle = launchAngle(ctx, p, ctx.pickRandom(choices), 700, 0.11);

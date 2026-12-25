@@ -2,11 +2,14 @@
 import { BALL_RADIUS, TICK_HZ } from '../../config/constants.js';
 import { ROLE_BY_KEY, TRAINING_DUMMY } from '../../config/catalog.js';
 import { TRAIL_LENGTH } from '../../config/balance.js';
+import { DEFAULT_MAP_KEY, resolveTerrain } from '../../config/maps.js';
 import { ROLE_PALETTE, getRolePalette, getSeatPalettes } from '../design/palette.js';
 import { DEFAULT_VISUAL_FLAGS } from '../design/visual-flags.js';
 import { RoleVisualRegistry } from '../roles/index.js';
 import { recolorSprites, withRecolor } from './recolor.js';
+import { ITEM_COLORS, drawPickup } from './pickups.js';
 import { SpriteCache } from './sprites.js';
+import { drawTerrain } from './terrain.js';
 import {
   TAU,
   circle,
@@ -189,7 +192,8 @@ export class ArenaRenderer {
       ctx.translate(shake.x, shake.y);
     }
 
-    // ── L1: 地面持续区域与预警标记 ──────────────────────────────────────
+    // ── L1: 地形、地面持续区域与预警标记 ────────────────────────────────
+    drawTerrain(ctx, resolveTerrain(snapshot.mapKey ?? DEFAULT_MAP_KEY, width, height), time);
     for (const ball of balls) {
       // 场景预置的场地物仍由原视觉插件绘制，木桩自身没有角色外观。
       if (ball.roleKey === TRAINING_DUMMY.key) {
@@ -208,7 +212,8 @@ export class ArenaRenderer {
     // ── L2: 24 点球体拖尾、击退速度线（在拖尾之上）、镜像对称虚线 ────────
     this.#drawTrailsAndMotion(ctx, aliveBalls, paletteById, snapshot, vfxStore, time);
 
-    // ── L3a: 实体召唤物与障碍（墙、子球、镜像分身、蜜蜂）────────────────
+    // ── L3a: 道具、实体召唤物与障碍（墙、子球、镜像分身、蜜蜂）──────────
+    for (const pickup of snapshot.entities?.pickups ?? []) drawPickup(ctx, pickup, snapshot.tick);
     for (const ball of aliveBalls) {
       if (!L3A_DEPLOYABLE_ROLES.has(ball.roleKey)) continue;
       paint(this.registry?.get?.(ball.roleKey), 'drawEntity', ball, { layer: 'L3a' });
@@ -421,6 +426,19 @@ export class ArenaRenderer {
         ring(ctx, ball.x, ball.y, 34, '#ffcb6b99', 2);
         ctx.setLineDash([]);
         ctx.restore();
+      }
+
+      // 道具增益：疾速与强攻各占半圈旋转弧
+      for (const [ticks, color, start] of [
+        [st.hasteTicks, ITEM_COLORS.haste, 0],
+        [st.powerTicks, ITEM_COLORS.power, Math.PI],
+      ]) {
+        if (!(ticks > 0)) continue;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, 37, start + time * 5, start + time * 5 + 2.4);
+        ctx.stroke();
       }
 
       // 霜法师冻结八边形外壳

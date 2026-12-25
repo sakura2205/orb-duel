@@ -84,7 +84,8 @@ export const MATCH_MODES = Object.freeze(['ready', 'running', 'paused', 'ended']
  *   grappleTargetId（本球正在抓取/追逐的目标球 id）、grappledById（正在抓取本球的球 id）。
  * - 非负整数字段（默认 0）：frozenTicks、stasisTicks、charmedTicks、invulnerableTicks、
  *   phasedTicks、chillStacks、sparkTicks、plagueTicks、pushTicks（击退剩余）、
- *   slowTicks（减速剩余）、surfTicks（翻滚/冲浪剩余）。
+ *   slowTicks（减速剩余）、surfTicks（翻滚/冲浪剩余）、hasteTicks（道具疾速剩余）、
+ *   powerTicks（道具强攻剩余）。
  */
 export const BALL_STATUS_FIELDS = Object.freeze([
   'frozenTicks',
@@ -101,6 +102,8 @@ export const BALL_STATUS_FIELDS = Object.freeze([
   'pushTicks',
   'slowTicks',
   'surfTicks',
+  'hasteTicks',
+  'powerTicks',
 ]);
 
 /** status 中取值可为 integer|null（默认 null）的字段名单（frozen）。 */

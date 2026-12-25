@@ -94,10 +94,14 @@ test('垂钓者：随机抛竿漂浮 4.5 秒（540 tick）、咬钩猛拽 13 伤
   assert.ok(biteRes.events.some((e) => e.type === 'damage' && e.kind === 'angler_yank' && e.amount === 13));
   assert.equal(biteRes.snapshot.balls[0].telemetry.hookActive, false);
 
-  // 3. 空军收竿钓起膨胀河豚：原地 14 点范围爆炸
+  // 3. 空军收竿钓起膨胀河豚：鼓气 0.5 秒（60 tick）后爆炸，14 点范围伤害
   const pufferEngine = MatchEngine.createScenarioEngine('angler:2', { seed: 103 });
-  const pufferRes = runTicks(pufferEngine, 50);
-  assert.ok(pufferRes.events.some((e) => e.type === 'angler_hook' && e.action === 'puffer'));
+  const inflating = runTicks(pufferEngine, 85);
+  assert.equal(inflating.snapshot.balls[0].roleState.puffers.length, 1);
+  assert.ok(!inflating.events.some((e) => e.type === 'damage'), '鼓气期间不造成伤害');
+  const pufferRes = runTicks(pufferEngine, 10);
+  assert.ok(pufferRes.events.some((e) => e.type === 'angler_hook' && e.action === 'puffer_blast'));
+  assert.equal(pufferRes.events.find((e) => e.type === 'area_blast').radius, 177, '爆炸半径为原来的 1.5 倍');
   assert.ok(pufferRes.events.some((e) => e.type === 'damage' && e.kind === 'angler_puffer' && e.amount === 14));
 
   // 4. 空军收竿钓起破靴子：弹墙飞出砸伤敌人 11 点
@@ -105,6 +109,29 @@ test('垂钓者：随机抛竿漂浮 4.5 秒（540 tick）、咬钩猛拽 13 伤
   const bootRes = runTicks(bootEngine, 120);
   assert.ok(bootRes.events.some((e) => e.type === 'angler_hook' && e.action === 'boot'));
   assert.ok(bootRes.events.some((e) => e.type === 'damage' && e.kind === 'angler_boot' && e.amount === 11));
+});
+
+test('垂钓者：逃出范围躲开河豚；靴子越落空越容易飞向敌人附近，仍可能落空', () => {
+  const setup = (rs, enemy) => {
+    const engine = MatchEngine.createScenarioEngine('angler:0', { seed: 5 });
+    const saved = engine.exportState();
+    Object.assign(saved.balls[0].roleState, { age: 0 }, rs);
+    Object.assign(saved.balls[1], { vx: 0, vy: 0, ...enemy });
+    engine.importState(saved);
+    return engine;
+  };
+  const puffer = { x: 200, y: 110, radius: 177, born: 0, burstTick: 60 };
+  const hurt = (x) => runTicks(setup({ puffers: [puffer] }, { x, y: 110 }), 70).events
+    .some((e) => e.type === 'damage' && e.kind === 'angler_puffer');
+  assert.equal(hurt(395), true);
+  assert.equal(hurt(415), false, '范围外不受伤');
+
+  const boot = { x: 60, y: 190, vx: 0, vy: 0, angle: 0, lifeTicks: 2 };
+  const missed = runTicks(setup({ boots: [boot], bootLuck: 0.5 }, { x: 500, y: 110 }), 3);
+  assert.equal(missed.snapshot.balls[0].roleState.bootLuck, 0.75);
+  assert.equal(missed.snapshot.balls[1].hp, missed.snapshot.balls[1].maxHp);
+  const landed = runTicks(setup({ boots: [{ ...boot, x: 500, y: 110, lifeTicks: 50 }], bootLuck: 1 }, { x: 500, y: 110 }), 1);
+  assert.equal(landed.snapshot.balls[0].roleState.bootLuck, 0.5);
 });
 
 test('裁判与垂钓者混战：同种子确定性一致且支持 JSON 存档往返续跑', () => {

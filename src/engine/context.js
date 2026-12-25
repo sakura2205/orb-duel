@@ -2,6 +2,7 @@
 // MatchEngine 构造并注入 ctx；插件经 ctx 读写状态、发射事件、增删实体、结算伤害。
 // ctx 不持有跨 tick 的私有数据（全部落在本实例 state 上，可序列化）。
 import { BALL_RADIUS } from '../config/constants.js';
+import { HASTE_COOLDOWN_STEP } from '../config/items.js';
 import { createEvent, DEPLOYABLE_ENTITY_KINDS } from '../protocol/events.js';
 import { ENTITY_COLLECTIONS } from '../protocol/snapshot.js';
 import { isAlly } from './rules/targeting.js';
@@ -145,10 +146,14 @@ export function createContext(state, pendingEvents) {
       }
       return total;
     },
+    /** 本 tick 的冷却推进量：平时为 1，拾取疾速道具期间加倍。 */
+    cooldownStep(ball) {
+      return ball.hasteUntil > state.tick ? HASTE_COOLDOWN_STEP : 1;
+    },
     /** 等价基线 ready(p, period)：被咬合/冻结时冷却暂停；就绪时清零并返回 true。 */
     ready(ball, period) {
       if (ball.grappledById != null || ball.frozenTicks > 0) return false;
-      ball.roleState.age = (ball.roleState.age ?? 0) + 1;
+      ball.roleState.age = (ball.roleState.age ?? 0) + ctx.cooldownStep(ball);
       if (ball.roleState.age < period) return false;
       ball.roleState.age = 0;
       return true;

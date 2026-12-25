@@ -1,6 +1,6 @@
-/* Settings dialog: arena size, sound and motion */
+/* Settings dialog: map, items, arena size, sound and motion */
 #config {
-  width: min(420px, 94vw);
+  width: min(520px, 94vw);
   max-height: 94dvh;
   padding: 20px 24px 24px;
   overflow: auto;
@@ -36,6 +36,36 @@
   font-family: var(--font-mono);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+}
+
+#maps {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+#maps button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  height: auto;
+  min-width: 0;
+  padding: 5px 5px 6px;
+  font-size: 13px;
+  text-align: center;
+  border-radius: var(--radius-sm);
+}
+
+#maps button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+#maps canvas {
+  width: 100%;
+  aspect-ratio: 1000 / 520;
+  background: var(--bg-arena);
 }
 
 .switch {
@@ -96,4 +126,10 @@
 
 #config > .primary {
   width: 100%;
+}
+
+@media (max-width: 480px) {
+  #maps {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }

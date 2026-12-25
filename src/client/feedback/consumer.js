@@ -127,7 +127,7 @@ export class FeedbackConsumer {
           else if (e.action === 'yellow') this.impact(2);
           break;
         case EVENT_TYPES.ANGLER_HOOK:
-          if (e.action === 'puffer') this.impact(5);
+          if (e.action === 'puffer_blast') this.impact(5);
           else if (e.action === 'bite') this.impact(4);
           break;
         case EVENT_TYPES.SHADE_SHADOW:

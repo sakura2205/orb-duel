@@ -14,8 +14,11 @@ import {
   SPAWN_LARGE_PARTY_MIN,
   SPAWN_PAD_EXTRA,
 } from '../config/balance.js';
+import { ITEM_FIRST_TICK } from '../config/items.js';
+import { DEFAULT_MAP_KEY, resolveTerrain } from '../config/maps.js';
 import { ENTITY_COLLECTIONS } from '../protocol/snapshot.js';
 import { ROLE_BY_KEY, TRAINING_DUMMY } from '../config/catalog.js';
+import { isClear, pushOutOfSolids } from './rules/terrain.js';
 
 /** 场地实体集合骨架：全部为纯记录数组（与 protocol ENTITY_COLLECTIONS 一一对应）。 */
 export function createEntityCollections() {
@@ -24,9 +27,9 @@ export function createEntityCollections() {
 
 /**
  * 出生点布局（等价复刻基线 match.js spawnPoints，随机源改为注入 rng）。
- * 前 SPAWN_ATTEMPTS 次在场地内随机撒点（保持最小间距），失败后按圆环均分兜底。
+ * 前 SPAWN_ATTEMPTS 次在场地内随机撒点（保持最小间距并避开障碍与熔岩），失败后按圆环均分兜底。
  */
-export function spawnPoints(count, width, height, rng) {
+export function spawnPoints(count, width, height, rng, terrain = []) {
   const pad = BALL_RADIUS + SPAWN_PAD_EXTRA;
   const gap = Math.max(
     4 * BALL_RADIUS,
@@ -38,16 +41,17 @@ export function spawnPoints(count, width, height, rng) {
   for (let i = 0; i < SPAWN_ATTEMPTS && pts.length < count; i++) {
     const x = pad + rng.next() * (width - 2 * pad);
     const y = pad + rng.next() * (height - 2 * pad);
-    if (pts.every((p) => Math.hypot(p.x - x, p.y - y) >= gap)) pts.push({ x, y });
+    if (isClear(terrain, x, y, BALL_RADIUS)
+      && pts.every((p) => Math.hypot(p.x - x, p.y - y) >= gap)) pts.push({ x, y });
   }
   if (pts.length === count) return pts;
   const angle = rng.next() * 2 * Math.PI;
   return Array.from({ length: count }, (_, i) => {
     const a = angle + (i * 2 * Math.PI) / count;
-    return {
+    return pushOutOfSolids(terrain, {
       x: width / 2 + (width / 2 - pad) * Math.cos(a),
       y: height / 2 + (height / 2 - pad) * Math.sin(a),
-    };
+    });
   });
 }
 
@@ -101,6 +105,11 @@ function createBall(seat, slotIndex, id, position, plugin) {
     charmUntil: -1,
     charmerId: null,
     furyUntil: -1,
+    // 道具增益（快照 hasteTicks / powerTicks 镜像）
+    hasteUntil: -1,
+    powerUntil: -1,
+    // 撞上地形障碍后，在此 tick 前不重复结算撞墙
+    solidLockUntil: -1,
     // 咬合关系（吸血鬼 bite）：引擎级双向 id，快照 grappleTargetId/grappledById 镜像
     grappleTargetId: null,
     grappledById: null,
@@ -125,12 +134,18 @@ function createBall(seat, slotIndex, id, position, plugin) {
 export function createMatchState({
   width = DEFAULT_ARENA_WIDTH,
   height = DEFAULT_ARENA_HEIGHT,
+  mapKey = DEFAULT_MAP_KEY,
+  itemsEnabled = false,
   rng,
   plugins,
 }) {
   return {
     width,
     height,
+    mapKey,
+    terrain: resolveTerrain(mapKey, width, height),
+    itemsEnabled,
+    nextItemTick: ITEM_FIRST_TICK,
     tick: 0,
     mode: 'ready',
     winnerFactionId: null,
@@ -152,7 +167,7 @@ export function createMatchState({
  * 必须在 ctx 构造完成后调用（插件初始化可能需要 ctx）。
  */
 export function spawnBalls(state, seats, ctx) {
-  const positions = spawnPoints(seats.length, state.width, state.height, state.rng);
+  const positions = spawnPoints(seats.length, state.width, state.height, state.rng, state.terrain);
   state.balls = seats.map((seat, slotIndex) => {
     const plugin = state.plugins[seat.roleKey];
     const ball = createBall(seat, slotIndex, state.nextBallId, positions[slotIndex], plugin);

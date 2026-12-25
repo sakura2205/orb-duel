@@ -57,7 +57,7 @@ export const lightningPlugin = {
   onTick(ball, ctx) {
     const rs = ball.roleState;
     if (ball.frozenTicks <= 0) {
-      rs.storm = Math.min(STORM_TIME, rs.storm + 1);
+      rs.storm = Math.min(STORM_TIME, rs.storm + ctx.cooldownStep(ball));
       rs.n = Math.floor((rs.storm * CAPACITY) / STORM_TIME);
     }
     const enemies = () => ctx.state.balls.filter(t => t.alive && t.factionId !== ball.factionId);

@@ -2,6 +2,7 @@
 // 命令是客户端 → 引擎的单向纯数据消息：全部为 plain object，可无损 JSON 序列化，
 // 不携带函数、DOM 引用或循环结构。事件名遵循全小写 snake_case；命令名按本契约定义。
 import { MIN_SEATS, MAX_SEATS } from '../config/constants.js';
+import { MAP_BY_KEY } from '../config/maps.js';
 
 /**
  * 座位配置：一个出战席的角色选择。
@@ -31,6 +32,8 @@ export const COMMAND_PAYLOAD_FIELDS = Object.freeze({
     width: '正数，场地逻辑宽度，范围 ARENA_SIZE_MIN..ARENA_SIZE_MAX',
     height: '正数，场地逻辑高度，范围 ARENA_SIZE_MIN..ARENA_SIZE_MAX',
     seats: 'SeatConfig 数组，长度 MIN_SEATS..MAX_SEATS',
+    mapKey: '可选地图 key（MAP_CATALOG），缺省为经典空场',
+    items: '可选布尔，是否刷新随机道具，缺省关闭',
     seed: '可选非负整数，重建对局时的 RNG 种子',
   }),
   start: Object.freeze({}),
@@ -100,10 +103,19 @@ function createCommand(type, payload = {}) {
  * @param {number} args.width 场地逻辑宽度。
  * @param {number} args.height 场地逻辑高度。
  * @param {SeatConfig[]} args.seats 出战座位（2～8 个）。
+ * @param {string} [args.mapKey] 地图 key。
+ * @param {boolean} [args.items] 是否刷新随机道具。
  * @returns {Readonly<object>} 冻结的 configure 命令。
  */
-export function createConfigureCommand({ width, height, seats, seed }) {
-  return createCommand(COMMAND_TYPES.CONFIGURE, { width, height, seats, ...(seed != null ? { seed } : {}) });
+export function createConfigureCommand({ width, height, seats, mapKey, items, seed }) {
+  return createCommand(COMMAND_TYPES.CONFIGURE, {
+    width,
+    height,
+    seats,
+    ...(mapKey != null ? { mapKey } : {}),
+    ...(items != null ? { items } : {}),
+    ...(seed != null ? { seed } : {}),
+  });
 }
 
 /** start：从 ready 状态开战。 */
@@ -184,6 +196,12 @@ export function validateCommand(command) {
         if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
           errors.push(`command.${key} must be a positive finite number`);
         }
+      }
+      if (command.mapKey != null && !MAP_BY_KEY[command.mapKey]) {
+        errors.push(`command.mapKey must be a MAP_CATALOG key, got ${command.mapKey}`);
+      }
+      if (command.items != null && typeof command.items !== 'boolean') {
+        errors.push('command.items must be a boolean when present');
       }
       const seats = command.seats;
       if (!Array.isArray(seats)) {

@@ -50,6 +50,49 @@ function drawBoot(ctx, boot) {
   ctx.restore();
 }
 
+/** 膨胀河豚：引信越短鼓得越圆，尖刺随之张开，外圈标出爆炸范围。 */
+function drawPuffer(ctx, puffer, tick) {
+  const p = Math.min(1, (tick - puffer.born) / (puffer.burstTick - puffer.born));
+  ctx.save();
+  ctx.translate(puffer.x, puffer.y);
+  circle(ctx, 0, 0, puffer.radius, `rgba(255, 179, 56, ${0.06 + 0.12 * p})`);
+  ctx.setLineDash([9, 9]);
+  ring(ctx, 0, 0, puffer.radius, '#ffb338', 2.5);
+  ctx.setLineDash([]);
+
+  const size = 0.55 + 0.85 * p;
+  ctx.rotate(Math.sin(tick * 0.9) * 0.1 * p);
+  ctx.scale(size, size);
+  // 尖刺、尾鳍与胸鳍
+  for (let i = 0; i < 16; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI) / 8);
+    poly(ctx, '#fff0b8', 23, -3.5, 27 + 11 * p, 0, 23, 3.5);
+    ctx.restore();
+  }
+  poly(ctx, '#e8862a', -22, 0, -41, -14, -36, 0, -41, 14);
+  poly(ctx, '#e8862a', -6, -23, 4, -36, 12, -23);
+  // 圆身：上半棕黄带斑点，下半白肚皮
+  circle(ctx, 0, 0, 26, '#f2b63a');
+  ctx.fillStyle = '#fff8e2';
+  ctx.beginPath();
+  ctx.arc(0, 0, 26, 0.12, Math.PI - 0.12);
+  ctx.quadraticCurveTo(0, -5, 25.8, 3.1);
+  ctx.fill();
+  for (const [x, y, r] of [[-13, -13, 3.6], [-3, -19, 3], [-18, -4, 2.6], [-6, -9, 2.2]]) {
+    circle(ctx, x, y, r, '#a8651c');
+  }
+  poly(ctx, '#e8862a', -8, 4, -19, 14, -4, 13);
+  // 眼睛与嘴
+  circle(ctx, 11, -8, 7.5, '#ffffff');
+  circle(ctx, 13, -8, 3.8, '#1c2430');
+  circle(ctx, 14.3, -9.6, 1.3, '#ffffff');
+  circle(ctx, 24, 4, 4.4, '#e0607a');
+  circle(ctx, 25, 4, 2, '#7a2036');
+  ring(ctx, 0, 0, 26, '#6b3d10', 2);
+  ctx.restore();
+}
+
 export const plugin = Object.freeze({
   roleKey: 'angler',
   palette: ROLE_PALETTE.angler,
@@ -110,6 +153,9 @@ export const plugin = Object.freeze({
       const rem = Math.max(0, Math.min(1, (rs.hook.endTick - snapshot.tick) / 540));
       drawBobber(ctx, rs.hook.x, rs.hook.y, time, rem);
     }
+    for (const puffer of rs.puffers ?? []) {
+      drawPuffer(ctx, puffer, snapshot.tick);
+    }
     for (const boot of rs.boots ?? []) {
       drawBoot(ctx, boot);
     }
@@ -120,13 +166,6 @@ export const plugin = Object.freeze({
       if (c.kind === 'bite') {
         line(ctx, ball.x, ball.y, c.x, c.y, '#e8fbff', 3.5 * (1 - p));
         ring(ctx, c.x, c.y, 18 + 34 * p, '#7be0ff', 4 * (1 - p));
-      } else if (c.kind === 'puffer') {
-        ring(ctx, c.x, c.y, 24 + 94 * p, '#ffe14d', 6 * (1 - p));
-        for (let i = 0; i < 10; i++) {
-          const a = (i * Math.PI) / 5;
-          const d = 16 + 75 * p;
-          circle(ctx, c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, 4.5 * (1 - p), '#ffb338');
-        }
       } else if (c.kind === 'koi') {
         const y = c.y - Math.sin(p * Math.PI) * 32;
         poly(ctx, '#ff8c33', c.x - 14, y, c.x, y - 7, c.x + 14, y, c.x, y + 7);

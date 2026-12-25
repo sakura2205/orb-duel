@@ -296,7 +296,7 @@ test('constants.js 点名常量取原版实测值', async () => {
   }
 });
 
-test('BALL_STATUS_FIELDS 覆盖 14 个字段且共享枚举数组冻结', () => {
+test('BALL_STATUS_FIELDS 覆盖 16 个字段且共享枚举数组冻结', () => {
   assert.deepEqual([...BALL_STATUS_FIELDS], [
     'frozenTicks',
     'stasisTicks',
@@ -312,6 +312,8 @@ test('BALL_STATUS_FIELDS 覆盖 14 个字段且共享枚举数组冻结', () => 
     'pushTicks',
     'slowTicks',
     'surfTicks',
+    'hasteTicks',
+    'powerTicks',
   ]);
   assert.deepEqual([...NULLABLE_BALL_STATUS_FIELDS], ['charmedById', 'grappleTargetId', 'grappledById']);
   for (const list of [BALL_STATUS_FIELDS, NULLABLE_BALL_STATUS_FIELDS, MATCH_MODES]) {
@@ -330,13 +332,13 @@ test('balance.js 壁垒与体碰基础数值与原版黄金基线一致', () => 
 
 // ── 三、事件契约 ──────────────────────────────────────────────────────
 
-test('EVENT_TYPES 全小写 snake_case、无重名、覆盖 95 个事件', () => {
+test('EVENT_TYPES 全小写 snake_case、无重名、覆盖 96 个事件', () => {
   const keys = Object.keys(EVENT_TYPES);
   const values = Object.values(EVENT_TYPES);
   assert.equal(keys.length, values.length);
   assert.equal(new Set(values).size, values.length, 'event names must be unique');
   for (const value of values) assert.match(value, SNAKE_CASE_RE, `event name "${value}"`);
-  assert.equal(values.length, 95);
+  assert.equal(values.length, 96);
 });
 
 test('事件类型覆盖生命周期点名事件与全部 27 角色前缀', () => {
@@ -482,8 +484,8 @@ test('交叉增补字段覆盖既有事件与两个无伤害触发事件', () =>
 test('DEPLOYABLE_ENTITY_KINDS 与 DAMAGE_KINDS 冻结且内容完整', () => {
   assert.deepEqual([...DEPLOYABLE_ENTITY_KINDS], ['portal', 'thorn', 'bee', 'wall', 'mirror']);
   assert.equal(Object.isFrozen(DEPLOYABLE_ENTITY_KINDS), true);
-  assert.equal(DAMAGE_KINDS.length, 72);
-  assert.equal(new Set(DAMAGE_KINDS).size, 72);
+  assert.equal(DAMAGE_KINDS.length, 73);
+  assert.equal(new Set(DAMAGE_KINDS).size, 73);
   for (const kind of DAMAGE_KINDS) assert.match(kind, SNAKE_CASE_RE);
   assert.equal(Object.isFrozen(DAMAGE_KINDS), true);
   for (const required of ['contact', 'sword_wave', 'mirror_shard', 'builder_siege', 'ghost_wisp']) {
@@ -707,6 +709,7 @@ function buildValidSnapshot() {
     elapsed: 4,
     width: 1000,
     height: 520,
+    mapKey: 'classic',
     mode: 'running',
     winnerFactionId: null,
     winnerBallId: null,
@@ -724,7 +727,7 @@ test('快照工厂产出符合契约的完整 27 角色快照', () => {
 
 test('createSnapshot 冻结结果并默认空实体集合', () => {
   const snapshot = createSnapshot({ tick: 0, elapsed: 0, width: 1000, height: 520, mode: 'ready' });
-  assert.equal(snapshot.schemaVersion, 1);
+  assert.equal(snapshot.schemaVersion, SNAPSHOT_SCHEMA_VERSION);
   assert.equal(Object.isFrozen(snapshot), true);
   for (const kind of ENTITY_COLLECTIONS) assert.deepEqual(snapshot.entities[kind], []);
   assert.deepEqual(snapshot.balls, []);
@@ -748,6 +751,8 @@ test('createBallSnapshot 默认 status 归零且可空 ID 字段为 null', () =>
     pushTicks: 0,
     slowTicks: 0,
     surfTicks: 0,
+    hasteTicks: 0,
+    powerTicks: 0,
   });
   assert.deepEqual(ball.roleState, {});
   assert.deepEqual(ball.telemetry, { kind: 'sword' });
@@ -764,6 +769,8 @@ test('ball.status 校验可空整数 ID 与非负 tick 字段', () => {
     pushTicks: 0,
     slowTicks: 120,
     surfTicks: 60,
+    hasteTicks: 0,
+    powerTicks: 0,
   };
   assert.deepEqual(validateSnapshot(withNullIds), []);
 
@@ -818,7 +825,7 @@ test('assertSerializableSnapshot 拦下冗余 teamId 与非法字段', () => {
   const badMode = { ...buildValidSnapshot(), mode: 'fighting' };
   assert.throws(() => assertSerializableSnapshot(badMode), /mode/);
 
-  const badVersion = { ...buildValidSnapshot(), schemaVersion: 2 };
+  const badVersion = { ...buildValidSnapshot(), schemaVersion: SNAPSHOT_SCHEMA_VERSION + 1 };
   assert.throws(() => assertSerializableSnapshot(badVersion), /schemaVersion/);
 
   const unknownCollection = buildValidSnapshot();

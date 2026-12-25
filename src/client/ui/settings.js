@@ -1,4 +1,4 @@
-// 设置弹窗：场地尺寸、声音与震屏开关。尺寸从下一局开始生效。
+// 设置弹窗：地图、道具、场地尺寸、声音与震屏开关。地图、道具与尺寸从下一局开始生效。
 import {
   ARENA_SIZE_MAX,
   ARENA_SIZE_MIN,
@@ -6,6 +6,8 @@ import {
   DEFAULT_ARENA_HEIGHT,
   DEFAULT_ARENA_WIDTH,
 } from '../../config/constants.js';
+import { ITEM_CATALOG } from '../../config/items.js';
+import { MapSelect } from './map-select.js';
 
 export function snapSize(value) {
   const num = Number(value);
@@ -20,6 +22,9 @@ export function snapSize(value) {
 export class SettingsView {
   constructor({ root } = {}) {
     this.root = root ?? globalThis.document ?? null;
+    this.maps = new MapSelect({ root: this.root });
+    const note = this.byId('items-note');
+    if (note) note.textContent = ITEM_CATALOG.map((item) => `${item.name}：${item.description}`).join('；') + '。';
     this.#bindEvents();
   }
 
@@ -32,7 +37,16 @@ export class SettingsView {
     if (dialog && !dialog.open) dialog.showModal();
   }
 
-  /** 当前选定的场地尺寸，供配置下一局使用。 */
+  /** 下一局的场地尺寸、地图与道具开关。 */
+  getMatchOptions() {
+    return {
+      ...this.getArenaSize(),
+      mapKey: this.maps.nextMapKey(),
+      items: Boolean(this.byId('items-toggle')?.checked),
+    };
+  }
+
+
   getArenaSize() {
     return {
       width: snapSize(this.byId('wide')?.value ?? DEFAULT_ARENA_WIDTH),
@@ -82,6 +96,7 @@ export class SettingsView {
   }
 
   destroy() {
+    this.maps.destroy();
     for (const id of ['config', 'wide', 'tall', 'landscape', 'portrait', 'square']) {
       const el = this.byId(id);
       if (!el) continue;

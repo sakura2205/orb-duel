@@ -55,7 +55,7 @@ export const magnetPlugin = {
     const rs = ball.roleState;
     // ① 充能：仅冻结暂停（咬合期间继续充能，等价基线）
     if (ball.frozenTicks <= 0) {
-      rs.flux = Math.min(MAGNET_COOLDOWN_TICKS, rs.flux + 1);
+      rs.flux = Math.min(MAGNET_COOLDOWN_TICKS, rs.flux + ctx.cooldownStep(ball));
     }
     // ② 出刃：无盘且充能满（冻结/咬合/未满均不出），目标取最近其他存活球
     let disc = state.entities.missiles.find((m) => m.kind === 'disc' && m.ownerId === ball.id) ?? null;

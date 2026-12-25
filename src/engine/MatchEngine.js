@@ -1,6 +1,6 @@
 // MatchEngine（阶段 2.1 引擎内核）：确定性对局引擎公开 API。
 // 冻结契约（前端依赖，签名不得改动）：
-// - constructor(options = { width, height, seats, seed = 1, rng, roleRegistry })
+// - constructor(options = { width, height, seats, mapKey, items, seed = 1, rng, roleRegistry })
 // - dispatch(command)：configure/start/pause/resume/reset/loadScenario/step
 // - step(ticks = 1)：120Hz 固定步推进，返回 { snapshot, events }
 // - snapshot()：冻结快照，100% 通过 assertSerializableSnapshot
@@ -18,6 +18,7 @@ import {
   PREVIEW_ARENA_HEIGHT,
   TICK_HZ,
 } from '../config/constants.js';
+import { DEFAULT_MAP_KEY, MAP_BY_KEY, resolveTerrain } from '../config/maps.js';
 import { COMMAND_TYPES, validateCommand } from '../protocol/commands.js';
 import {
   assertSerializableSnapshot,
@@ -32,7 +33,7 @@ import { createRng, createScriptedRng } from './rng.js';
 import { ROLE_PLUGINS, validateRegistryCompleteness } from './roles/index.js';
 import { buildScenarioPlan, dummyPlugin, applyCue } from './scenarios/index.js';
 
-const EXPORT_FORMAT_VERSION = 1;
+const EXPORT_FORMAT_VERSION = 2;
 
 /** 构建球体快照：内部 untilTick 绝对 tick 映射为剩余计数（BALL_STATUS_FIELDS 契约）。 */
 function buildBallSnapshot(ctx, ball) {
@@ -83,6 +84,8 @@ function buildBallSnapshot(ctx, ball) {
       pushTicks: ball.push ? Math.max(0, ball.push.untilTick - tick) : 0,
       slowTicks: Math.max(0, ball.slowUntil - tick),
       surfTicks: Math.max(0, ball.surfUntil - tick),
+      hasteTicks: Math.max(0, ball.hasteUntil - tick),
+      powerTicks: Math.max(0, ball.powerUntil - tick),
     },
     roleState: ball.roleState,
     telemetry: plugin.getTelemetry(ball, ctx),
@@ -123,8 +126,10 @@ export class MatchEngine {
     const width = options.width ?? DEFAULT_ARENA_WIDTH;
     const height = options.height ?? DEFAULT_ARENA_HEIGHT;
     const seats = options.seats ?? [{ roleKey: 'sword' }, { roleKey: 'vampire' }];
+    const mapKey = options.mapKey ?? DEFAULT_MAP_KEY;
     this.#assertArena(width, height);
     this.#assertSeats(seats);
+    if (!MAP_BY_KEY[mapKey]) throw new TypeError(`MatchEngine got unknown mapKey: ${mapKey}`);
     // 插件注册表：默认全 27 角色；注入 registry 必须覆盖全部 catalog 角色且逐个通过校验
     const registry = options.roleRegistry ?? ROLE_PLUGINS;
     const registryErrors = validateRegistryCompleteness(registry);
@@ -136,6 +141,8 @@ export class MatchEngine {
       width,
       height,
       seats: normalizeSeats(seats),
+      mapKey,
+      items: options.items ?? false,
       seed: options.seed ?? 1,
     };
     this.#buildState(options.rng ?? createRng(this.#config.seed));
@@ -175,6 +182,8 @@ export class MatchEngine {
     const state = createMatchState({
       width: this.#config.width,
       height: this.#config.height,
+      mapKey: this.#config.mapKey,
+      itemsEnabled: this.#config.items,
       rng,
       plugins: this.#registry,
     });
@@ -197,6 +206,8 @@ export class MatchEngine {
           width: command.width,
           height: command.height,
           seats: normalizeSeats(command.seats),
+          mapKey: command.mapKey ?? DEFAULT_MAP_KEY,
+          items: command.items ?? false,
           seed: command.seed ?? this.#config.seed,
         };
         this.#pendingEvents.length = 0;
@@ -235,6 +246,8 @@ export class MatchEngine {
           width: plan.width,
           height: plan.height,
           seats: plan.seats,
+          mapKey: DEFAULT_MAP_KEY,
+          items: false,
           seed: plan.seed,
         };
         this.#pendingEvents.length = 0;
@@ -292,6 +305,7 @@ export class MatchEngine {
       elapsed: state.tick / TICK_HZ,
       width: state.width,
       height: state.height,
+      mapKey: state.mapKey,
       mode: state.mode,
       winnerFactionId: state.winnerFactionId,
       winnerBallId: state.winnerBallId,
@@ -320,6 +334,9 @@ export class MatchEngine {
       mode: state.mode,
       width: state.width,
       height: state.height,
+      mapKey: state.mapKey,
+      itemsEnabled: state.itemsEnabled,
+      nextItemTick: state.nextItemTick,
       winnerFactionId: state.winnerFactionId,
       winnerBallId: state.winnerBallId,
       isDraw: state.isDraw,
@@ -347,7 +364,17 @@ export class MatchEngine {
     state.mode = MATCH_MODES.includes(saved.mode) ? saved.mode : 'ready';
     state.width = saved.width;
     state.height = saved.height;
-    this.#config = { ...this.#config, width: saved.width, height: saved.height };
+    state.mapKey = saved.mapKey;
+    state.terrain = resolveTerrain(saved.mapKey, saved.width, saved.height);
+    state.itemsEnabled = saved.itemsEnabled;
+    state.nextItemTick = saved.nextItemTick;
+    this.#config = {
+      ...this.#config,
+      width: saved.width,
+      height: saved.height,
+      mapKey: saved.mapKey,
+      items: saved.itemsEnabled,
+    };
     state.winnerFactionId = saved.winnerFactionId ?? null;
     state.winnerBallId = saved.winnerBallId ?? null;
     state.isDraw = Boolean(saved.isDraw);
