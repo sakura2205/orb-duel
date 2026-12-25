@@ -200,7 +200,7 @@ export class GameController {
       onRematch: () => this.#startRandomBrawl(),
       onOpenPicker: () => this.#openPicker(),
       onOpenSettings: () => this.settings.open(),
-      onOpenRules: () => this.rules.open(this.getSnapshot().balls.map((ball) => ball.roleKey)),
+      onOpenRules: () => this.rules.open(this.getSnapshot()),
       onOpenMenu: () => this.menu.open(),
       onRateChange: (rate) => this.setRate(rate),
       onToggleSound: () => this.#toggleSound(),

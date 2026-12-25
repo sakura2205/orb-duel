@@ -2,8 +2,14 @@
 import { DEFAULT_ARENA_HEIGHT, DEFAULT_ARENA_WIDTH } from '../../config/constants.js';
 import { DEFAULT_MAP_KEY, MAP_BY_KEY, MAP_CATALOG, resolveTerrain } from '../../config/maps.js';
 import { drawRandomMapSign, drawTerrain } from '../render/terrain.js';
+import { renderMapGuide } from './map-guide.js';
 
-const RANDOM_MAP = Object.freeze({ key: 'random', name: '随机', description: '每一局随机换一张有地形的地图。' });
+const RANDOM_MAP = Object.freeze({
+  key: 'random',
+  name: '随机',
+  description: '每一局随机换一张有地形的地图，下面的地形都可能出现。',
+  terrain: MAP_CATALOG.flatMap((map) => map.terrain),
+});
 const CHOICES = [...MAP_CATALOG, RANDOM_MAP];
 const THUMB_SCALE = 0.24;
 
@@ -22,7 +28,10 @@ export class MapSelect {
   constructor({ root, random = Math.random }) {
     this.random = random;
     this.list = root?.getElementById?.('maps') ?? null;
-    this.note = root?.getElementById?.('map-note') ?? null;
+    this.guide = {
+      note: root?.getElementById?.('map-note') ?? null,
+      legend: root?.getElementById?.('map-legend') ?? null,
+    };
     this.shortcut = root?.getElementById?.('picker-settings') ?? null;
     this.#render();
     this.select(DEFAULT_MAP_KEY);
@@ -33,7 +42,7 @@ export class MapSelect {
     for (const button of this.list?.children ?? []) {
       button.setAttribute('aria-pressed', String(button.dataset.map === key));
     }
-    if (this.note) this.note.textContent = this.selected.description;
+    renderMapGuide(this.guide, this.selected);
     if (this.shortcut) this.shortcut.textContent = `地图：${this.selected.name} · 设置`;
   }
 
