@@ -1,4 +1,4 @@
-/* Settings dialog: map, items, arena size, sound and motion */
+/* Settings dialog: items, sound and motion */
 #config {
   width: min(520px, 94vw);
   max-height: 94dvh;
@@ -16,90 +16,9 @@
   font-weight: 800;
 }
 
-#config h3 {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin: 0 0 8px;
-  font-size: 15px;
-  font-weight: 700;
-}
-
 #config section {
   padding: 14px 0;
   border-top: 1px solid var(--border-default);
-}
-
-#ratio,
-#config output {
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-#maps {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
-}
-
-#maps button {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  height: auto;
-  min-width: 0;
-  padding: 5px 5px 6px;
-  font-size: 13px;
-  text-align: center;
-  border-radius: var(--radius-sm);
-}
-
-#maps button[aria-pressed='true'] {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-#maps canvas {
-  width: 100%;
-  aspect-ratio: 1000 / 520;
-  background: var(--bg-arena);
-}
-
-.switch {
-  display: flex;
-  gap: 6px;
-  margin: 6px 0;
-}
-
-.switch button {
-  flex: 1;
-  height: 38px;
-  padding: 0 6px;
-  font-size: 14px;
-  border-radius: var(--radius-sm);
-}
-
-.switch button[aria-pressed='true'] {
-  color: var(--accent);
-  background: #342f18;
-  border-color: #827133;
-}
-
-#config label {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 10px;
-  font-size: 14px;
-  color: var(--ink-secondary);
-}
-
-#config input[type='range'] {
-  display: block;
-  width: 100%;
-  margin: 4px 0;
 }
 
 #config p {
@@ -109,11 +28,13 @@
 }
 
 #config label.check {
+  display: flex;
   justify-content: flex-start;
   align-items: center;
   gap: 10px;
   min-height: 36px;
-  margin: 0;
+  font-size: 14px;
+  color: var(--ink-secondary);
   cursor: pointer;
 }
 
@@ -126,10 +47,4 @@
 
 #config > .primary {
   width: 100%;
-}
-
-@media (max-width: 480px) {
-  #maps {
-    grid-template-columns: repeat(3, 1fr);
-  }
 }

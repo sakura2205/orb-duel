@@ -400,6 +400,7 @@ function buildAll80ProtocolEvents() {
     dice_volley: { tick, ballId: 17, round: 1 },
     skill_hit: { tick, sourceId: 1, targetId: 2, kind: 'portal_beam', x: 200, y: 120 },
     item_pickup: { tick, ballId: 1, item: 'heal', x: 300, y: 300 },
+    terrain_warp: { tick, ballId: 1, fromX: 300, fromY: 300, toX: 600, toY: 200 },
     area_blast: { tick, ownerId: 23, roleKey: 'brew', x: 420, y: 410, radius: 145, variant: 'red_blue', durationTicks: 48, impactPower: 4 },
   };
 

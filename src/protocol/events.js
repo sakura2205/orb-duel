@@ -114,6 +114,9 @@ export const EVENT_TYPES = Object.freeze({
 
   // 随机道具
   ITEM_PICKUP: 'item_pickup',
+
+  // 地形
+  TERRAIN_WARP: 'terrain_warp',
 });
 
 /**
@@ -265,6 +268,7 @@ export const EVENT_PAYLOAD_FIELDS = Object.freeze({
   dice_volley: Object.freeze({ tick: 'number', ballId: 'number', round: 'number' }),
   skill_hit: Object.freeze({ tick: 'number', sourceId: 'number', targetId: 'number', kind: 'string', x: 'number', y: 'number' }),
   item_pickup: Object.freeze({ tick: 'number', ballId: 'number', item: 'string', x: 'number', y: 'number' }),
+  terrain_warp: Object.freeze({ tick: 'number', ballId: 'number', fromX: 'number', fromY: 'number', toX: 'number', toY: 'number' }),
   area_blast: Object.freeze({ tick: 'number', ownerId: ['number', 'null'], roleKey: 'string', x: 'number', y: 'number', radius: 'number', variant: 'string', durationTicks: 'number', impactPower: 'number' }),
 });
 

@@ -1,9 +1,11 @@
 // 地形规则：障碍反弹、地面加减速、传送带位移与熔岩灼伤。
-// 地形列表由 config/maps.js 换算得到，存放在 state.terrain，对局中不变。
+// 地形列表由 config/custom-map.js 的 resolveArena 换算得到，存放在 state.terrain，对局中不变。
 import { BALL_RADIUS, BASE_SPEED, DT } from '../../config/constants.js';
 import { reflect } from './arena.js';
 
 const SOLID_KINDS = new Set(['pillar', 'wall', 'bumper']);
+/** 出生点与道具要避开的地形。 */
+const AVOIDED_KINDS = new Set([...SOLID_KINDS, 'lava', 'portal']);
 const GROUND_PACE = { ice: 1.3, swamp: 0.6 };
 const BELT_SPEED = 110;
 const BUMPER_SPEED = BASE_SPEED * 1.5;
@@ -17,6 +19,16 @@ const LAVA_DAMAGE = 3;
 function surface(item, x, y) {
   const dx = x - item.x;
   const dy = y - item.y;
+  if (!item.angle) return surfaceAt(item, dx, dy);
+  // 斜放的矩形：换到自身朝向里计算，再把法线转回来
+  const cos = Math.cos(item.angle);
+  const sin = Math.sin(item.angle);
+  const { gap, normalX, normalY } = surfaceAt(item, dx * cos + dy * sin, dy * cos - dx * sin);
+  return { gap, normalX: normalX * cos - normalY * sin, normalY: normalX * sin + normalY * cos };
+}
+
+/** 相对地形中心 (dx, dy) 处的边缘距离与法线，不考虑旋转。 */
+function surfaceAt(item, dx, dy) {
   if (item.r) {
     const d = Math.hypot(dx, dy);
     return { gap: d - item.r, normalX: d ? dx / d : 1, normalY: d ? dy / d : 0 };
@@ -38,10 +50,20 @@ function standsOn(item, ball) {
   return surface(item, ball.x, ball.y).gap < 0;
 }
 
-/** 该点是否避开了全部障碍与熔岩，且至少留出 margin 的距离。 */
+/** 该点放一颗球是否会与障碍重叠。 */
+export function isBlocked(terrain, x, y) {
+  return terrain.some((item) => SOLID_KINDS.has(item.kind) && surface(item, x, y).gap < BALL_RADIUS);
+}
+
+/** 球心在该点时是否碰到传送门。 */
+export function isOnPortal(terrain, x, y) {
+  return terrain.some((item) => item.kind === 'portal' && surface(item, x, y).gap < 0);
+}
+
+/** 该点是否避开了全部障碍、熔岩与传送门，且至少留出 margin 的距离。 */
 export function isClear(terrain, x, y, margin) {
   return terrain.every((item) =>
-    (!SOLID_KINDS.has(item.kind) && item.kind !== 'lava') || surface(item, x, y).gap >= margin);
+    !AVOIDED_KINDS.has(item.kind) || surface(item, x, y).gap >= margin);
 }
 
 /** 把与障碍重叠的点推到障碍外（出生点兜底布局使用）。 */
@@ -72,6 +94,26 @@ export function rideBelts(terrain, ball) {
     ball.x += item.dirX * BELT_SPEED * DT;
     ball.y += item.dirY * BELT_SPEED * DT;
   }
+}
+
+/** 传送门：球心进门后从另一扇随机的门出来，走出门外才能再次触发。 */
+export function passPortals(ctx, ball) {
+  const { terrain } = ctx.state;
+  const entry = terrain.find((item) => item.kind === 'portal' && standsOn(item, ball));
+  if (!entry) {
+    ball.onPortal = false;
+    return;
+  }
+  if (ball.onPortal) return;
+  ball.onPortal = true;
+  const exits = terrain.filter((item) => item.kind === 'portal' && item !== entry);
+  if (!exits.length) return;
+  const exit = ctx.pickRandom(exits);
+  ctx.emit('terrain_warp', { ballId: ball.id, fromX: ball.x, fromY: ball.y, toX: exit.x, toY: exit.y });
+  ctx.emit('trail_reset', { ballId: ball.id, reason: 'terrain_warp' });
+  ball.x = exit.x;
+  ball.y = exit.y;
+  ball.trail = [];
 }
 
 /** 弹簧柱：朝法线附近的随机方向加速弹出。 */

@@ -17,6 +17,7 @@ export function boot(root, { seed } = {}) {
     listScenarios,
     createScenarioEngine: (scenarioId, options) =>
       MatchEngine.createScenarioEngine(scenarioId, options),
+    inspectMap: MatchEngine.inspectMap,
   });
 }
 

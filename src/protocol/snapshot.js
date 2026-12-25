@@ -10,10 +10,11 @@ import {
   NULLABLE_BALL_STATUS_FIELDS,
 } from '../config/constants.js';
 import { ROLE_BY_KEY, TRAINING_DUMMY } from '../config/catalog.js';
+import { CUSTOM_MAP_KEY } from '../config/custom-map.js';
 import { DEFAULT_MAP_KEY, MAP_BY_KEY } from '../config/maps.js';
 
 /** 快照 schema 版本。结构变更必须递增并同步校验器。 */
-export const SNAPSHOT_SCHEMA_VERSION = 2;
+export const SNAPSHOT_SCHEMA_VERSION = 3;
 
 /** 快照顶层字段白名单（frozen）。 */
 export const SNAPSHOT_TOP_FIELDS = Object.freeze([
@@ -23,6 +24,7 @@ export const SNAPSHOT_TOP_FIELDS = Object.freeze([
   'width',
   'height',
   'mapKey',
+  'customMap',
   'mode',
   'winnerFactionId',
   'winnerBallId',
@@ -187,6 +189,7 @@ export function createSnapshot({
   width,
   height,
   mapKey = DEFAULT_MAP_KEY,
+  customMap = null,
   mode,
   winnerFactionId = null,
   winnerBallId = null,
@@ -200,6 +203,7 @@ export function createSnapshot({
     width,
     height,
     mapKey,
+    customMap,
     mode,
     winnerFactionId,
     winnerBallId,
@@ -351,8 +355,8 @@ export function validateSnapshot(snapshot) {
       errors.push(`snapshot.${key} must be a positive finite number`);
     }
   }
-  if (!MAP_BY_KEY[snapshot.mapKey]) {
-    errors.push('snapshot.mapKey must be a MAP_CATALOG key');
+  if (snapshot.mapKey === CUSTOM_MAP_KEY ? !snapshot.customMap : !MAP_BY_KEY[snapshot.mapKey] || snapshot.customMap) {
+    errors.push('snapshot.mapKey must be a MAP_CATALOG key, or "custom" together with customMap');
   }
   if (!MATCH_MODES.includes(snapshot.mode)) {
     errors.push(`snapshot.mode must be one of ${MATCH_MODES.join(', ')}`);

@@ -1,10 +1,11 @@
-// 地形绘制（L1 地面层）：对局场地与设置里的地图缩略图共用。
+// 地形绘制（L1 地面层）：对局场地、地图缩略图与地图工坊共用。
 import { TAU, circle, line, poly, ring } from './primitives.js';
 
 const STONE = '#4b505e';
 const STONE_LIGHT = '#6b7284';
 const STONE_EDGE = '#cdd3e0';
 const CHEVRON_GAP = 46;
+export const PORTAL_COLOR = '#4be3c1';
 
 /** 圆形区域内的小圆点分布（比例坐标），用来画气泡与裂纹，避免每帧随机闪烁。 */
 const SPECKS = [[-0.45, -0.3, 0.09], [0.35, -0.45, 0.06], [0.1, 0.1, 0.11], [-0.25, 0.5, 0.07], [0.55, 0.3, 0.08]];
@@ -15,12 +16,16 @@ function drawPillar(ctx, { x, y, r }) {
   ring(ctx, x, y, r, STONE_EDGE, 3);
 }
 
-function drawWall(ctx, { x, y, halfX, halfY }) {
+function drawWall(ctx, { x, y, halfX, halfY, angle = 0 }) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
   ctx.fillStyle = STONE;
-  ctx.fillRect(x - halfX, y - halfY, halfX * 2, halfY * 2);
+  ctx.fillRect(-halfX, -halfY, halfX * 2, halfY * 2);
   ctx.strokeStyle = STONE_EDGE;
   ctx.lineWidth = 3;
-  ctx.strokeRect(x - halfX, y - halfY, halfX * 2, halfY * 2);
+  ctx.strokeRect(-halfX, -halfY, halfX * 2, halfY * 2);
+  ctx.restore();
 }
 
 function drawBumper(ctx, { x, y, r }, time) {
@@ -58,8 +63,10 @@ function drawLava(ctx, { x, y, r }, time) {
 
 function drawBelt(ctx, belt, time) {
   const { x, y, halfX, halfY, dirX, dirY } = belt;
-  const along = dirX ? halfX : halfY;
-  const across = dirX ? halfY : halfX;
+  // 自制地图的 halfX 始终沿输送方向；自带地图的矩形不旋转，竖向输送时长边是 halfY。
+  const upright = belt.angle === undefined && !dirX;
+  const along = upright ? halfY : halfX;
+  const across = upright ? halfX : halfY;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(Math.atan2(dirY, dirX));
@@ -80,6 +87,21 @@ function drawBelt(ctx, belt, time) {
   ctx.restore();
 }
 
+function drawPortal(ctx, { x, y, r }, time) {
+  circle(ctx, x, y, r, 'rgba(10, 46, 52, 0.85)');
+  ring(ctx, x, y, r, PORTAL_COLOR, 4);
+  ctx.lineCap = 'round';
+  for (let arm = 0; arm < 3; arm++) {
+    const angle = time * 2.2 + (arm * TAU) / 3;
+    ctx.beginPath();
+    ctx.arc(x, y, r * (0.36 + arm * 0.16), angle, angle + 2.2);
+    ctx.strokeStyle = PORTAL_COLOR;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+}
+
 const PAINTERS = {
   pillar: drawPillar,
   wall: drawWall,
@@ -88,6 +110,7 @@ const PAINTERS = {
   swamp: drawSwamp,
   lava: drawLava,
   belt: drawBelt,
+  portal: drawPortal,
 };
 
 export function drawTerrain(ctx, terrain, time = 0) {

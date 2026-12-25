@@ -1,6 +1,6 @@
 // MatchEngine（阶段 2.1 引擎内核）：确定性对局引擎公开 API。
 // 冻结契约（前端依赖，签名不得改动）：
-// - constructor(options = { width, height, seats, mapKey, items, seed = 1, rng, roleRegistry })
+// - constructor(options = { width, height, seats, mapKey, customMap, items, seed = 1, rng, roleRegistry })
 // - dispatch(command)：configure/start/pause/resume/reset/loadScenario/step
 // - step(ticks = 1)：120Hz 固定步推进，返回 { snapshot, events }
 // - snapshot()：冻结快照，100% 通过 assertSerializableSnapshot
@@ -18,8 +18,10 @@ import {
   PREVIEW_ARENA_HEIGHT,
   TICK_HZ,
 } from '../config/constants.js';
-import { DEFAULT_MAP_KEY, MAP_BY_KEY, resolveOutline, resolveTerrain } from '../config/maps.js';
+import { CUSTOM_MAP_KEY, resolveArena, validateCustomMap } from '../config/custom-map.js';
+import { DEFAULT_MAP_KEY, MAP_BY_KEY } from '../config/maps.js';
 import { edgesOf } from './rules/arena.js';
+import { inspectArena } from './rules/open-space.js';
 import { COMMAND_TYPES, validateCommand } from '../protocol/commands.js';
 import {
   assertSerializableSnapshot,
@@ -110,6 +112,14 @@ function buildEntityCollections(ctx) {
   return result;
 }
 
+/** 地图配置：自制地图优先于地图 key；数据复制并冻结，外部继续编辑不影响对局。 */
+function normalizeMap({ mapKey = DEFAULT_MAP_KEY, customMap = null }) {
+  if (!customMap) return { mapKey, customMap: null };
+  const { name, shape, width, height, corners, terrain } = structuredClone(customMap);
+  [...corners, ...terrain, corners, terrain].forEach(Object.freeze);
+  return { mapKey: CUSTOM_MAP_KEY, customMap: Object.freeze({ name, shape, width, height, corners, terrain }) };
+}
+
 function normalizeSeats(seats) {
   return seats.map((seat) => ({
     roleKey: seat.roleKey,
@@ -127,10 +137,9 @@ export class MatchEngine {
     const width = options.width ?? DEFAULT_ARENA_WIDTH;
     const height = options.height ?? DEFAULT_ARENA_HEIGHT;
     const seats = options.seats ?? [{ roleKey: 'sword' }, { roleKey: 'vampire' }];
-    const mapKey = options.mapKey ?? DEFAULT_MAP_KEY;
     this.#assertArena(width, height);
     this.#assertSeats(seats);
-    if (!MAP_BY_KEY[mapKey]) throw new TypeError(`MatchEngine got unknown mapKey: ${mapKey}`);
+    this.#assertMap(options, width, height);
     // 插件注册表：默认全 27 角色；注入 registry 必须覆盖全部 catalog 角色且逐个通过校验
     const registry = options.roleRegistry ?? ROLE_PLUGINS;
     const registryErrors = validateRegistryCompleteness(registry);
@@ -142,7 +151,7 @@ export class MatchEngine {
       width,
       height,
       seats: normalizeSeats(seats),
-      mapKey,
+      ...normalizeMap(options),
       items: options.items ?? false,
       seed: options.seed ?? 1,
     };
@@ -167,6 +176,18 @@ export class MatchEngine {
     }
   }
 
+  #assertMap({ mapKey, customMap }, width, height) {
+    if (!customMap) {
+      if (mapKey != null && !MAP_BY_KEY[mapKey]) throw new TypeError(`MatchEngine got unknown mapKey: ${mapKey}`);
+      return;
+    }
+    const errors = validateCustomMap(customMap);
+    if (errors.length) throw new TypeError(`MatchEngine got invalid customMap: ${errors.join('; ')}`);
+    if (customMap.width !== width || customMap.height !== height) {
+      throw new TypeError('MatchEngine customMap must match the arena size');
+    }
+  }
+
   #assertSeats(seats) {
     if (!Array.isArray(seats) || seats.length < MIN_SEATS || seats.length > MAX_SEATS) {
       throw new TypeError(`MatchEngine seats must contain ${MIN_SEATS}..${MAX_SEATS} entries`);
@@ -184,6 +205,7 @@ export class MatchEngine {
       width: this.#config.width,
       height: this.#config.height,
       mapKey: this.#config.mapKey,
+      customMap: this.#config.customMap,
       itemsEnabled: this.#config.items,
       rng,
       plugins: this.#registry,
@@ -202,12 +224,13 @@ export class MatchEngine {
       case COMMAND_TYPES.CONFIGURE: {
         this.#assertArena(command.width, command.height);
         this.#assertSeats(command.seats);
+        this.#assertMap(command, command.width, command.height);
         this.#config = {
           ...this.#config,
           width: command.width,
           height: command.height,
           seats: normalizeSeats(command.seats),
-          mapKey: command.mapKey ?? DEFAULT_MAP_KEY,
+          ...normalizeMap(command),
           items: command.items ?? false,
           seed: command.seed ?? this.#config.seed,
         };
@@ -247,7 +270,7 @@ export class MatchEngine {
           width: plan.width,
           height: plan.height,
           seats: plan.seats,
-          mapKey: DEFAULT_MAP_KEY,
+          ...normalizeMap({}),
           items: false,
           seed: plan.seed,
         };
@@ -307,6 +330,7 @@ export class MatchEngine {
       width: state.width,
       height: state.height,
       mapKey: state.mapKey,
+      customMap: state.customMap,
       mode: state.mode,
       winnerFactionId: state.winnerFactionId,
       winnerBallId: state.winnerBallId,
@@ -336,6 +360,7 @@ export class MatchEngine {
       width: state.width,
       height: state.height,
       mapKey: state.mapKey,
+      customMap: state.customMap,
       itemsEnabled: state.itemsEnabled,
       nextItemTick: state.nextItemTick,
       winnerFactionId: state.winnerFactionId,
@@ -365,16 +390,16 @@ export class MatchEngine {
     state.mode = MATCH_MODES.includes(saved.mode) ? saved.mode : 'ready';
     state.width = saved.width;
     state.height = saved.height;
-    state.mapKey = saved.mapKey;
-    state.terrain = resolveTerrain(saved.mapKey, saved.width, saved.height);
-    state.edges = edgesOf(resolveOutline(saved.mapKey, saved.width, saved.height));
+    const map = normalizeMap(saved);
+    const { terrain, outline } = resolveArena({ ...map, width: saved.width, height: saved.height });
+    Object.assign(state, map, { terrain, edges: edgesOf(outline) });
     state.itemsEnabled = saved.itemsEnabled;
     state.nextItemTick = saved.nextItemTick;
     this.#config = {
       ...this.#config,
       width: saved.width,
       height: saved.height,
-      mapKey: saved.mapKey,
+      ...map,
       items: saved.itemsEnabled,
     };
     state.winnerFactionId = saved.winnerFactionId ?? null;
@@ -394,6 +419,13 @@ export class MatchEngine {
       ...this.#config,
       seats: this.#config.seats.map((seat) => Object.freeze({ ...seat })),
     });
+  }
+
+  /** 检查自制地图能不能正常开打；没有问题返回 null，否则返回 { message, x?, y? }。 */
+  static inspectMap(customMap) {
+    const { width, height } = customMap;
+    const { terrain, outline } = resolveArena({ customMap, width, height });
+    return inspectArena({ width, height, terrain, edges: edgesOf(outline) });
   }
 
   /** 便捷构造：场景引擎（预置站位/冷却/实体 + ScriptedRng；等价基线 demo 工厂）。 */

@@ -28,6 +28,7 @@ export function bindAppControls({
   onTogglePlay,
   onReset,
   onOpenPicker,
+  onOpenMaps,
   onOpenSettings,
   onOpenRules,
   onOpenMenu,
@@ -55,6 +56,7 @@ export function bindAppControls({
   const playBtn = byId('play');
   const arenaEl = byId('arena');
   const pickerBtn = byId('settings');
+  const mapsBtn = byId('picker-maps');
   const settingsBtn = byId('picker-settings');
   const rateEl = byId('rate');
   const rateValueEl = byId('rate-value');
@@ -87,6 +89,7 @@ export function bindAppControls({
     rematchBtn.blur?.();
   };
   if (pickerBtn) pickerBtn.onclick = () => onOpenPicker?.();
+  if (mapsBtn) mapsBtn.onclick = () => onOpenMaps?.();
   if (settingsBtn) settingsBtn.onclick = () => onOpenSettings?.();
   if (helpBtn) helpBtn.onclick = () => onOpenRules?.();
   if (menuBtn) menuBtn.onclick = () => onOpenMenu?.();
@@ -222,6 +225,7 @@ export function bindAppControls({
     if (arenaEl) arenaEl.onclick = null;
     if (resetBtn) resetBtn.onclick = null;
     if (pickerBtn) pickerBtn.onclick = null;
+    if (mapsBtn) mapsBtn.onclick = null;
     if (settingsBtn) settingsBtn.onclick = null;
     if (helpBtn) helpBtn.onclick = null;
     if (menuBtn) menuBtn.onclick = null;
