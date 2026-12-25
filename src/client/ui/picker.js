@@ -86,7 +86,7 @@ export class PickerView {
 
   /** 选角：以当前场上阵容为起点调整席位并开战。 */
   open(snapshot) {
-    const team = snapshot.balls.map((ball) => ball.roleKey);
+    const team = snapshot.balls.slice(0, MAX_SEATS).map((ball) => ball.roleKey);
     this.#openDialog({ codex: false, team, pickedRole: null, restingRole: team[0] });
   }
 

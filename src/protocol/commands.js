@@ -4,6 +4,7 @@
 import { MIN_SEATS, MAX_SEATS } from '../config/constants.js';
 import { validateCustomMap } from '../config/custom-map.js';
 import { MAP_BY_KEY } from '../config/maps.js';
+import { validateRelaySeats } from '../config/teams.js';
 
 /**
  * 座位配置：一个出战席的角色选择。
@@ -32,7 +33,8 @@ export const COMMAND_PAYLOAD_FIELDS = Object.freeze({
   configure: Object.freeze({
     width: '正数，场地逻辑宽度，范围 ARENA_SIZE_MIN..ARENA_SIZE_MAX',
     height: '正数，场地逻辑高度，范围 ARENA_SIZE_MIN..ARENA_SIZE_MAX',
-    seats: 'SeatConfig 数组，长度 MIN_SEATS..MAX_SEATS',
+    seats: 'SeatConfig 数组，长度 MIN_SEATS..MAX_SEATS；车轮战改按队伍数量与每队人数限制',
+    relay: '可选布尔，车轮战：同阵营按座位顺序轮流上场，每队同时只有一颗球在场，缺省关闭',
     mapKey: '可选地图 key（MAP_CATALOG），缺省为经典空场',
     customMap: '可选自制地图（config/custom-map.js），提供时忽略 mapKey，尺寸须与场地一致',
     items: '可选布尔，是否刷新随机道具，缺省关闭',
@@ -104,17 +106,19 @@ function createCommand(type, payload = {}) {
  * @param {object} args
  * @param {number} args.width 场地逻辑宽度。
  * @param {number} args.height 场地逻辑高度。
- * @param {SeatConfig[]} args.seats 出战座位（2～8 个）。
+ * @param {SeatConfig[]} args.seats 出战座位（2～8 个；车轮战见 config/teams.js）。
+ * @param {boolean} [args.relay] 是否车轮战。
  * @param {string} [args.mapKey] 地图 key。
  * @param {object} [args.customMap] 自制地图，优先于 mapKey。
  * @param {boolean} [args.items] 是否刷新随机道具。
  * @returns {Readonly<object>} 冻结的 configure 命令。
  */
-export function createConfigureCommand({ width, height, seats, mapKey, customMap, items, seed }) {
+export function createConfigureCommand({ width, height, seats, relay, mapKey, customMap, items, seed }) {
   return createCommand(COMMAND_TYPES.CONFIGURE, {
     width,
     height,
     seats,
+    ...(relay != null ? { relay } : {}),
     ...(mapKey != null ? { mapKey } : {}),
     ...(customMap != null ? { customMap } : {}),
     ...(items != null ? { items } : {}),
@@ -207,20 +211,25 @@ export function validateCommand(command) {
       if (command.customMap != null) {
         errors.push(...validateCustomMap(command.customMap).map((error) => `command.customMap: ${error}`));
       }
-      if (command.items != null && typeof command.items !== 'boolean') {
-        errors.push('command.items must be a boolean when present');
+      for (const key of ['items', 'relay']) {
+        if (command[key] != null && typeof command[key] !== 'boolean') {
+          errors.push(`command.${key} must be a boolean when present`);
+        }
       }
       const seats = command.seats;
       if (!Array.isArray(seats)) {
         errors.push('command.seats must be an array of SeatConfig');
       } else {
         if (seats.length < MIN_SEATS) errors.push(`command.seats needs at least ${MIN_SEATS} entries`);
-        if (seats.length > MAX_SEATS) errors.push(`command.seats allows at most ${MAX_SEATS} entries`);
+        if (!command.relay && seats.length > MAX_SEATS) errors.push(`command.seats allows at most ${MAX_SEATS} entries`);
         seats.forEach((seat, index) => {
           for (const seatError of validateSeatConfig(seat)) {
             errors.push(`command.seats[${index}]: ${seatError}`);
           }
         });
+        if (command.relay && !errors.length) {
+          errors.push(...validateRelaySeats(seats).map((error) => `command.seats: ${error}`));
+        }
       }
       break;
     }

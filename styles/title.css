@@ -225,53 +225,8 @@
   transform: skewX(-12deg);
 }
 
-.title-menu {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(2px, 0.8vh, 8px);
-  margin-top: auto;
-  padding: clamp(6px, 1.6vh, 14px);
-  border: 3px solid var(--border-arena);
-  background: rgba(9, 9, 9, 0.88);
-  pointer-events: auto;
-}
-
-.title-menu button {
-  position: relative;
-  width: clamp(200px, 22vw, 260px);
-  height: clamp(36px, 6.4vh, 50px);
-  border: 0;
-  border-radius: var(--radius-none);
-  background: transparent;
-  font-size: clamp(17px, 2.9vh, 23px);
-  font-weight: 800;
-  letter-spacing: 0.12em;
-}
-
 .title-menu button[hidden] {
   display: none;
-}
-
-/* The focused item is the cursor for mouse, keyboard and touch alike */
-.title-menu button:focus {
-  outline: none;
-  background: var(--accent);
-  color: var(--ink-inverse);
-}
-
-.title-menu button:focus::before {
-  content: '';
-  position: absolute;
-  left: 14px;
-  border-block: 7px solid transparent;
-  border-left: 11px solid currentColor;
-  animation: title-cursor 0.9s steps(2, jump-none) infinite;
-}
-
-@keyframes title-cursor {
-  to {
-    opacity: 0;
-  }
 }
 
 .title-hint {
@@ -285,6 +240,12 @@
 @media (max-height: 520px) and (orientation: landscape) {
   .title-hint {
     display: none;
+  }
+
+  /* Two columns, so every entry stays on screen */
+  .title-menu {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
 }
 

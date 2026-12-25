@@ -4,9 +4,11 @@ import { readFileSync } from 'node:fs';
 
 import { ROLE_CATALOG } from '../../src/config/catalog.js';
 import { MAX_SEATS, MIN_SEATS } from '../../src/config/constants.js';
-import { pickRandomRoles } from '../../src/client/runtime/random-roster.js';
+import { RELAY_SIZE_MAX, RELAY_TEAMS_MAX } from '../../src/config/teams.js';
+import { drawBrawlSeats, drawRelaySeats, pickRandomRoles } from '../../src/client/runtime/random-roster.js';
 import { MatchMenuView } from '../../src/client/ui/match-menu.js';
 import { PickerView } from '../../src/client/ui/picker.js';
+import { SettingsView } from '../../src/client/ui/settings.js';
 import { TitleView } from '../../src/client/ui/title.js';
 
 function createRoot(ids) {
@@ -23,6 +25,38 @@ function createRoot(ids) {
   root.getElementById = (id) => elements[id] ?? null;
   return { root, elements };
 }
+
+test('随机乱斗人数落在范围内且两端都能取到，两端相同就是固定人数', () => {
+  const sizeAt = (roll, range) => drawBrawlSeats(range, () => roll).length;
+  assert.equal(sizeAt(0, { min: 2, max: 8 }), 2);
+  assert.equal(sizeAt(0.999, { min: 2, max: 8 }), 8);
+  assert.equal(sizeAt(0, { min: 5, max: 5 }), 5);
+  assert.equal(sizeAt(0.999, { min: 5, max: 5 }), 5);
+});
+
+test('设置里的人数范围：一端越过另一端时一起移动', () => {
+  const { root, elements } = createRoot(['brawl-min', 'brawl-min-value', 'brawl-max', 'brawl-max-value']);
+  const settings = new SettingsView({ root });
+  assert.deepEqual(settings.getBrawlRange(), { min: MIN_SEATS, max: MAX_SEATS });
+  const drag = (id, value) => {
+    elements[id].value = String(value);
+    elements[id].oninput();
+  };
+  drag('brawl-max', 4);
+  drag('brawl-min', 6);
+  assert.deepEqual(settings.getBrawlRange(), { min: 6, max: 6 });
+  drag('brawl-max', 3);
+  assert.deepEqual(settings.getBrawlRange(), { min: 3, max: 3 });
+  assert.equal(elements['brawl-min-value'].textContent, '3');
+  settings.destroy();
+});
+
+test('车轮战抽人：每队人数相同，队伍数和人数拉满时角色仍不重复', () => {
+  const seats = drawRelaySeats({ teams: RELAY_TEAMS_MAX, size: RELAY_SIZE_MAX });
+  assert.equal(seats.length, RELAY_TEAMS_MAX * RELAY_SIZE_MAX);
+  assert.equal(new Set(seats.map((seat) => seat.roleKey)).size, seats.length);
+  assert.equal(new Set(seats.map((seat) => seat.factionId)).size, RELAY_TEAMS_MAX);
+});
 
 test('pickRandomRoles 抽取不重复角色、遵守排除名单，角色不足时全部返回', () => {
   const all = ROLE_CATALOG.map((meta) => meta.key);

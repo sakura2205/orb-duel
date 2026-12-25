@@ -19,6 +19,7 @@ export const EVENT_TYPES = Object.freeze({
   SHIELD_BREAK: 'shield_break',
   TRAIL_RESET: 'trail_reset',
   BALL_ELIMINATED: 'ball_eliminated',
+  BALL_ENTERED: 'ball_entered',
   MATCH_ENDED: 'match_ended',
   INVULNERABLE_DEFLECT: 'invulnerable_deflect',
   DEPLOYABLE_DESTROYED: 'deployable_destroyed',
@@ -175,6 +176,7 @@ export const EVENT_PAYLOAD_FIELDS = Object.freeze({
   }),
   trail_reset: Object.freeze({ tick: 'number', ballId: 'number', reason: 'string' }),
   ball_eliminated: Object.freeze({ tick: 'number', ballId: 'number', killerId: ['number', 'null'], factionId: 'string', x: 'number', y: 'number' }),
+  ball_entered: Object.freeze({ tick: 'number', ballId: 'number', factionId: 'string', x: 'number', y: 'number' }),
   match_ended: Object.freeze({
     tick: 'number',
     winnerFactionId: ['string', 'null'],

@@ -84,6 +84,17 @@ header small {
   min-width: 0;
 }
 
+/* Relay: one card per team, named after its colour */
+#hud .team {
+  overflow: hidden;
+  color: var(--team);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 #hud .line {
   display: flex;
   align-items: baseline;
@@ -377,5 +388,12 @@ footer button {
 
   footer {
     padding-top: 4px;
+  }
+}
+
+/* Short and narrow: icon-only footer buttons leave room for the play button */
+@media (max-height: 520px) and (max-width: 900px) and (orientation: landscape) {
+  footer button .hide {
+    display: none;
   }
 }

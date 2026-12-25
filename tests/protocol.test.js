@@ -332,13 +332,13 @@ test('balance.js 壁垒与体碰基础数值与原版黄金基线一致', () => 
 
 // ── 三、事件契约 ──────────────────────────────────────────────────────
 
-test('EVENT_TYPES 全小写 snake_case、无重名、覆盖 109 个事件', () => {
+test('EVENT_TYPES 全小写 snake_case、无重名、覆盖 110 个事件', () => {
   const keys = Object.keys(EVENT_TYPES);
   const values = Object.values(EVENT_TYPES);
   assert.equal(keys.length, values.length);
   assert.equal(new Set(values).size, values.length, 'event names must be unique');
   for (const value of values) assert.match(value, SNAKE_CASE_RE, `event name "${value}"`);
-  assert.equal(values.length, 109);
+  assert.equal(values.length, 110);
 });
 
 test('事件类型覆盖生命周期点名事件与全部 27 角色前缀', () => {
@@ -727,6 +727,7 @@ function buildValidSnapshot() {
     winnerFactionId: null,
     winnerBallId: null,
     balls: buildFullBalls(),
+    reserves: [{ slotIndex: 90, roleKey: 'sword', factionId: 'red' }],
     entities: buildSampleEntities(),
   };
 }

@@ -159,10 +159,13 @@ function createMockRoot({ withTitle = false } = {}) {
 
   const title = withTitle ? register('dialog', 'title') : null;
   if (withTitle) {
-    for (const name of ['continue', 'start', 'random', 'codex', 'settings']) register('button', `title-${name}`);
+    for (const name of ['continue', 'start', 'random', 'relay', 'codex', 'settings']) register('button', `title-${name}`);
     for (const name of ['backdrop', 'fighters']) register('canvas', `title-${name}`);
     register('button', 'rematch');
-    for (const name of ['resume', 'random', 'settings', 'title']) register('button', `menu-${name}`);
+    for (const name of ['resume', 'random', 'relay', 'settings', 'title']) register('button', `menu-${name}`);
+    register('dialog', 'relay');
+    register('button', 'relay-start');
+    for (const name of ['relay-teams', 'relay-size', 'brawl-min', 'brawl-max']) register('input', name);
   }
   const matchMenu = withTitle ? register('dialog', 'match-menu') : null;
   const options = register('dialog', 'options');
@@ -586,7 +589,8 @@ test('开始页：盖住主对局，菜单可进入选角、随机乱斗，并�
     assert.equal(byId('title').open, false);
     assert.equal(app.getSnapshot().mode, 'running');
     const seats = dispatched.find((c) => c.type === COMMAND_TYPES.CONFIGURE).seats.map((s) => s.roleKey);
-    assert.equal(new Set(seats).size, 4, '随机乱斗为 4 名互不重复的角色');
+    assert.ok(seats.length >= 2 && seats.length <= 8, '随机乱斗人数在 2～8 之间');
+    assert.equal(new Set(seats).size, seats.length, '角色互不重复');
 
     app.tickFrame(80);
     app.tickFrame(120);
@@ -619,6 +623,58 @@ test('开始页：盖住主对局，菜单可进入选角、随机乱斗，并�
     app.controller.picker.open(app.getSnapshot());
     byId('apply').onclick();
     assert.equal(byId('rematch').hidden, true, '自选阵容没有再来一局按钮');
+  } finally {
+    app.destroy();
+    globalThis.requestAnimationFrame = prevRaf;
+    globalThis.cancelAnimationFrame = prevCancelRaf;
+  }
+});
+
+test('车轮战：设好队伍与人数后开打，每队一张血量卡，换人时更新，胜方显示队名', () => {
+  const root = createMockRoot({ withTitle: true });
+  const prevRaf = globalThis.requestAnimationFrame;
+  const prevCancelRaf = globalThis.cancelAnimationFrame;
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.cancelAnimationFrame = () => {};
+  const byId = (id) => root.getElementById(id);
+  const drag = (id, value) => {
+    byId(id).value = String(value);
+    byId(id).oninput();
+  };
+  const app = mountApp({
+    root, seed: 5, createEngine: (options) => new MatchEngine(options), listScenarios: () => [], createScenarioEngine: () => null,
+  });
+
+  try {
+    byId('title-relay').onclick();
+    assert.equal(byId('relay').open, true);
+    drag('relay-teams', 3);
+    drag('relay-size', 2);
+    byId('relay-start').onclick();
+    assert.equal(byId('relay').open, false);
+    assert.equal(byId('title').open, false);
+    const { balls, reserves } = app.getSnapshot();
+    assert.deepEqual(balls.map((ball) => ball.factionId), ['red', 'blue', 'green']);
+    assert.equal(reserves.length, 3);
+    const teams = () => byId('hud').children.map((card) => card.children[0].textContent);
+    assert.deepEqual(teams(), ['红队 · 候补 1', '蓝队 · 候补 1', '绿队 · 候补 1']);
+
+    const { engine } = app.controller;
+    let now = 16;
+    while (app.getSnapshot().mode === 'running' && app.getSnapshot().reserves.length === 3 && now < 400000) {
+      engine.step(60);
+      app.tickFrame(now += 16);
+    }
+    assert.equal(byId('hud').children.length, 3, '换人后仍是每队一张卡');
+    assert.ok(teams().includes('红队 · 候补 0') || teams().includes('蓝队 · 候补 0') || teams().includes('绿队 · 候补 0'));
+    while (app.getSnapshot().mode === 'running' && now < 800000) {
+      engine.step(60);
+      app.tickFrame(now += 16);
+    }
+    assert.match(byId('hud-announcer').textContent, /对战结束，(红|蓝|绿)队获胜/);
+
+    byId('play').onclick();
+    assert.equal(app.getSnapshot().reserves.length, 3, '再来一局沿用队伍数与人数重新抽人');
   } finally {
     app.destroy();
     globalThis.requestAnimationFrame = prevRaf;

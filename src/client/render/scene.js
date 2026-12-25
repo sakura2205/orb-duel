@@ -1,10 +1,12 @@
 // 8 层确定性 Canvas 2D 渲染管线（L0–L7，零 DOM 读取、零 canvas.style 写入、零快照修改）。
 import { BALL_RADIUS, TICK_HZ } from '../../config/constants.js';
-import { ROLE_BY_KEY, TRAINING_DUMMY } from '../../config/catalog.js';
+import { TRAINING_DUMMY } from '../../config/catalog.js';
 import { TRAIL_LENGTH } from '../../config/balance.js';
 import { resolveArena } from '../../config/custom-map.js';
+import { TEAM_BY_KEY } from '../../config/teams.js';
 import { ROLE_PALETTE, getRolePalette, getSeatPalettes } from '../design/palette.js';
 import { DEFAULT_VISUAL_FLAGS } from '../design/visual-flags.js';
+import { winnerName } from '../design/winner.js';
 import { RoleVisualRegistry } from '../roles/index.js';
 import { recolorSprites, withRecolor } from './recolor.js';
 import { ITEM_COLORS, drawPickup } from './pickups.js';
@@ -33,6 +35,7 @@ const SPARK_TOTAL_TICKS = 420;
 const SPARK_HOT_TICKS = 240;
 const CHARM_LIFE_TICKS = 300;
 const OVERHEAD_FLIP_Y = 76;
+const TEAM_RING_RADIUS = BALL_RADIUS + 6;
 
 function resolveTargetAngle(ball, aliveBalls) {
   let target = null;
@@ -256,6 +259,12 @@ export class ArenaRenderer {
       }
     }
 
+    // 组队时给每颗球套一圈队伍颜色。
+    for (const ball of aliveBalls) {
+      const team = TEAM_BY_KEY[ball.factionId];
+      if (team) ring(ctx, ball.x, ball.y, TEAM_RING_RADIUS, team.color, 2.5);
+    }
+
     // ── L4: 空中投射物、近战弧光、主动技能与爆炸环 ──────────────────────
     for (const ball of balls) {
       const plugin = this.registry?.get?.(ball.roleKey);
@@ -283,7 +292,7 @@ export class ArenaRenderer {
     this.#drawParticlesAndTexts(ctx, vfxStore);
 
     // ── L7: 全屏赌徒 JACKPOT 横幅与对局阶段遮罩 ─────────────────────────
-    this.#drawOverlaysL7(ctx, snapshot, vfxStore, aliveBalls, ballsById, outline);
+    this.#drawOverlaysL7(ctx, snapshot, vfxStore, ballsById, outline);
 
     ctx.restore();
   }
@@ -619,7 +628,7 @@ export class ArenaRenderer {
     }
   }
 
-  #drawOverlaysL7(ctx, snapshot, vfxStore, aliveBalls, ballsById, outline) {
+  #drawOverlaysL7(ctx, snapshot, vfxStore, ballsById, outline) {
     const { width, height } = snapshot;
     // 1. 全屏赌徒 JACKPOT 横幅（从原 L2 提升至 L7）
     if (Array.isArray(vfxStore?.jackpots) && vfxStore.jackpots.length > 0) {
@@ -670,12 +679,8 @@ export class ArenaRenderer {
       ctx.fillRect(0, 0, width, height);
       let banner = '已暂停';
       if (snapshot.mode === 'ended') {
-        const winner =
-          (snapshot.winnerBallId != null ? ballsById.get(snapshot.winnerBallId) : null) ??
-          aliveBalls[0] ??
-          null;
-        const winnerName = winner ? (ROLE_BY_KEY[winner.roleKey]?.name ?? winner.roleKey) : null;
-        banner = winnerName ? `${winnerName} 获胜` : '平局';
+        const name = winnerName(snapshot);
+        banner = name ? `${name} 获胜` : '平局';
       }
       label(ctx, banner, width / 2, height / 2, GOLD, Math.min(width * 0.09, 48));
       ctx.restore();

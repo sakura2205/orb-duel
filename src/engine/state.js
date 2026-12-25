@@ -70,17 +70,20 @@ export function spawnPoints(count, width, height, rng, terrain = [], edges = [])
   });
 }
 
-/** 开战弹射：全部球按注入 rng 随机方向以 BASE_SPEED 弹出（等价基线 randomLaunch）。 */
+/** 按注入 rng 随机方向以 BASE_SPEED 弹出一颗球。 */
+export function launchBall({ rng }, ball) {
+  const angle = rng.next() * 2 * Math.PI;
+  ball.vx = BASE_SPEED * Math.cos(angle);
+  ball.vy = BASE_SPEED * Math.sin(angle);
+}
+
+/** 开战弹射：全部球依次弹出（等价基线 randomLaunch）。 */
 export function randomLaunch(state) {
-  for (const ball of state.balls) {
-    const angle = state.rng.next() * 2 * Math.PI;
-    ball.vx = BASE_SPEED * Math.cos(angle);
-    ball.vy = BASE_SPEED * Math.sin(angle);
-  }
+  for (const ball of state.balls) launchBall(state, ball);
 }
 
 /** 内部球体工厂：状态 untilTick 用绝对 tick 表达，快照时映射为剩余计数。 */
-function createBall(seat, slotIndex, id, position, plugin) {
+function createBall(seat, slotIndex, id, position) {
   const meta = seat.roleKey === TRAINING_DUMMY.key ? TRAINING_DUMMY : ROLE_BY_KEY[seat.roleKey];
   return {
     id,
@@ -177,6 +180,8 @@ export function createMatchState({
     nextBallId: 1,
     nextEid: 1,
     balls: [],
+    // 车轮战候补：按上场顺序排列的 { roleKey, factionId, slotIndex }，其他玩法恒为空
+    reserves: [],
     entities: createEntityCollections(),
     // 傀儡延迟传伤队列（步末统一结算，防递归）
     transfers: [],
@@ -184,18 +189,27 @@ export function createMatchState({
 }
 
 /**
- * 按座位生成球体：随机出生点（消耗 rng）→ 初始化球体 → 插件 initRoleState。
+ * 生成一颗球并加入场上：初始化球体 → 插件 initRoleState。
  * 必须在 ctx 构造完成后调用（插件初始化可能需要 ctx）。
  */
-export function spawnBalls(state, seats, ctx) {
-  const positions = spawnPoints(seats.length, state.width, state.height, state.rng, state.terrain, state.edges);
-  state.balls = seats.map((seat, slotIndex) => {
-    const plugin = state.plugins[seat.roleKey];
-    const ball = createBall(seat, slotIndex, state.nextBallId, positions[slotIndex], plugin);
-    state.nextBallId += 1;
-    // 插件契约：initRoleState 返回角色状态对象（返回式，全 25 插件一致）
-    ball.roleState = plugin.initRoleState(ball, ctx);
-    return ball;
-  });
-  return state.balls;
+export function spawnBall(ctx, { slotIndex, ...seat }, position) {
+  const { state } = ctx;
+  const ball = createBall(seat, slotIndex, state.nextBallId, position);
+  state.nextBallId += 1;
+  // 插件契约：initRoleState 返回角色状态对象（返回式，全 25 插件一致）
+  ball.roleState = state.plugins[seat.roleKey].initRoleState(ball, ctx);
+  state.balls.push(ball);
+  return ball;
+}
+
+/** 按座位生成球体，出生点随机（消耗 rng）。车轮战每队只有第一名上场，其余按座位顺序候补。 */
+export function spawnBalls(ctx, seats, isRelay = false) {
+  const { state } = ctx;
+  const entrants = seats.map((seat, slotIndex) => ({ ...seat, slotIndex }));
+  const isStarter = ({ factionId, slotIndex }) => !isRelay
+    || entrants.findIndex((other) => other.factionId === factionId) === slotIndex;
+  const starters = entrants.filter(isStarter);
+  state.reserves = entrants.filter((entrant) => !isStarter(entrant));
+  const positions = spawnPoints(starters.length, state.width, state.height, state.rng, state.terrain, state.edges);
+  starters.forEach((entrant, i) => spawnBall(ctx, entrant, positions[i]));
 }
