@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { ROLE_CATALOG } from '../../src/config/catalog.js';
 import { EVENT_TYPES, createEvent, validateEvent } from '../../src/protocol/events.js';
+import { ITEM_CATALOG } from '../../src/config/items.js';
 import {
   ENTITY_COLLECTIONS,
   createBallSnapshot,
@@ -211,6 +212,8 @@ function buildAll27BallsSnapshot(mode = 'running') {
       pushTicks: idx === 9 ? 30 : 0,
       slowTicks: idx === 14 ? 60 : 0,
       surfTicks: idx === 21 ? 45 : 0,
+      hasteTicks: idx === 1 ? 60 : 0,
+      powerTicks: idx === 1 ? 60 : 0,
     };
     const roleState =
       meta.key === 'wind'
@@ -283,11 +286,16 @@ function buildAll27BallsSnapshot(mode = 'running') {
   entities.heartTraps.push(createEntityRecord({ eid: 28, ownerId: 8, ownerSlotIndex: 7, progress: 0.5, x: 820, y: 410 }));
   entities.timeMarks.push(createEntityRecord({ eid: 29, ownerId: 13, ownerSlotIndex: 12, progress: 0.5, x: 880, y: 350, targetId: 1 }));
 
+  ITEM_CATALOG.forEach((item, i) => entities.pickups.push(createEntityRecord({
+    eid: 30 + i, ownerId: null, ownerSlotIndex: 0, progress: 0.2, kind: item.key, x: 100 + i * 60, y: 460, born: 100, life: 1200,
+  })));
+
   return createSnapshot({
     tick: 360,
     elapsed: 3,
     width: 1000,
     height: 520,
+    mapKey: 'chaos',
     mode,
     balls,
     entities,
@@ -391,6 +399,7 @@ function buildAll80ProtocolEvents() {
     time_tick: { tick, ballId: 13, remainingTicks: 60 },
     dice_volley: { tick, ballId: 17, round: 1 },
     skill_hit: { tick, sourceId: 1, targetId: 2, kind: 'portal_beam', x: 200, y: 120 },
+    item_pickup: { tick, ballId: 1, item: 'heal', x: 300, y: 300 },
     area_blast: { tick, ownerId: 23, roleKey: 'brew', x: 420, y: 410, radius: 145, variant: 'red_blue', durationTicks: 48, impactPower: 4 },
   };
 
@@ -403,7 +412,7 @@ function buildAll80ProtocolEvents() {
   });
 }
 
-test('ClientVfxStore / AudioConsumer / FeedbackConsumer 消费全部 78 协议事件且不修改输入', () => {
+test('ClientVfxStore / AudioConsumer / FeedbackConsumer 消费全部协议事件且不修改输入', () => {
   const snapshot = deepFreeze(buildAll27BallsSnapshot('running'));
   const events = Object.freeze(buildAll80ProtocolEvents());
 

@@ -111,6 +111,9 @@ export const EVENT_TYPES = Object.freeze({
   DICE_VOLLEY: 'dice_volley',
   SKILL_HIT: 'skill_hit',
   AREA_BLAST: 'area_blast',
+
+  // 随机道具
+  ITEM_PICKUP: 'item_pickup',
 });
 
 /**
@@ -261,6 +264,7 @@ export const EVENT_PAYLOAD_FIELDS = Object.freeze({
   time_tick: Object.freeze({ tick: 'number', ballId: 'number', remainingTicks: 'number' }),
   dice_volley: Object.freeze({ tick: 'number', ballId: 'number', round: 'number' }),
   skill_hit: Object.freeze({ tick: 'number', sourceId: 'number', targetId: 'number', kind: 'string', x: 'number', y: 'number' }),
+  item_pickup: Object.freeze({ tick: 'number', ballId: 'number', item: 'string', x: 'number', y: 'number' }),
   area_blast: Object.freeze({ tick: 'number', ownerId: ['number', 'null'], roleKey: 'string', x: 'number', y: 'number', radius: 'number', variant: 'string', durationTicks: 'number', impactPower: 'number' }),
 });
 
@@ -347,6 +351,7 @@ export const DAMAGE_KINDS = Object.freeze([
   'sweeper_mine',
   'firework_spark',
   'firework_dud',
+  'terrain_lava',
 ]);
 
 /** 基础事件工厂：校验类型与 payload 后返回冻结的 plain object。 */

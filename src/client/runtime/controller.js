@@ -158,7 +158,7 @@ export class GameController {
       onSelectStage: (stageIndex) => this.#selectPreviewStage(stageIndex),
       onReplayPreview: () => this.#replayPreview(),
       onClosePreview: () => this.#closePreview(),
-      getArenaSize: () => this.settings.getArenaSize(),
+      getMatchOptions: () => this.settings.getMatchOptions(),
       onApply: (command) => this.#applyConfig(command),
     });
     this.title = new TitleView({
@@ -290,8 +290,8 @@ export class GameController {
     }
     let result;
     if (command.type === COMMAND_TYPES.CONFIGURE && !this.engine?.dispatch && !this.engine?.configure) {
-      const { width, height, seats, seed } = command;
-      this.engine = this.createEngine({ width, height, seats, seed });
+      const { width, height, seats, mapKey, items, seed } = command;
+      this.engine = this.createEngine({ width, height, seats, mapKey, items, seed });
     } else {
       result = this.#sendToEngine(this.engine, command);
     }
@@ -391,6 +391,8 @@ export class GameController {
           width: command.width,
           height: command.height,
           seats: command.seats,
+          mapKey: command.mapKey,
+          items: command.items,
         });
       case COMMAND_TYPES.START:
         return engine.start?.();
@@ -461,7 +463,7 @@ export class GameController {
   /** 随机抽 4 名不重复的角色立刻开打。 */
   #startRandomBrawl() {
     const seats = pickRandomRoles(RANDOM_BRAWL_SEATS).map((roleKey) => ({ roleKey }));
-    this.#applyConfig(createConfigureCommand({ ...this.settings.getArenaSize(), seats }), true);
+    this.#applyConfig(createConfigureCommand({ ...this.settings.getMatchOptions(), seats }), true);
   }
 
   #applyConfig(configureCommand, randomBrawl = false) {

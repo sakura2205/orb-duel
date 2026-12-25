@@ -1,4 +1,5 @@
 import { BALL_RADIUS, BASE_SPEED, DT } from '../../config/constants.js';
+import { launchAngle } from '../rules/ballistics.js';
 import { dist, nearestEnemies } from '../rules/targeting.js';
 
 const PERIOD = 540;
@@ -7,12 +8,17 @@ const HOOK_DRIFT_SPEED = 36;
 const HOOK_CATCH_RADIUS = BALL_RADIUS + 20;
 const YANK_SPEED = BASE_SPEED * 2.15;
 const YANK_DAMAGE = 13;
-const PUFFER_RADIUS = 118;
+const PUFFER_RADIUS = 177;
+const PUFFER_FUSE_TICKS = 60;
 const PUFFER_DAMAGE = 14;
 const KOI_HEAL = 10;
 const BOOT_SPEED = 460;
 const BOOT_DAMAGE = 11;
 const BOOT_LIFE_TICKS = 300;
+// 破靴子的伪随机：飞向敌人附近的概率从五成起，每落空一只加两成半，砸中后重置。
+const BOOT_LUCK_BASE = 0.5;
+const BOOT_LUCK_STEP = 0.25;
+const BOOT_SPREAD = 0.45;
 const FLASH_TICKS = 48;
 
 function signal(ctx, ball, action, at = ball) {
@@ -23,13 +29,23 @@ function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
 }
 
+/** 靴子的飞出方向：走运时朝随机敌人附近散射，否则完全随机。出手后只会直飞弹墙。 */
+function bootAngle(ctx, from, enemies, luck) {
+  if (enemies.length && ctx.rng.next() < luck) {
+    return launchAngle(ctx, from, ctx.pickRandom(enemies), BOOT_SPEED, BOOT_SPREAD);
+  }
+  return ctx.rng.next() * Math.PI * 2;
+}
+
 export const anglerPlugin = {
   roleKey: 'angler',
   tickOrder: 56,
   initRoleState: () => ({
     age: 360,
     hook: null,
+    puffers: [],
     boots: [],
+    bootLuck: BOOT_LUCK_BASE,
     catches: [],
   }),
   onTick(ball, ctx) {
@@ -99,23 +115,17 @@ export const anglerPlugin = {
         rs.hook = null;
         const roll = ctx.rng.next();
         if (roll < 0.4) {
-          // 膨胀河豚：原地范围爆炸
-          rs.catches.push({ kind: 'puffer', x: hx, y: hy, tick });
+          // 膨胀河豚：原地鼓气，半秒后爆炸，期间可以逃出范围
+          rs.puffers.push({ x: hx, y: hy, radius: PUFFER_RADIUS, born: tick, burstTick: tick + PUFFER_FUSE_TICKS });
           signal(ctx, ball, 'puffer', { x: hx, y: hy });
-          ctx.blast(ball, { x: hx, y: hy }, PUFFER_RADIUS, PUFFER_DAMAGE, {
-            kind: 'angler_puffer',
-            variant: 'angler_puffer',
-            reportHit: true,
-          });
-          if (!ball.alive) return;
         } else if (roll < 0.7) {
           // 锦鲤：垂钓者回血 10 点
           rs.catches.push({ kind: 'koi', x: hx, y: hy, tick });
           signal(ctx, ball, 'koi', { x: hx, y: hy });
           ctx.heal(ball, KOI_HEAL, 'angler_koi');
         } else {
-          // 破靴子：朝随机方向高速弹墙飞出砸人
-          const angle = ctx.rng.next() * Math.PI * 2;
+          // 破靴子：高速弹墙飞出砸人
+          const angle = bootAngle(ctx, hook, enemies, rs.bootLuck);
           rs.boots.push({
             x: hx,
             y: hy,
@@ -130,6 +140,14 @@ export const anglerPlugin = {
       }
     }
 
+    // 河豚鼓到最大后爆炸
+    while (rs.puffers.length && tick >= rs.puffers[0].burstTick) {
+      const puffer = rs.puffers.shift();
+      signal(ctx, ball, 'puffer_blast', puffer);
+      ctx.blast(ball, puffer, puffer.radius, PUFFER_DAMAGE, { kind: 'angler_puffer', reportHit: true });
+      if (!ball.alive) return;
+    }
+
     // 推进弹墙飞行的破靴子
     for (let i = rs.boots.length - 1; i >= 0; i--) {
       if (!ball.alive) return;
@@ -137,6 +155,7 @@ export const anglerPlugin = {
       boot.lifeTicks -= 1;
       if (boot.lifeTicks <= 0) {
         rs.boots.splice(i, 1);
+        rs.bootLuck = Math.min(1, rs.bootLuck + BOOT_LUCK_STEP);
         continue;
       }
       boot.x += boot.vx * DT;
@@ -157,6 +176,7 @@ export const anglerPlugin = {
           enemy.vx = Math.cos(pushAngle) * BASE_SPEED * 1.45;
           enemy.vy = Math.sin(pushAngle) * BASE_SPEED * 1.45;
           rs.boots.splice(i, 1);
+          rs.bootLuck = BOOT_LUCK_BASE;
           ctx.hit(ball, enemy, BOOT_DAMAGE, { kind: 'angler_boot', reportHit: true });
           break;
         }
@@ -169,6 +189,7 @@ export const anglerPlugin = {
   onAfterDamage() {},
   onEliminated(ball) {
     ball.roleState.hook = null;
+    ball.roleState.puffers = [];
     ball.roleState.boots = [];
     ball.roleState.catches = [];
   },

@@ -6,10 +6,12 @@ import {
   TICK_HZ,
 } from '../../config/constants.js';
 import { ROLE_BY_KEY } from '../../config/catalog.js';
+import { ITEM_BY_KEY } from '../../config/items.js';
 import { TRAIL_LENGTH } from '../../config/balance.js';
 import { EVENT_TYPES } from '../../protocol/events.js';
 import { getRolePalette } from '../design/palette.js';
 import { DEFAULT_VISUAL_FLAGS } from '../design/visual-flags.js';
+import { ITEM_COLORS } from '../render/pickups.js';
 
 export const MAX_PARTICLES = 240;
 
@@ -239,6 +241,7 @@ export class ClientVfxStore {
           else if (e.kind === 'shield_counter') tint = '#ff943a';
           else if (e.kind === 'vampire_drain') tint = '#ff3449';
           else if (e.kind === 'sword_slash' || e.kind === 'sword_wave') tint = '#ffdb39';
+          else if (e.kind === 'terrain_lava') tint = '#ff8a3c';
           else if (e.sourceRoleKey) tint = accentOf(e.sourceRoleKey);
 
           const anchor = anchorOf(e, target);
@@ -1019,7 +1022,7 @@ export class ClientVfxStore {
             spawn: '刷箱', treasure: '真宝', bite: '噬咬', enrage: '激怒',
             blow: '吹泡', trap: '包裹', merge: '巨泡', pop: '破泡', giant_pop: '巨爆',
             yellow: '黄牌', red: '红牌罚下',
-            cast: '抛竿', puffer: '河豚爆', koi: '锦鲤', boot: '破靴子',
+            cast: '抛竿', puffer: '河豚', puffer_blast: '河豚爆', koi: '锦鲤', boot: '破靴子',
             backstab: '背刺', step: '长影',
             warn: '折光', fire: '耀爆',
             drop: '落块', deal: '布雷', mine: '踩雷',
@@ -1035,7 +1038,7 @@ export class ClientVfxStore {
             [EVENT_TYPES.BUBBLE_POP]: '#ff94d4',
             [EVENT_TYPES.MIMIC_COPY]: e.roleKey ? accentOf(e.roleKey) : '#c299ff',
             [EVENT_TYPES.REFEREE_WHISTLE]: e.action === 'red' ? '#ff3344' : '#ffe033',
-            [EVENT_TYPES.ANGLER_HOOK]: e.action === 'puffer' ? '#ffe14d' : e.action === 'koi' ? '#ff9944' : '#7be0ff',
+            [EVENT_TYPES.ANGLER_HOOK]: e.action.startsWith('puffer') ? '#ffe14d' : e.action === 'koi' ? '#ff9944' : '#7be0ff',
             [EVENT_TYPES.SHADE_SHADOW]: e.action === 'backstab' ? '#d47aff' : '#9c54ff',
             [EVENT_TYPES.LUX_LASER]: '#fff2a6',
             [EVENT_TYPES.TETRO_DROP]: accentOf('tetro'),
@@ -1055,7 +1058,7 @@ export class ClientVfxStore {
                   ? '咬钩'
                   : (labels[e.action] ?? '');
           if (text) this.emitText(e, text, color, snapshot);
-          const heavy = e.action === 'burst' || e.action === 'tear' || e.action === 'detonate' || e.action === 'giant_pop' || e.action === 'red' || e.action === 'puffer' || e.action === 'fire' || e.action === 'mine' || e.action === 'dud_blast';
+          const heavy = e.action === 'burst' || e.action === 'tear' || e.action === 'detonate' || e.action === 'giant_pop' || e.action === 'red' || e.action === 'puffer_blast' || e.action === 'fire' || e.action === 'mine' || e.action === 'dud_blast';
           this.emitParticles(e.x, e.y, color, heavy ? 18 : 12, 2);
           break;
         }
@@ -1075,6 +1078,13 @@ export class ClientVfxStore {
             this.emitParticles(caster.x, caster.y, accentOf('ghost'), 10, 1);
             this.emitText(caster, '现形', accentOf('ghost'), snapshot);
           }
+          break;
+        }
+
+        case EVENT_TYPES.ITEM_PICKUP: {
+          const color = ITEM_COLORS[e.item] ?? '#ffffff';
+          this.emitParticles(e.x, e.y, color, 14, 1);
+          this.emitText(e, ITEM_BY_KEY[e.item]?.name ?? '', color, snapshot);
           break;
         }
 

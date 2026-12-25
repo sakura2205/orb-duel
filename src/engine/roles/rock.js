@@ -156,7 +156,7 @@ export const rockPlugin = {
     maintainFault(ctx, ball);
     // ② 充能：冻结完全暂停（等价基线 continue）
     if (ball.frozenTicks > 0) return;
-    rs.cool = Math.min(ROCK_COOLDOWN_TICKS, rs.cool + 1);
+    rs.cool = Math.min(ROCK_COOLDOWN_TICKS, rs.cool + ctx.cooldownStep(ball));
     // ③ 施放：被咬合只挡施放（等价基线 held 分支）；冷却满即清零，无目标也清零
     if (ball.grappledById == null && rs.cool >= ROCK_COOLDOWN_TICKS) {
       rs.cool = 0;

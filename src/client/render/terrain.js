@@ -1,0 +1,107 @@
+// 地形绘制（L1 地面层）：对局场地与设置里的地图缩略图共用。
+import { TAU, circle, line, poly, ring } from './primitives.js';
+
+const STONE = '#4b505e';
+const STONE_LIGHT = '#6b7284';
+const STONE_EDGE = '#cdd3e0';
+const CHEVRON_GAP = 46;
+
+/** 圆形区域内的小圆点分布（比例坐标），用来画气泡与裂纹，避免每帧随机闪烁。 */
+const SPECKS = [[-0.45, -0.3, 0.09], [0.35, -0.45, 0.06], [0.1, 0.1, 0.11], [-0.25, 0.5, 0.07], [0.55, 0.3, 0.08]];
+
+function drawPillar(ctx, { x, y, r }) {
+  circle(ctx, x, y, r, STONE);
+  circle(ctx, x - r * 0.12, y - r * 0.14, r * 0.68, STONE_LIGHT);
+  ring(ctx, x, y, r, STONE_EDGE, 3);
+}
+
+function drawWall(ctx, { x, y, halfX, halfY }) {
+  ctx.fillStyle = STONE;
+  ctx.fillRect(x - halfX, y - halfY, halfX * 2, halfY * 2);
+  ctx.strokeStyle = STONE_EDGE;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x - halfX, y - halfY, halfX * 2, halfY * 2);
+}
+
+function drawBumper(ctx, { x, y, r }, time) {
+  circle(ctx, x, y, r, '#4a1230');
+  ring(ctx, x, y, r - 3, '#ff4f9a', 5);
+  circle(ctx, x, y, r * (0.42 + 0.05 * Math.sin(time * 5)), '#ffe14d');
+}
+
+function drawIce(ctx, { x, y, r }) {
+  circle(ctx, x, y, r, 'rgba(110, 205, 255, 0.2)');
+  ring(ctx, x, y, r, 'rgba(180, 236, 255, 0.55)', 2);
+  for (const [sx, sy, size] of SPECKS) {
+    line(ctx, x + sx * r, y + sy * r, x + (sx + size * 2) * r, y + (sy - size * 2) * r, 'rgba(225, 248, 255, 0.5)', 2);
+  }
+}
+
+function drawSwamp(ctx, { x, y, r }, time) {
+  circle(ctx, x, y, r, 'rgba(104, 128, 44, 0.42)');
+  ring(ctx, x, y, r, 'rgba(158, 186, 82, 0.6)', 2);
+  SPECKS.forEach(([sx, sy, size], i) => {
+    const swell = 0.6 + 0.4 * Math.sin(time * 1.6 + i * 1.9);
+    ring(ctx, x + sx * r, y + sy * r, size * r * swell, 'rgba(190, 214, 110, 0.55)', 2);
+  });
+}
+
+function drawLava(ctx, { x, y, r }, time) {
+  circle(ctx, x, y, r, 'rgba(214, 48, 12, 0.62)');
+  circle(ctx, x, y, r * (0.66 + 0.04 * Math.sin(time * 2.4)), 'rgba(255, 122, 24, 0.6)');
+  ring(ctx, x, y, r, '#ff8a3c', 3);
+  SPECKS.forEach(([sx, sy, size], i) => {
+    const swell = 0.55 + 0.45 * Math.sin(time * 2.2 + i * 2.3);
+    circle(ctx, x + sx * r, y + sy * r, size * r * swell, '#ffd45c');
+  });
+}
+
+function drawBelt(ctx, belt, time) {
+  const { x, y, halfX, halfY, dirX, dirY } = belt;
+  const along = dirX ? halfX : halfY;
+  const across = dirX ? halfY : halfX;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.atan2(dirY, dirX));
+  ctx.beginPath();
+  ctx.rect(-along, -across, along * 2, across * 2);
+  ctx.fillStyle = 'rgba(120, 130, 150, 0.2)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(200, 210, 230, 0.5)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.clip();
+  const reach = across * 0.45;
+  const shift = (time * 110) % CHEVRON_GAP;
+  for (let at = -along - CHEVRON_GAP + shift; at < along + reach; at += CHEVRON_GAP) {
+    poly(ctx, 'rgba(255, 219, 57, 0.4)',
+      at, -reach, at + 9, -reach, at + 9 + reach, 0, at + 9, reach, at, reach, at + reach, 0);
+  }
+  ctx.restore();
+}
+
+const PAINTERS = {
+  pillar: drawPillar,
+  wall: drawWall,
+  bumper: drawBumper,
+  ice: drawIce,
+  swamp: drawSwamp,
+  lava: drawLava,
+  belt: drawBelt,
+};
+
+export function drawTerrain(ctx, terrain, time = 0) {
+  for (const item of terrain) PAINTERS[item.kind](ctx, item, time);
+}
+
+/** 「随机」地图的缩略图：一颗骰子。 */
+export function drawRandomMapSign(ctx, x, y, size) {
+  ctx.fillStyle = '#ffdb39';
+  ctx.fillRect(x - size, y - size, size * 2, size * 2);
+  for (const [sx, sy] of [[-0.5, -0.5], [0.5, -0.5], [0, 0], [-0.5, 0.5], [0.5, 0.5]]) {
+    ctx.beginPath();
+    ctx.arc(x + sx * size, y + sy * size, size * 0.17, 0, TAU);
+    ctx.fillStyle = '#101114';
+    ctx.fill();
+  }
+}

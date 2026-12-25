@@ -38,7 +38,7 @@ function openPicker() {
   const applied = [];
   const picker = new PickerView({
     root,
-    getArenaSize: () => ({ width: 900, height: 500 }),
+    getMatchOptions: () => ({ width: 900, height: 500 }),
     onApply: (command) => applied.push(command),
   });
   picker.open({ balls: [{ roleKey: 'sword' }, { roleKey: 'vampire' }] });

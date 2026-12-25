@@ -516,7 +516,7 @@ function createCollectionTracker() {
 
 // ── ① 全部 80 种事件 × 三大消费者（合成事件全量注入） ─────────────────
 
-test('全部协议事件注入 VFX/音频/震屏三大消费者零异常（80 类全覆盖）', () => {
+test('全部协议事件注入 VFX/音频/震屏三大消费者零异常（全覆盖）', () => {
   const harness = createComponentHarness('synthetic-events');
   const vfx = new ClientVfxStore({ visualFlags: DEFAULT_VISUAL_FLAGS });
   const audio = new AudioConsumer({ registry: RoleVisualRegistry });
@@ -550,8 +550,8 @@ test('全部协议事件注入 VFX/音频/震屏三大消费者零异常（80 �
     assert.doesNotThrow(() => feedback.consume(events, snapshot), `FeedbackConsumer failed on ${type}`);
     count += 1;
   }
-  assert.equal(count, 95);
-  assert.equal(Object.values(EVENT_TYPES).length, 95);
+  assert.equal(count, 96);
+  assert.equal(Object.values(EVENT_TYPES).length, 96);
 });
 
 // ── ② 97 场景 × 真实组件端到端 ───────────────────────────────────────
@@ -581,7 +581,11 @@ test('97 场景全量：真实引擎×真实消费者×真实渲染器零异常�
   if (tracker.missing().length > 0) {
     runSweep(1500);
   }
-  tracker.assertAllSeen('97 场景扫描');
+  // 道具不属于任何角色场景，用一局开启道具的真实对局补上。
+  const itemMatch = new MatchEngine({ seed: 1, mapKey: 'chaos', items: true, seats: [{ roleKey: 'time' }, { roleKey: 'rock' }] });
+  itemMatch.dispatch({ type: 'start' });
+  harness.runEngine(itemMatch, { maxTicks: 900, onSnapshot: tracker.observe });
+  tracker.assertAllSeen('97 场景与道具对局');
 });
 
 // ── ③ boot() 主对局端到端：27 角色全配置 + 8 球混战 ──────────────────

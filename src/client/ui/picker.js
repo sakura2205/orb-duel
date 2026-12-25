@@ -31,7 +31,7 @@ export class PickerView {
     onSelectStage,
     onReplayPreview,
     onClosePreview,
-    getArenaSize,
+    getMatchOptions,
     onApply,
   } = {}) {
     this.root = root ?? globalThis.document ?? null;
@@ -44,7 +44,7 @@ export class PickerView {
     this.onSelectStage = onSelectStage ?? null;
     this.onReplayPreview = onReplayPreview ?? null;
     this.onClosePreview = onClosePreview ?? null;
-    this.getArenaSize = getArenaSize;
+    this.getMatchOptions = getMatchOptions;
     this.onApply = onApply ?? null;
 
     /** 出战角色 key，长度恒在 MIN_SEATS～MAX_SEATS 之间，没有空位。 */
@@ -397,7 +397,7 @@ export class PickerView {
       applyBtn.onclick = () => {
         const seats = this.team.map((roleKey) => ({ roleKey }));
         this.close();
-        this.onApply?.(createConfigureCommand({ ...this.getArenaSize(), seats }));
+        this.onApply?.(createConfigureCommand({ ...this.getMatchOptions(), seats }));
       };
     }
   }

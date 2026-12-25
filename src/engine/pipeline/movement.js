@@ -1,7 +1,7 @@
 // 移动管线（阶段 2.1 引擎内核）。
 // moveBalls(ctx) 等价复刻基线 moveBalls：击退过期 → 跳过条件 → 魅惑追击 → 寒气减速
 // → 引力场偏移 → 速度倍率 → 位移与轨迹 → 幽灵相位环绕 → 建筑师短墙反弹（resolveBarriers
-// 钩子）→ 边界反弹 → 墙弹链（火花窗口引爆 → 御风猛击 → onWallBounce 钩子 → 墙弹事件
+// 钩子）→ 地形障碍反弹 → 边界反弹 → 墙弹链（火花窗口引爆 → 御风猛击 → onWallBounce 钩子 → 墙弹事件
 // → 10% 自瞄 → 符号修正）。
 import {
   BALL_RADIUS,
@@ -15,7 +15,9 @@ import {
   SPARK_WALL_WINDOW_TICKS,
   TRAIL_LENGTH,
 } from '../../config/balance.js';
+import { HASTE_PACE } from '../../config/items.js';
 import { aimVelocity } from '../rules/targeting.js';
+import { bounceOffSolids, groundPace, rideBelts } from '../rules/terrain.js';
 // 引爆与猛击分别由雷电/御风模块实现（引擎按基线硬编码顺序调用）
 import { detonateSpark } from '../roles/lightning.js';
 import { applySlam } from '../roles/wind.js';
@@ -25,11 +27,12 @@ function isPhased(ball, tick) {
   return ball.phaseUntil > tick;
 }
 
-/** 通用减速倍率：蓝药减速 0.65 × 潮汐踏浪 1.55（等价基线 speed() 的通用因子）。 */
+/** 通用速度倍率：蓝药减速 0.65 × 潮汐踏浪 1.55 × 道具疾速（等价基线 speed() 的通用因子）。 */
 function statusSpeedMultiplier(ball, tick) {
   let factor = 1;
   if (ball.slowUntil > tick) factor *= 0.65;
   if (ball.surfUntil > tick) factor *= 1.55;
+  if (ball.hasteUntil > tick) factor *= HASTE_PACE;
   return factor;
 }
 
@@ -90,6 +93,10 @@ export function moveBalls(ctx) {
       pace *= ownPlugin.getSpeedMultiplier(ball, null, ctx);
     }
     pace *= statusSpeedMultiplier(ball, tick);
+    if (!isPhased(ball, tick)) {
+      pace *= groundPace(state.terrain, ball);
+      rideBelts(state.terrain, ball);
+    }
 
     // 位移与轨迹
     ball.x += ball.vx * DT * pace;
@@ -109,11 +116,13 @@ export function moveBalls(ctx) {
     }
 
     // resolveBarriers 内部已遍历所有建筑师和墙体，每颗移动球仅调用一次。
-    const barrier = state.plugins.builder?.resolveBarriers?.(ball, null, ctx) ?? null;
+    const builtWall = state.plugins.builder?.resolveBarriers?.(ball, null, ctx) ?? null;
+    if (!ball.alive) continue;
+    // 地形障碍与短墙同样算撞墙；潜水中的猎手从障碍下方穿过。
+    const barrier = builtWall ?? (isPhased(ball, tick) ? null : bounceOffSolids(ctx, ball));
     let wall = barrier !== null;
     let edgeX = 0;
     let edgeY = 0;
-    if (!ball.alive) continue;
 
     // 边界反弹（clamp + 速度翻转）
     if (ball.x < BALL_RADIUS || ball.x > state.width - BALL_RADIUS) {

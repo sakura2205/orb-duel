@@ -111,7 +111,7 @@ export const windPlugin = {
       rs.wake.unshift({ x: ball.x, y: ball.y });
       if (rs.wake.length > WAKE_MAX_POINTS) rs.wake.pop();
     }
-    rs.cool += 1;
+    rs.cool += ctx.cooldownStep(ball);
     rs.n = Math.min(WIND_COST, Math.floor(rs.cool / 72));
     if (rs.cool < WIND_READY_TICKS) return;
     // 交叉检测：风轨第 3 点起贴近任意其他存活球

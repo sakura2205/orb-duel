@@ -13,6 +13,7 @@ import {
   SHIELD_BREAK_COUNTER_RANGE_SCALE,
 } from '../../config/balance.js';
 import { SHIELD_PARRY_TICKS } from '../../config/constants.js';
+import { POWER_DAMAGE_SCALE } from '../../config/items.js';
 import { DEPLOYABLE_ENTITY_KINDS } from '../../protocol/events.js';
 import { dist } from './targeting.js';
 import { interceptParasiteHeal } from '../roles/parasite.js';
@@ -98,7 +99,7 @@ function hurt(ctx, target, amount, opts) {
   }
   if (!amount) return 0;
 
-  let n = amount;
+  let n = source?.powerUntil > tick ? Math.ceil(amount * POWER_DAMAGE_SCALE) : amount;
   let parried = 0;
   let broken = false;
   if (!pierceShield) {

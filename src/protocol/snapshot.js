@@ -10,9 +10,10 @@ import {
   NULLABLE_BALL_STATUS_FIELDS,
 } from '../config/constants.js';
 import { ROLE_BY_KEY, TRAINING_DUMMY } from '../config/catalog.js';
+import { DEFAULT_MAP_KEY, MAP_BY_KEY } from '../config/maps.js';
 
 /** 快照 schema 版本。结构变更必须递增并同步校验器。 */
-export const SNAPSHOT_SCHEMA_VERSION = 1;
+export const SNAPSHOT_SCHEMA_VERSION = 2;
 
 /** 快照顶层字段白名单（frozen）。 */
 export const SNAPSHOT_TOP_FIELDS = Object.freeze([
@@ -21,6 +22,7 @@ export const SNAPSHOT_TOP_FIELDS = Object.freeze([
   'elapsed',
   'width',
   'height',
+  'mapKey',
   'mode',
   'winnerFactionId',
   'winnerBallId',
@@ -56,6 +58,7 @@ export const BALL_SNAPSHOT_FIELDS = Object.freeze([
  *   含磁刃、空中炼金瓶、蜂群女王的工蜂（kind: 'bee'））。
  * - 角色场地原语：portals、thorns、walls、flames、honey、potions、mirrors、subOrbs、
  *   faults、heartTraps、timeMarks。
+ * - 中立物：pickups（随机道具，kind 为 config/items.js 的道具 key，ownerId 恒为 null）。
  * 口径约定：御风使（legacyId 9）的约 24 点风轨轨迹不作为场地实体，固定存放在
  * ball.roleState.wake（Array<{ x, y, age }>，纯数值点列）；蜂群女王的工蜂统一归入
  * entities.missiles（kind: 'bee'）。
@@ -81,6 +84,7 @@ export const ENTITY_COLLECTIONS = Object.freeze([
   'faults',
   'heartTraps',
   'timeMarks',
+  'pickups',
 ]);
 
 /** 牵线（links）记录的字段白名单（frozen）。 */
@@ -182,6 +186,7 @@ export function createSnapshot({
   elapsed = tick / 120,
   width,
   height,
+  mapKey = DEFAULT_MAP_KEY,
   mode,
   winnerFactionId = null,
   winnerBallId = null,
@@ -194,6 +199,7 @@ export function createSnapshot({
     elapsed,
     width,
     height,
+    mapKey,
     mode,
     winnerFactionId,
     winnerBallId,
@@ -344,6 +350,9 @@ export function validateSnapshot(snapshot) {
     if (typeof snapshot[key] !== 'number' || !Number.isFinite(snapshot[key]) || snapshot[key] <= 0) {
       errors.push(`snapshot.${key} must be a positive finite number`);
     }
+  }
+  if (!MAP_BY_KEY[snapshot.mapKey]) {
+    errors.push('snapshot.mapKey must be a MAP_CATALOG key');
   }
   if (!MATCH_MODES.includes(snapshot.mode)) {
     errors.push(`snapshot.mode must be one of ${MATCH_MODES.join(', ')}`);

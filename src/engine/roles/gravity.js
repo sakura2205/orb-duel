@@ -127,7 +127,7 @@ export const gravityPlugin = {
     if (ball.frozenTicks <= 0) {
       rs.orbit = Math.min(
         ORBIT_DELAY_TICKS,
-        rs.orbit + (ball.grappledById != null ? ORBIT_HELD_RATE : 1),
+        rs.orbit + (ball.grappledById != null ? ORBIT_HELD_RATE : 1) * ctx.cooldownStep(ball),
       );
       // 被咬合只充能不放（等价基线 held continue）
       if (rs.orbit >= ORBIT_DELAY_TICKS && ball.grappledById == null) {
