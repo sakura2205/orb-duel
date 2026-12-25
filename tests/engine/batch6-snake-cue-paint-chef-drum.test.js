@@ -177,6 +177,33 @@ test('鼓手：打中加快节奏，打空从头再来，同一拍不重复伤�
   assert.equal(stateOf(missed).combo, 0);
 });
 
+test('鼓手：每打空一拍运气加两成半，满了封顶，打中后重置', () => {
+  const luckAfter = (id, luck) => stateOf(scenario(id, ([me]) => { me.roleState.luck = luck; }).step(70)).luck;
+  assert.equal(luckAfter('drum:2', 0), 0.25);
+  assert.equal(luckAfter('drum:2', 1), 1);
+  assert.equal(luckAfter('drum:1', 0.75), 0);
+});
+
+test('鼓手：运气满时有一圈落在敌人附近，但位置随机、不保证打中', () => {
+  const offsets = [];
+  let missed = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const engine = duel('drum', seed);
+    const saved = engine.exportState();
+    Object.assign(saved.balls[0].roleState, { luck: 1, age: 9999 });
+    engine.importState(saved);
+    const struck = engine.step(1);
+    const [, foe] = struck.snapshot.balls;
+    const [{ waves }] = stateOf(struck).beats;
+    offsets.push(Math.min(...waves.map((wave) => Math.hypot(wave.x - foe.x, wave.y - foe.y))));
+    if (!damages(engine.step(61), 'drum_wave').length) missed += 1;
+  }
+  // 敌人贴着边框时，附近的落点可能在场外而改为完全随机，所以不要求每次都近。
+  assert.ok(offsets.filter((offset) => offset <= 115).length >= 30);
+  assert.ok(new Set(offsets.map(Math.round)).size > 20);
+  assert.ok(missed > 0, '仍然可以躲开');
+});
+
 test('五个新角色：虚化中的敌人碰不到任何技能', () => {
   const cases = { 'snake:1': 'snake_body', 'cue:2': 'cue_ball', 'paint:2': 'paint_dry', 'chef:1': 'chef_flame', 'drum:1': 'drum_wave' };
   for (const [id, kind] of Object.entries(cases)) {
