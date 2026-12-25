@@ -126,7 +126,8 @@ export const plugin = Object.freeze({
     const rs = ball.roleState;
     for (const pin of rs.pins ?? []) {
       const angle =
-        pin.wall === 'left' ? Math.PI
+        pin.wall === 'slope' ? pin.angle
+          : pin.wall === 'left' ? Math.PI
           : pin.wall === 'right' ? 0
             : pin.wall === 'top' ? -Math.PI / 2
               : Math.PI / 2;

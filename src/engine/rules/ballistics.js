@@ -1,4 +1,5 @@
 import { BALL_RADIUS } from '../../config/constants.js';
+import { bounceInside, keepInside } from './arena.js';
 
 /** 直线拦截时间（秒）只在发射帧估算，碰墙和变向都能躲开预判。 */
 function interceptSeconds(from, target, speed) {
@@ -28,7 +29,9 @@ export function landingPoint(ctx, target, seconds) {
   const lead = seconds * (0.65 + ctx.rng.next() * 0.45);
   const axis = (p, v, size) => Math.max(BALL_RADIUS, Math.min(size - BALL_RADIUS,
     p + v * lead + (ctx.rng.next() - 0.5) * 36));
-  return { x: axis(target.x, target.vx, ctx.state.width), y: axis(target.y, target.vy, ctx.state.height) };
+  const point = { x: axis(target.x, target.vx, ctx.state.width), y: axis(target.y, target.vy, ctx.state.height) };
+  keepInside(ctx.state.edges, point, BALL_RADIUS);
+  return point;
 }
 
 export function advanceShot(s, state, dt = 1) {
@@ -42,4 +45,5 @@ export function advanceShot(s, state, dt = 1) {
     s.y = s.y < 0 ? -s.y : 2 * state.height - s.y;
     s.vy *= -1;
   }
+  bounceInside(state.edges, s, 0);
 }

@@ -3,8 +3,27 @@
 // - pillar / bumper：圆形障碍；wall：细长障碍，half 为沿 axis 方向的半长比例。
 // - ice / swamp / lava：圆形地面，球从上面经过时生效；belt：矩形传送带，dir 为输送方向。
 // 地形只作用于小球，技能弹体从上方飞过。
+// 非矩形地图另有 shape（轮廓）与 aspect（高 ÷ 宽）：外形固定，只能整体调整大小。
 
 export const DEFAULT_MAP_KEY = 'classic';
+
+/** 非矩形地图的宽度范围；再小就容不下 8 颗球。 */
+export const SHAPED_SIZE_MIN = 600;
+export const SHAPED_SIZE_DEFAULT = 800;
+
+/** 圆形用正多边形逼近，边数足够多时肉眼看不出棱角。 */
+const CIRCLE_SIDES = 48;
+
+/** 凸轮廓的顶点，占外接矩形宽高的比例，按屏幕坐标顺时针书写。 */
+const SHAPES = Object.freeze({
+  circle: Array.from({ length: CIRCLE_SIDES }, (_, i) => {
+    const angle = (i * 2 * Math.PI) / CIRCLE_SIDES;
+    return [0.5 + 0.5 * Math.cos(angle), 0.5 + 0.5 * Math.sin(angle)];
+  }),
+  hexagon: [[0.25, 0], [0.75, 0], [1, 0.5], [0.75, 1], [0.25, 1], [0, 0.5]],
+  diamond: [[0.5, 0], [1, 0.5], [0.5, 1], [0, 0.5]],
+  triangle: [[0.5, 0], [1, 1], [0, 1]],
+});
 
 /** 断墙的半厚（逻辑像素），不随场地缩放。 */
 const WALL_HALF_THICKNESS = 10;
@@ -119,11 +138,66 @@ export const MAP_CATALOG = Object.freeze([
       { kind: 'pillar', x: 0.76, y: 0.72, r: 0.055 },
     ],
   },
+  {
+    key: 'circle',
+    name: '圆形',
+    description: '没有角落的圆形空场，反弹角度处处不同。',
+    shape: 'circle',
+    aspect: 1,
+    terrain: [],
+  },
+  {
+    key: 'ring',
+    name: '圆环',
+    description: '圆形场地中央立着巨大的石柱，只能绕着它追逐。',
+    shape: 'circle',
+    aspect: 1,
+    terrain: [{ kind: 'pillar', x: 0.5, y: 0.5, r: 0.17 }],
+  },
+  {
+    key: 'hexagon',
+    name: '六边形',
+    description: '六边形场地，中央一片冰面，左右各一根石柱。',
+    shape: 'hexagon',
+    aspect: 0.866,
+    terrain: [
+      { kind: 'ice', x: 0.5, y: 0.5, r: 0.17 },
+      { kind: 'pillar', x: 0.26, y: 0.5, r: 0.05 },
+      { kind: 'pillar', x: 0.74, y: 0.5, r: 0.05 },
+    ],
+  },
+  {
+    key: 'diamond',
+    name: '菱形',
+    description: '菱形场地，四面都是斜墙，中央的弹簧柱把球弹向四角。',
+    shape: 'diamond',
+    aspect: 0.8,
+    terrain: [{ kind: 'bumper', x: 0.5, y: 0.5, r: 0.06 }],
+  },
+  {
+    key: 'triangle',
+    name: '三角形',
+    description: '上窄下宽的三角形空场，被逼进尖角就很难脱身。',
+    shape: 'triangle',
+    aspect: 0.866,
+    terrain: [],
+  },
 ].map((map) => Object.freeze({ ...map, terrain: Object.freeze(map.terrain.map(Object.freeze)) })));
 
 export const MAP_BY_KEY = Object.freeze(
   Object.fromEntries(MAP_CATALOG.map((map) => [map.key, map])),
 );
+
+/** 非矩形地图在给定宽度下的场地尺寸，高度取整到 10。 */
+export function shapedArenaSize(map, width) {
+  return { width, height: Math.round((width * map.aspect) / 10) * 10 };
+}
+
+/** 场地轮廓的顶点（逻辑像素）；矩形场地返回空数组。 */
+export function resolveOutline(mapKey, width, height) {
+  const { shape } = MAP_BY_KEY[mapKey];
+  return shape ? SHAPES[shape].map(([x, y]) => ({ x: x * width, y: y * height })) : [];
+}
 
 /**
  * 把地图换算成指定场地上的地形列表（逻辑像素）。

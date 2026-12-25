@@ -16,6 +16,7 @@ import {
   TRAIL_LENGTH,
 } from '../../config/balance.js';
 import { HASTE_PACE } from '../../config/items.js';
+import { bounceInside, isInside, keepInside, reflect } from '../rules/arena.js';
 import { aimVelocity } from '../rules/targeting.js';
 import { bounceOffSolids, groundPace, rideBelts } from '../rules/terrain.js';
 // 引爆与猛击分别由雷电/御风模块实现（引擎按基线硬编码顺序调用）
@@ -111,6 +112,13 @@ export function moveBalls(ctx) {
         ball.y = (ball.y + state.height) % state.height;
         ball.trail = [];
         ctx.emit('trail_reset', { ballId: ball.id, reason: 'phase' });
+      } else if (!isInside(state.edges, ball.x, ball.y)) {
+        // 非矩形场地：从对面穿回来；轮廓不对称时再收进场内。
+        ball.x = state.width - ball.x;
+        ball.y = state.height - ball.y;
+        keepInside(state.edges, ball, 0);
+        ball.trail = [];
+        ctx.emit('trail_reset', { ballId: ball.id, reason: 'phase' });
       }
       continue;
     }
@@ -138,7 +146,14 @@ export function moveBalls(ctx) {
       wall = true;
     }
 
-    if (!wall) continue;
+    // 非矩形场地的斜边
+    const slope = bounceInside(state.edges, ball, BALL_RADIUS);
+    if (!wall && !slope) continue;
+    const surface = barrier ?? slope;
+    const normal = () => ({
+      normalX: surface ? surface.normalX : ball.vx > 0 ? -1 : 1,
+      normalY: surface ? surface.normalY : ball.vy > 0 ? -1 : 1,
+    });
 
     // ── 墙弹链 ─────────────────────────────────────────────
     // ① 电火花引爆窗口：临近引爆（最后 240 tick）时撞墙立即引爆
@@ -148,10 +163,7 @@ export function moveBalls(ctx) {
     if (!ball.alive) continue;
     // ② 御风猛击：阵风撞墙消散并结算 slam 伤害（传入墙法线供事件记录）
     if (ball.push) {
-      applySlam(ctx, ball, {
-        normalX: barrier ? barrier.normalX : ball.vx > 0 ? -1 : 1,
-        normalY: barrier ? barrier.normalY : ball.vy > 0 ? -1 : 1,
-      });
+      applySlam(ctx, ball, normal());
     }
     if (!ball.alive) continue;
     // ③ 墙弹钩子（剑客叠层 / 吸血鬼延烧 / 壁垒回盾），返回叠层数
@@ -160,9 +172,8 @@ export function moveBalls(ctx) {
     if (plugin.onWallBounce) {
       stacks = plugin.onWallBounce(ball, {
         edgeX, edgeY,
-        hitBarrier: barrier !== null,
-        normalX: barrier ? barrier.normalX : ball.vx > 0 ? -1 : 1,
-        normalY: barrier ? barrier.normalY : ball.vy > 0 ? -1 : 1,
+        hitBarrier: surface !== null,
+        ...normal(),
       }, ctx) ?? 0;
     }
     ctx.emit('wall_bounce', {
@@ -172,8 +183,7 @@ export function moveBalls(ctx) {
       hitBarrier: barrier !== null,
       x: ball.x,
       y: ball.y,
-      normalX: barrier ? barrier.normalX : ball.vx > 0 ? -1 : 1,
-      normalY: barrier ? barrier.normalY : ball.vy > 0 ? -1 : 1,
+      ...normal(),
     });
     // ④ 10% 概率自瞄最近的未咬合目标（撞短墙反弹时跳过）
     const targets = state.balls.filter((other) => other !== ball
@@ -193,5 +203,6 @@ export function moveBalls(ctx) {
     if (ball.y === BALL_RADIUS || ball.y === state.height - BALL_RADIUS) {
       ball.vy = (ball.y === BALL_RADIUS ? 1 : -1) * Math.abs(ball.vy);
     }
+    if (slope) reflect(ball, slope);
   }
 }

@@ -1,4 +1,5 @@
 import { BALL_RADIUS, BASE_SPEED } from '../../config/constants.js';
+import { isAtBorder, keepInside } from '../rules/arena.js';
 import { dist, nearestEnemies } from '../rules/targeting.js';
 
 const PERIOD = 600;
@@ -82,6 +83,7 @@ export const gladiatorPlugin = {
         victim.lockUntil[ball.id] = tick + 6;
         victim.x = clamp(ball.x + Math.cos(rs.grab.angle) * ORBIT_RADIUS, BALL_RADIUS, width - BALL_RADIUS);
         victim.y = clamp(ball.y + Math.sin(rs.grab.angle) * ORBIT_RADIUS, BALL_RADIUS, height - BALL_RADIUS);
+        keepInside(state.edges, victim, BALL_RADIUS);
         victim.vx = 0;
         victim.vy = 0;
 
@@ -116,13 +118,7 @@ export const gladiatorPlugin = {
         }
         rs.thrown = null;
       } else {
-        const hitWall =
-          victim.x <= BALL_RADIUS + 2
-          || victim.x >= width - BALL_RADIUS - 2
-          || victim.y <= BALL_RADIUS + 2
-          || victim.y >= height - BALL_RADIUS - 2;
-
-        if (hitWall) {
+        if (isAtBorder(state, victim, 2)) {
           rs.thrown = null;
           normalizeSpeed(victim, BASE_SPEED);
           rs.impact = { x: victim.x, y: victim.y, tick, kind: 'slam' };

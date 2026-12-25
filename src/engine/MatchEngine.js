@@ -18,7 +18,8 @@ import {
   PREVIEW_ARENA_HEIGHT,
   TICK_HZ,
 } from '../config/constants.js';
-import { DEFAULT_MAP_KEY, MAP_BY_KEY, resolveTerrain } from '../config/maps.js';
+import { DEFAULT_MAP_KEY, MAP_BY_KEY, resolveOutline, resolveTerrain } from '../config/maps.js';
+import { edgesOf } from './rules/arena.js';
 import { COMMAND_TYPES, validateCommand } from '../protocol/commands.js';
 import {
   assertSerializableSnapshot,
@@ -366,6 +367,7 @@ export class MatchEngine {
     state.height = saved.height;
     state.mapKey = saved.mapKey;
     state.terrain = resolveTerrain(saved.mapKey, saved.width, saved.height);
+    state.edges = edgesOf(resolveOutline(saved.mapKey, saved.width, saved.height));
     state.itemsEnabled = saved.itemsEnabled;
     state.nextItemTick = saved.nextItemTick;
     this.#config = {

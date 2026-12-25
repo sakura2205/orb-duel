@@ -1,6 +1,7 @@
 // 地形规则：障碍反弹、地面加减速、传送带位移与熔岩灼伤。
 // 地形列表由 config/maps.js 换算得到，存放在 state.terrain，对局中不变。
 import { BALL_RADIUS, BASE_SPEED, DT } from '../../config/constants.js';
+import { reflect } from './arena.js';
 
 const SOLID_KINDS = new Set(['pillar', 'wall', 'bumper']);
 const GROUND_PACE = { ice: 1.3, swamp: 0.6 };
@@ -90,14 +91,9 @@ export function bounceOffSolids(ctx, ball) {
     if (contact.gap >= BALL_RADIUS) continue;
     ball.x += contact.normalX * (BALL_RADIUS - contact.gap);
     ball.y += contact.normalY * (BALL_RADIUS - contact.gap);
-    const inward = ball.vx * contact.normalX + ball.vy * contact.normalY;
-    if (inward >= 0) continue;
-    if (item.kind === 'bumper') {
-      kick(ctx, ball, contact);
-    } else {
-      ball.vx -= 2 * inward * contact.normalX;
-      ball.vy -= 2 * inward * contact.normalY;
-    }
+    if (ball.vx * contact.normalX + ball.vy * contact.normalY >= 0) continue;
+    if (item.kind === 'bumper') kick(ctx, ball, contact);
+    else reflect(ball, contact);
     hit = contact;
   }
   if (!hit || ball.solidLockUntil > ctx.tick) return null;

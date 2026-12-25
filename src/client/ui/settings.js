@@ -7,6 +7,7 @@ import {
   DEFAULT_ARENA_WIDTH,
 } from '../../config/constants.js';
 import { ITEM_CATALOG } from '../../config/items.js';
+import { MAP_BY_KEY, SHAPED_SIZE_DEFAULT, shapedArenaSize } from '../../config/maps.js';
 import { MapSelect } from './map-select.js';
 
 export function snapSize(value) {
@@ -22,7 +23,7 @@ export function snapSize(value) {
 export class SettingsView {
   constructor({ root } = {}) {
     this.root = root ?? globalThis.document ?? null;
-    this.maps = new MapSelect({ root: this.root });
+    this.maps = new MapSelect({ root: this.root, onSelect: (map) => this.#syncSizeControls(map) });
     const note = this.byId('items-note');
     if (note) note.textContent = ITEM_CATALOG.map((item) => `${item.name}：${item.description}`).join('；') + '。';
     this.#bindEvents();
@@ -39,14 +40,15 @@ export class SettingsView {
 
   /** 下一局的场地尺寸、地图与道具开关。 */
   getMatchOptions() {
+    const map = MAP_BY_KEY[this.maps.nextMapKey()];
     return {
-      ...this.getArenaSize(),
-      mapKey: this.maps.nextMapKey(),
+      ...(map.shape ? shapedArenaSize(map, this.#shapedWidth()) : this.getArenaSize()),
+      mapKey: map.key,
       items: Boolean(this.byId('items-toggle')?.checked),
     };
   }
 
-
+  /** 矩形地图的场地尺寸。 */
   getArenaSize() {
     return {
       width: snapSize(this.byId('wide')?.value ?? DEFAULT_ARENA_WIDTH),
@@ -97,7 +99,7 @@ export class SettingsView {
 
   destroy() {
     this.maps.destroy();
-    for (const id of ['config', 'wide', 'tall', 'landscape', 'portrait', 'square']) {
+    for (const id of ['config', 'wide', 'tall', 'shape-size', 'landscape', 'portrait', 'square']) {
       const el = this.byId(id);
       if (!el) continue;
       el.onclick = null;
@@ -106,6 +108,27 @@ export class SettingsView {
     for (const el of this.root?.querySelectorAll?.('[data-ratio]') ?? []) {
       el.onclick = null;
     }
+  }
+
+  #shapedWidth() {
+    return snapSize(this.byId('shape-size')?.value ?? SHAPED_SIZE_DEFAULT);
+  }
+
+  /** 非矩形地图只能调大小；「随机」两种地图都可能抽到，两组控件都显示。 */
+  #syncSizeControls(map) {
+    const isRandom = !MAP_BY_KEY[map.key];
+    const rect = this.byId('rect-controls');
+    if (rect) rect.hidden = Boolean(map.shape);
+    const shaped = this.byId('shape-controls');
+    if (shaped) shaped.hidden = !map.shape && !isRandom;
+    const name = this.byId('shape-size-name');
+    if (name) name.textContent = isRandom ? '非矩形地图大小' : '大小';
+    this.#syncShapedSize();
+  }
+
+  #syncShapedSize() {
+    const output = this.byId('shape-size-value');
+    if (output) output.value = String(this.#shapedWidth());
   }
 
   #orient(vertical) {
@@ -135,6 +158,8 @@ export class SettingsView {
     const heightEl = this.byId('tall');
     if (widthEl) widthEl.oninput = () => this.syncSizeUi();
     if (heightEl) heightEl.oninput = () => this.syncSizeUi();
+    const shapeSize = this.byId('shape-size');
+    if (shapeSize) shapeSize.oninput = () => this.#syncShapedSize();
 
     const landscapeBtn = this.byId('landscape');
     if (landscapeBtn) landscapeBtn.onclick = () => this.#orient(false);

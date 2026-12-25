@@ -94,6 +94,29 @@ export function drawTerrain(ctx, terrain, time = 0) {
   for (const item of terrain) PAINTERS[item.kind](ctx, item, time);
 }
 
+function traceOutline(ctx, outline) {
+  ctx.beginPath();
+  outline.forEach(({ x, y }, i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+}
+
+/** 把后续绘制限制在非矩形场地以内；矩形场地由画布本身裁切。 */
+export function clipToOutline(ctx, outline) {
+  if (!outline.length) return;
+  traceOutline(ctx, outline);
+  ctx.clip();
+}
+
+/** 非矩形场地的边线；矩形场地的边线是画布的 CSS 边框。需先裁切，只露出内侧一半线宽。 */
+export function drawOutline(ctx, outline, width = 6) {
+  if (!outline.length) return;
+  traceOutline(ctx, outline);
+  ctx.lineJoin = 'miter';
+  ctx.lineWidth = width * 2;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+}
+
 /** 「随机」地图的缩略图：一颗骰子。 */
 export function drawRandomMapSign(ctx, x, y, size) {
   ctx.fillStyle = '#ffdb39';

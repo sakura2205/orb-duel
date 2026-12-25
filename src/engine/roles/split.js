@@ -1,3 +1,4 @@
+import { bounceInside } from '../rules/arena.js';
 import { launchAngle } from '../rules/ballistics.js';
 // 裂变（split）引擎插件：射胞、阈值裂变与子球接替。
 // 等价基线 src/skills/expansion/split.js + defense.js 的 v20 接替分支：
@@ -143,6 +144,7 @@ export const splitPlugin = {
         u.y = Math.min(state.height - SUB_ORB_RADIUS, Math.max(SUB_ORB_RADIUS, u.y));
         u.vy *= -1;
       }
+      bounceInside(state.edges, u, SUB_ORB_RADIUS);
       u.progress = Math.min(1, (tick - u.bornTick) / (u.lifeTicks || 1));
       if (u.lockUntil > tick) continue;
       // 触球反弹：任意其他存活球（含友军，等价基线 enemies 遍历），命中即结算并跳出

@@ -11,6 +11,8 @@
 // 8 枚玻璃碎片（kind 'glass' n=7，460 速 140 命；同波对同一球防重由管线 fly 写
 // roleState.glassHits）。契约：纯插件钩子（碎片推进/防重由管线 fly 承载）。
 import { ROLE_BY_KEY } from '../../config/catalog.js';
+import { BALL_RADIUS } from '../../config/constants.js';
+import { keepInside } from '../rules/arena.js';
 import { othersOf } from '../rules/targeting.js';
 
 const CAST_PERIOD_TICKS = 720;
@@ -163,6 +165,7 @@ export const mirrorPlugin = {
         y: state.height - ball.y,
         endTick: tick + MIRROR_LIFE_TICKS,
       }, MIRROR_LIFE_TICKS);
+      keepInside(state.edges, mirror, BALL_RADIUS);
       rs.mirrorEid = mirror.eid;
       rs.swapped = false;
       const target = nearestOther(ball, state, ball);
@@ -183,6 +186,7 @@ export const mirrorPlugin = {
     if (!mirror) return;
     mirror.x = state.width - ball.x;
     mirror.y = state.height - ball.y;
+    keepInside(state.edges, mirror, BALL_RADIUS);
     // 到期或被任意存活球贴近打碎（含友军，等价基线 game.balls.some 分支）
     const shattered = tick >= mirror.endTick
       || othersOf(ball, state).some(

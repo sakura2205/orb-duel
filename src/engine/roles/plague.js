@@ -1,5 +1,6 @@
 // 瘟疫（plague）引擎插件：感染侵蚀与接触传播。
 // 预判一团毒雾，另两团随机落位。毒雾成熟后接触才会感染。
+import { keepInside } from '../rules/arena.js';
 import { landingPoint } from '../rules/ballistics.js';
 // 感染持续 5 秒，每秒扣 3 血，变异后扣 4 血。感染者与其他敌球接触时
 // 传播感染（第三方传播，等价基线 onContact）。感染表为施法者 roleState.hits
@@ -53,10 +54,14 @@ export const plaguePlugin = {
       const enemies = state.balls.filter(t => t.alive && t.factionId !== ball.factionId);
       const fresh = enemies.filter(t => !rs.hits[t.id]);
       const targets = fresh.length ? fresh : enemies;
-      const randomPoint = () => ({
-        x: 45 + ctx.rng.next() * (state.width - 90),
-        y: 45 + ctx.rng.next() * (state.height - 90),
-      });
+      const randomPoint = () => {
+        const point = {
+          x: 45 + ctx.rng.next() * (state.width - 90),
+          y: 45 + ctx.rng.next() * (state.height - 90),
+        };
+        keepInside(state.edges, point, 45);
+        return point;
+      };
       const first = targets.length ? landingPoint(ctx, ctx.pickRandom(targets), 0.6) : randomPoint();
       rs.clouds = [first, randomPoint(), randomPoint()].map(p => ({ ...p, r: 85, warm: 66, left: 360 }));
     }

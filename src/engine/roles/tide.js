@@ -1,4 +1,5 @@
 import { BALL_RADIUS, BASE_SPEED } from '../../config/constants.js';
+import { isInside } from '../rules/arena.js';
 
 const WIDTH = 190;
 const SPEED = 540;
@@ -39,8 +40,8 @@ export const tidePlugin = {
         if (!ball.alive) return;
         if (!t.alive || w.hits[t.id] || (t !== ball && t.factionId === ball.factionId)) continue;
         // 点到有限浪头线段的距离，浪尾的泡沫不参与命中。
-        const along = w.dx ? t.x - w.x : t.y - w.y;
-        const across = w.dx ? t.y - w.y : t.x - w.x;
+        const along = (t.x - w.x) * w.dx + (t.y - w.y) * w.dy;
+        const across = (t.y - w.y) * w.dx - (t.x - w.x) * w.dy;
         if (Math.hypot(along, Math.max(0, Math.abs(across) - w.width / 2)) > BALL_RADIUS) continue;
         w.hits[t.id] = true;
         if (t === ball) {
@@ -53,7 +54,8 @@ export const tidePlugin = {
         t.vx = BASE_SPEED * Math.cos(angle);
         t.vy = BASE_SPEED * Math.sin(angle);
       }
-      if (w.x < 0 || w.y < 0 || w.x > state.width || w.y > state.height) waves.splice(i, 1);
+      if (w.x < 0 || w.y < 0 || w.x > state.width || w.y > state.height
+        || !isInside(state.edges, w.x, w.y, -BALL_RADIUS)) waves.splice(i, 1);
     }
   },
   onBallCollision() {},

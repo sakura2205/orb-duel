@@ -1,4 +1,5 @@
 import { BALL_RADIUS, BASE_SPEED, DT } from '../../config/constants.js';
+import { bounceInside } from '../rules/arena.js';
 import { dist } from '../rules/targeting.js';
 
 const PERIOD = 540;
@@ -152,6 +153,7 @@ export const bubblePlugin = {
         bubble.y = clamp(bubble.y, bubble.r, height - bubble.r);
         bubble.vy = -bubble.vy;
       }
+      bounceInside(state.edges, bubble, bubble.r);
 
       // 飞行道具戳破自由泡泡
       const pricked =

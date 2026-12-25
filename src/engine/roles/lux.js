@@ -1,4 +1,5 @@
 import { BALL_RADIUS } from '../../config/constants.js';
+import { keepInside, reflect } from '../rules/arena.js';
 import { nearestEnemies } from '../rules/targeting.js';
 
 const PERIOD = 540;
@@ -25,11 +26,24 @@ function pointToSegmentDist(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t));
 }
 
+/** 射线在 limit 之前最先碰到的场地斜边：距离与朝内法线；没有则返回 null。 */
+function nearestSlope(edges, pad, x, y, dx, dy, limit) {
+  let nearest = null;
+  for (const { nx, ny, d } of edges) {
+    const approach = nx * dx + ny * dy;
+    if (approach <= 1e-9) continue;
+    const t = (d - pad - nx * x - ny * y) / approach;
+    if (t < (nearest?.t ?? limit)) nearest = { t, normalX: -nx, normalY: -ny };
+  }
+  return nearest;
+}
+
 /** 从起点按给定角度追踪碰墙镜面反射 maxBounces 次的完整几何折线。 */
-export function traceReflectedRay(startX, startY, angle, width, height, maxBounces = MAX_BOUNCES) {
+export function traceReflectedRay(startX, startY, angle, width, height, maxBounces = MAX_BOUNCES, edges = []) {
   const pad = 6;
-  let x = clamp(startX, pad, width - pad);
-  let y = clamp(startY, pad, height - pad);
+  const start = { x: clamp(startX, pad, width - pad), y: clamp(startY, pad, height - pad) };
+  keepInside(edges, start, pad);
+  let { x, y } = start;
   let dx = Math.cos(angle);
   let dy = Math.sin(angle);
   if (Math.abs(dx) < 0.08) dx = dx < 0 ? -0.08 : 0.08;
@@ -42,7 +56,8 @@ export function traceReflectedRay(startX, startY, angle, width, height, maxBounc
   for (let b = 0; b <= maxBounces; b++) {
     const tX = dx > 0 ? (width - pad - x) / dx : (pad - x) / dx;
     const tY = dy > 0 ? (height - pad - y) / dy : (pad - y) / dy;
-    const t = Math.max(1e-3, Math.min(tX, tY));
+    const slope = nearestSlope(edges, pad, x, y, dx, dy, Math.min(tX, tY));
+    const t = Math.max(1e-3, slope ? slope.t : Math.min(tX, tY));
     const nx = clamp(x + dx * t, pad, width - pad);
     const ny = clamp(y + dy * t, pad, height - pad);
     segments.push({
@@ -52,8 +67,15 @@ export function traceReflectedRay(startX, startY, angle, width, height, maxBounc
       y2: Math.round(ny * 10) / 10,
       bounce: b,
     });
-    if (tX <= tY + 1e-4) dx = -dx;
-    if (tY <= tX + 1e-4) dy = -dy;
+    if (slope) {
+      const ray = { vx: dx, vy: dy };
+      reflect(ray, slope);
+      dx = ray.vx;
+      dy = ray.vy;
+    } else {
+      if (tX <= tY + 1e-4) dx = -dx;
+      if (tY <= tX + 1e-4) dy = -dy;
+    }
     x = nx;
     y = ny;
   }
@@ -82,7 +104,7 @@ export const luxPlugin = {
     // 每隔 4.5 秒朝随机方向射出一道金色圣光射线，预警 0.45 秒。
     if (!rs.ray && ctx.ready(ball, PERIOD) && enemies.length) {
       const angle = ctx.rng.next() * Math.PI * 2;
-      const segments = traceReflectedRay(ball.x, ball.y, angle, width, height, MAX_BOUNCES);
+      const segments = traceReflectedRay(ball.x, ball.y, angle, width, height, MAX_BOUNCES, state.edges);
       rs.ray = {
         segments,
         born: tick,

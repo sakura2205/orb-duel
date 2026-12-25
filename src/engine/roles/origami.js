@@ -1,4 +1,5 @@
 import { BALL_RADIUS } from '../../config/constants.js';
+import { keepInside } from '../rules/arena.js';
 import { dist, nearestEnemies } from '../rules/targeting.js';
 
 const PERIOD = 840;
@@ -100,12 +101,13 @@ function mirrorVector(vx, vy, crease) {
   };
 }
 
-function mirrorProjectile(proj, crease, width, height) {
+function mirrorProjectile(proj, crease, { width, height, edges }) {
   const signed = (proj.x - crease.cx) * crease.nx + (proj.y - crease.cy) * crease.ny;
   if (signed * crease.side <= 0) return false;
   const mirrored = mirrorPoint(proj.x, proj.y, crease);
   proj.x = clamp(mirrored.x, 6, width - 6);
   proj.y = clamp(mirrored.y, 6, height - 6);
+  keepInside(edges, proj, 6);
   if (typeof proj.vx === 'number' && typeof proj.vy === 'number') {
     const vel = mirrorVector(proj.vx, proj.vy, crease);
     proj.vx = vel.vx;
@@ -117,8 +119,10 @@ function mirrorProjectile(proj, crease, width, height) {
   }
   if (typeof proj.targetX === 'number' && typeof proj.targetY === 'number') {
     const targetMirrored = mirrorPoint(proj.targetX, proj.targetY, crease);
-    proj.targetX = clamp(targetMirrored.x, 12, width - 12);
-    proj.targetY = clamp(targetMirrored.y, 12, height - 12);
+    const target = { x: clamp(targetMirrored.x, 12, width - 12), y: clamp(targetMirrored.y, 12, height - 12) };
+    keepInside(edges, target, 12);
+    proj.targetX = target.x;
+    proj.targetY = target.y;
   }
   if (Array.isArray(proj.tail)) {
     proj.tail = [];
@@ -141,6 +145,7 @@ function executeFold(ctx, ball, crease, enemies) {
     const vel = mirrorVector(enemy.vx, enemy.vy, crease);
     enemy.x = clamp(mirrored.x, BALL_RADIUS, width - BALL_RADIUS);
     enemy.y = clamp(mirrored.y, BALL_RADIUS, height - BALL_RADIUS);
+    keepInside(state.edges, enemy, BALL_RADIUS);
     enemy.vx = vel.vx;
     enemy.vy = vel.vy;
     enemy.trail = [];
@@ -153,7 +158,7 @@ function executeFold(ctx, ball, crease, enemies) {
     for (const proj of list) {
       const owner = proj.ownerId != null ? ctx.ballById(proj.ownerId) : null;
       if (owner && owner.factionId === ball.factionId) continue;
-      if (mirrorProjectile(proj, crease, width, height)) {
+      if (mirrorProjectile(proj, crease, state)) {
         rs.flashes.push({ kind: 'crush', x: proj.x, y: proj.y, tick });
       }
     }
@@ -161,13 +166,13 @@ function executeFold(ctx, ball, crease, enemies) {
   for (const enemy of enemies) {
     const ers = enemy.roleState;
     if (!ers) continue;
-    if (ers.heart && mirrorProjectile(ers.heart, crease, width, height)) {
+    if (ers.heart && mirrorProjectile(ers.heart, crease, state)) {
       rs.flashes.push({ kind: 'crush', x: ers.heart.x, y: ers.heart.y, tick });
     }
     for (const list of [ers.needles, ers.larvae, ers.rockets, ers.sparks]) {
       if (!Array.isArray(list)) continue;
       for (const proj of list) {
-        if (mirrorProjectile(proj, crease, width, height)) {
+        if (mirrorProjectile(proj, crease, state)) {
           rs.flashes.push({ kind: 'crush', x: proj.x, y: proj.y, tick });
         }
       }

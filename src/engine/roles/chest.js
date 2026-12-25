@@ -1,5 +1,6 @@
 import { BALL_RADIUS, BASE_SPEED, DT } from '../../config/constants.js';
 import { SHIELD_MAX } from '../../config/balance.js';
+import { bounceInside, isInside, keepInside } from '../rules/arena.js';
 import { dist } from '../rules/targeting.js';
 
 const PERIOD = 360;
@@ -30,10 +31,10 @@ function spawnChest(ctx, ball) {
   for (let i = 0; i < 10; i++) {
     x = pad + ctx.rng.next() * Math.max(20, width - pad * 2);
     y = pad + ctx.rng.next() * Math.max(20, height - pad * 2);
-    if (dist(ball, { x, y }) > 72 && rs.chests.every((c) => dist(c, { x, y }) > 68)) break;
+    if (isInside(ctx.state.edges, x, y, pad) && dist(ball, { x, y }) > 72 && rs.chests.every((c) => dist(c, { x, y }) > 68)) break;
   }
   const kind = ctx.rng.next() < 0.4 ? 'treasure' : 'mimic';
-  rs.chests.push({
+  const chest = {
     id: rs.nextId++,
     x,
     y,
@@ -43,10 +44,12 @@ function spawnChest(ctx, ball) {
     enraged: false,
     lifeTicks: 0,
     born: ctx.tick,
-  });
+  };
+  keepInside(ctx.state.edges, chest, pad);
+  rs.chests.push(chest);
   if (rs.chests.length > MAX_CHESTS) rs.chests.shift();
   ctx.cast(ball);
-  signal(ctx, ball, 'spawn', { x, y });
+  signal(ctx, ball, 'spawn', chest);
 }
 
 export const chestPlugin = {
@@ -92,6 +95,7 @@ export const chestPlugin = {
           chest.y = clamp(chest.y, CHEST_RADIUS, height - CHEST_RADIUS);
           chest.vy = -chest.vy;
         }
+        bounceInside(state.edges, chest, CHEST_RADIUS);
         const victim = state.balls.find(
           (b) => b.alive && b.factionId !== ball.factionId && b.phaseUntil <= tick
             && dist(chest, b) <= BALL_RADIUS + CHEST_RADIUS,
@@ -129,6 +133,7 @@ export const chestPlugin = {
         chest.lifeTicks = ENRAGED_LIFE;
         chest.x = clamp(chest.x + Math.cos(ang) * 28, CHEST_RADIUS, width - CHEST_RADIUS);
         chest.y = clamp(chest.y + Math.sin(ang) * 28, CHEST_RADIUS, height - CHEST_RADIUS);
+        keepInside(state.edges, chest, CHEST_RADIUS);
         signal(ctx, ball, 'enrage', chest);
       } else {
         // 敌人撞开「拟态怪」→ 咬伤 13 点并弹飞！

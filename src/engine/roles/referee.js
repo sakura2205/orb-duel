@@ -1,4 +1,5 @@
 import { BALL_RADIUS } from '../../config/constants.js';
+import { isAtBorder } from '../rules/arena.js';
 import { nearestEnemies } from '../rules/targeting.js';
 
 const PERIOD = 840;
@@ -47,7 +48,6 @@ export const refereePlugin = {
   onTick(ball, ctx) {
     const rs = ball.roleState;
     const { state, tick } = ctx;
-    const { width, height } = state;
 
     while (rs.flashes.length && tick >= rs.flashes[0].untilTick) {
       rs.flashes.shift();
@@ -71,11 +71,7 @@ export const refereePlugin = {
       if (!enemy.alive || enemy.phaseUntil > tick) continue;
 
       const idKey = String(enemy.id);
-      const nearWall =
-        enemy.x <= BALL_RADIUS + 4
-        || enemy.x >= width - BALL_RADIUS - 4
-        || enemy.y <= BALL_RADIUS + 4
-        || enemy.y >= height - BALL_RADIUS - 4;
+      const nearWall = isAtBorder(state, enemy, 4);
       const touching = touchingIds(enemy, state.balls);
       const curLastAt = typeof enemy.roleState?.lastAt === 'number' ? enemy.roleState.lastAt : -1;
       const curAge = typeof enemy.roleState?.age === 'number' ? enemy.roleState.age : -1;

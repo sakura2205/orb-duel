@@ -23,6 +23,7 @@ import { ClientVfxStore } from '../vfx/store.js';
 import { AudioConsumer } from '../audio/consumer.js';
 import { TitleMusic } from '../audio/title-music.js';
 import { FeedbackConsumer } from '../feedback/consumer.js';
+import { MAP_BY_KEY } from '../../config/maps.js';
 import { ArenaViewport } from '../render/viewport.js';
 import { SpriteCache } from '../render/sprites.js';
 import { ArenaRenderer } from '../render/scene.js';
@@ -434,6 +435,8 @@ export class GameController {
     if (rebuildRoster) {
       this.hud.renderRoster(snap);
       this.viewport?.fit?.(snap.width, snap.height);
+      // 非矩形场地的边线画在画布里，去掉矩形边框
+      this.viewport?.canvas?.classList?.toggle('shaped', Boolean(MAP_BY_KEY[snap.mapKey]?.shape));
     }
     this.#syncMode(snap.mode);
     this.hud.update(snap);

@@ -1,3 +1,4 @@
+import { isInside, keepInside } from '../rules/arena.js';
 import { launchAngle, returnAngle } from '../rules/ballistics.js';
 // 磁匠（magnet）引擎插件：磁刃（磁盘）去程回程与磁锁。
 // 等价基线 src/skills/magnet.js：充能 780 tick（仅冻结暂停，咬合只挡出刃）后向最近球
@@ -182,7 +183,8 @@ export function advanceDisc(ball, ctx, disc) {
       }
       ctx.emit('magnet_catch', { ballId: ball.id, eid: disc.eid });
       ctx.destroyEntity(disc);
-    } else if (disc.x < 0 || disc.x > state.width || disc.y < 0 || disc.y > state.height) {
+    } else if (disc.x < 0 || disc.x > state.width || disc.y < 0 || disc.y > state.height
+      || !isInside(state.edges, disc.x, disc.y)) {
       ctx.destroyEntity(disc, { silent: true });
     }
   } else {
@@ -195,6 +197,7 @@ export function advanceDisc(ball, ctx, disc) {
     if (!flip && (disc.x <= 0 || disc.x >= state.width || disc.y <= 0 || disc.y >= state.height)) {
       flip = true;
     }
+    if (keepInside(state.edges, disc, 0)) flip = true;
     if (flip) {
       ctx.emit('magnet_turnaround', { ballId: ball.id, eid: disc.eid });
       turnBack(ball, ctx, disc);
