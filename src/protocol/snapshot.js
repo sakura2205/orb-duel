@@ -166,6 +166,9 @@ export const ROLE_TELEMETRY_FIELDS = Object.freeze({
   angler: Object.freeze({ kind: 'string', hookActive: 'boolean', hookTicks: 'number', castTicksRemaining: 'number' }),
   shade: Object.freeze({ kind: 'string', stretchedCount: 'number', backstabs: 'number', castTicksRemaining: 'number' }),
   lux: Object.freeze({ kind: 'string', warningTicks: 'number', bounces: 'number', castTicksRemaining: 'number' }),
+  tetro: Object.freeze({ kind: 'string', pieces: 'number', castTicksRemaining: 'number' }),
+  sweeper: Object.freeze({ kind: 'string', minesLeft: 'number', boardTicks: 'number', castTicksRemaining: 'number' }),
+  firework: Object.freeze({ kind: 'string', rockets: 'number', duds: 'number', castTicksRemaining: 'number' }),
   ghost: Object.freeze({ kind: 'string', phaseTicksRemaining: 'number', castTicksRemaining: 'number' }),
 });
 

@@ -7,6 +7,8 @@ import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
 // 直接使用高饱和 hue-rotate(165deg)，既能让所有召唤物与弹体鲜明变色，又能保留炼金红/蓝/金三色药剂之间的清晰区分。
 const ACHROMATIC_ROLES = new Set(['origami', 'gladiator', 'rock', 'ghost', 'mirror']);
 const PURPLE_PINK_ROLES = new Set(['stitch', 'gravity', 'portal', 'poison', 'charm', 'bubble']);
+// 图形数量多的角色先整层画到离屏画布，再统一染色一次；逐个图形过滤镜会严重掉帧。
+const LAYERED_ROLES = new Set(['tetro', 'sweeper', 'firework']);
 const L3A_ONLY_ROLES = new Set(['builder', 'split', 'mirror', 'hive']);
 
 function mimicProjectileFilter(copiedKey) {
@@ -37,17 +39,47 @@ function buildCopiedContext(frame) {
   return { copiedKey, copiedPlugin, proxyFrame };
 }
 
+let tintLayer = null;
+
+/** 与主画布同尺寸、同变换的离屏图层；无 OffscreenCanvas 的环境返回 null。 */
+function acquireTintLayer(ctx) {
+  if (typeof OffscreenCanvas !== 'function' || !ctx.canvas) return null;
+  const { width, height } = ctx.canvas;
+  if (tintLayer?.canvas.width !== width || tintLayer.canvas.height !== height) {
+    tintLayer = new OffscreenCanvas(width, height).getContext('2d');
+  }
+  tintLayer.resetTransform();
+  tintLayer.clearRect(0, 0, width, height);
+  tintLayer.setTransform(ctx.getTransform());
+  return tintLayer;
+}
+
+function drawTintedLayer(ctx, layer, filter, draw) {
+  draw(layer);
+  ctx.save();
+  ctx.resetTransform();
+  ctx.filter = filter;
+  ctx.drawImage(layer.canvas, 0, 0);
+  ctx.restore();
+}
+
 function delegateVisual(ctx, frame, hook, { tint = true } = {}) {
   const info = buildCopiedContext(frame);
   if (!info || !info.copiedPlugin[hook]) return false;
   const useFilter = tint && typeof ctx === 'object' && ctx !== null && 'filter' in ctx;
+  const draw = (target) => info.copiedPlugin[hook](target, info.proxyFrame);
+  const layer = useFilter && LAYERED_ROLES.has(info.copiedKey) ? acquireTintLayer(ctx) : null;
+  if (layer) {
+    drawTintedLayer(ctx, layer, mimicProjectileFilter(info.copiedKey), draw);
+    return true;
+  }
   ctx.save();
   const prevFilter = useFilter ? ctx.filter : null;
   if (useFilter) {
     ctx.filter = mimicProjectileFilter(info.copiedKey);
   }
   try {
-    info.copiedPlugin[hook](ctx, info.proxyFrame);
+    draw(ctx);
   } finally {
     if (useFilter) {
       ctx.filter = prevFilter ?? 'none';

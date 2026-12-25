@@ -39,6 +39,9 @@ import referee from './referee.js';
 import angler from './angler.js';
 import shade from './shade.js';
 import lux from './lux.js';
+import tetro from './tetro.js';
+import sweeper from './sweeper.js';
+import firework from './firework.js';
 import ghost from './ghost.js';
 
 const ALL_PLUGINS = [
@@ -81,6 +84,9 @@ const ALL_PLUGINS = [
   angler,
   shade,
   lux,
+  tetro,
+  sweeper,
+  firework,
 ];
 
 const byKey = {};

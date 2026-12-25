@@ -164,17 +164,11 @@ function executeFold(ctx, ball, crease, enemies) {
     if (ers.heart && mirrorProjectile(ers.heart, crease, width, height)) {
       rs.flashes.push({ kind: 'crush', x: ers.heart.x, y: ers.heart.y, tick });
     }
-    if (Array.isArray(ers.needles)) {
-      for (const needle of ers.needles) {
-        if (mirrorProjectile(needle, crease, width, height)) {
-          rs.flashes.push({ kind: 'crush', x: needle.x, y: needle.y, tick });
-        }
-      }
-    }
-    if (Array.isArray(ers.larvae)) {
-      for (const larva of ers.larvae) {
-        if (mirrorProjectile(larva, crease, width, height)) {
-          rs.flashes.push({ kind: 'crush', x: larva.x, y: larva.y, tick });
+    for (const list of [ers.needles, ers.larvae, ers.rockets, ers.sparks]) {
+      if (!Array.isArray(list)) continue;
+      for (const proj of list) {
+        if (mirrorProjectile(proj, crease, width, height)) {
+          rs.flashes.push({ kind: 'crush', x: proj.x, y: proj.y, tick });
         }
       }
     }
