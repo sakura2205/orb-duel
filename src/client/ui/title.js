@@ -2,7 +2,7 @@
 
 import { bindMenuButtons } from './menu-buttons.js';
 
-const ITEMS = ['continue', 'start', 'random', 'codex', 'settings'];
+const ITEMS = ['continue', 'start', 'random', 'codex', 'maps', 'settings'];
 
 export class TitleView {
   /**

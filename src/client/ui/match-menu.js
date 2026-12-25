@@ -1,7 +1,7 @@
 // 对战菜单：Esc 或顶栏按钮打开，打开期间对局停住。
 import { bindMenuButtons } from './menu-buttons.js';
 
-const ITEMS = ['resume', 'random', 'settings', 'title'];
+const ITEMS = ['resume', 'random', 'maps', 'settings', 'title'];
 
 export class MatchMenuView {
   /** @param {Record<string, function(): void>} options.actions 菜单项名 → 回调，resume 由本视图处理。 */

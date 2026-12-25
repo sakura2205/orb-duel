@@ -2,7 +2,7 @@
 import { BALL_RADIUS, TICK_HZ } from '../../config/constants.js';
 import { ROLE_BY_KEY, TRAINING_DUMMY } from '../../config/catalog.js';
 import { TRAIL_LENGTH } from '../../config/balance.js';
-import { DEFAULT_MAP_KEY, resolveOutline, resolveTerrain } from '../../config/maps.js';
+import { resolveArena } from '../../config/custom-map.js';
 import { ROLE_PALETTE, getRolePalette, getSeatPalettes } from '../design/palette.js';
 import { DEFAULT_VISUAL_FLAGS } from '../design/visual-flags.js';
 import { RoleVisualRegistry } from '../roles/index.js';
@@ -194,11 +194,10 @@ export class ArenaRenderer {
 
     // ── L1: 地形、地面持续区域与预警标记 ────────────────────────────────
     // 非矩形场地：L1–L4 裁切在轮廓以内，状态与文字层不裁切。
-    const mapKey = snapshot.mapKey ?? DEFAULT_MAP_KEY;
-    const outline = resolveOutline(mapKey, width, height);
+    const { terrain, outline } = resolveArena(snapshot);
     ctx.save();
     clipToOutline(ctx, outline);
-    drawTerrain(ctx, resolveTerrain(mapKey, width, height), time);
+    drawTerrain(ctx, terrain, time);
     drawOutline(ctx, outline);
     for (const ball of balls) {
       // 场景预置的场地物仍由原视觉插件绘制，木桩自身没有角色外观。

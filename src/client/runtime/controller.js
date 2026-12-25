@@ -23,7 +23,7 @@ import { ClientVfxStore } from '../vfx/store.js';
 import { AudioConsumer } from '../audio/consumer.js';
 import { TitleMusic } from '../audio/title-music.js';
 import { FeedbackConsumer } from '../feedback/consumer.js';
-import { MAP_BY_KEY } from '../../config/maps.js';
+import { resolveArena } from '../../config/custom-map.js';
 import { ArenaViewport } from '../render/viewport.js';
 import { SpriteCache } from '../render/sprites.js';
 import { ArenaRenderer } from '../render/scene.js';
@@ -32,6 +32,7 @@ import { PortraitCache } from '../render/portraits.js';
 import { TitleBackdrop } from '../render/title-backdrop.js';
 import { TitleFighters } from '../render/title-fighters.js';
 import { HudView } from '../ui/hud.js';
+import { MapRoomView } from '../ui/map-room.js';
 import { MatchMenuView } from '../ui/match-menu.js';
 import { PickerView } from '../ui/picker.js';
 import { RulesView } from '../ui/rules.js';
@@ -54,6 +55,7 @@ export class GameController {
     createEngine,
     listScenarios,
     createScenarioEngine,
+    inspectMap,
     visualFlags,
     registry = RoleVisualRegistry,
     palette = ROLE_PALETTE,
@@ -141,6 +143,7 @@ export class GameController {
       palette: this.palette,
     });
     this.settings = new SettingsView({ root: this.root });
+    this.maps = new MapRoomView({ root: this.root, inspectMap });
     this.livePortrait = new LivePortrait({
       root: this.root,
       registry: this.registry,
@@ -159,7 +162,7 @@ export class GameController {
       onSelectStage: (stageIndex) => this.#selectPreviewStage(stageIndex),
       onReplayPreview: () => this.#replayPreview(),
       onClosePreview: () => this.#closePreview(),
-      getMatchOptions: () => this.settings.getMatchOptions(),
+      getMatchOptions: () => this.#getMatchOptions(),
       onApply: (command) => this.#applyConfig(command),
     });
     this.title = new TitleView({
@@ -179,6 +182,7 @@ export class GameController {
         start: () => this.#openPicker(),
         random: () => this.#startRandomBrawl(),
         codex: () => this.picker.openCodex(),
+        maps: () => this.maps.open(),
         settings: () => this.settings.open(),
       },
     });
@@ -186,6 +190,7 @@ export class GameController {
       root: this.root,
       actions: {
         random: () => this.#startRandomBrawl(),
+        maps: () => this.maps.open(),
         settings: () => this.settings.open(),
         title: () => {
           this.menu.close();
@@ -200,6 +205,7 @@ export class GameController {
       onReset: () => this.resetMatch(true),
       onRematch: () => this.#startRandomBrawl(),
       onOpenPicker: () => this.#openPicker(),
+      onOpenMaps: () => this.maps.open(),
       onOpenSettings: () => this.settings.open(),
       onOpenRules: () => this.rules.open(this.getSnapshot()),
       onOpenMenu: () => this.menu.open(),
@@ -217,7 +223,7 @@ export class GameController {
     if (this.destroyed) return;
     this.#syncMainView(true);
     const { width, height } = this.getSnapshot();
-    this.settings.setSize(width, height);
+    this.maps.setSize(width, height);
     this.#openTitle();
     this.viewport?.observe?.(() => {
       const snap = this.getSnapshot();
@@ -291,8 +297,8 @@ export class GameController {
     }
     let result;
     if (command.type === COMMAND_TYPES.CONFIGURE && !this.engine?.dispatch && !this.engine?.configure) {
-      const { width, height, seats, mapKey, items, seed } = command;
-      this.engine = this.createEngine({ width, height, seats, mapKey, items, seed });
+      const { width, height, seats, mapKey, customMap, items, seed } = command;
+      this.engine = this.createEngine({ width, height, seats, mapKey, customMap, items, seed });
     } else {
       result = this.#sendToEngine(this.engine, command);
     }
@@ -364,6 +370,7 @@ export class GameController {
     this.picker?.destroy?.();
     this.rules?.destroy?.();
     this.settings.destroy();
+    this.maps.destroy();
     this.title.destroy();
     this.menu.destroy();
     this.music.destroy();
@@ -393,6 +400,7 @@ export class GameController {
           height: command.height,
           seats: command.seats,
           mapKey: command.mapKey,
+          customMap: command.customMap,
           items: command.items,
         });
       case COMMAND_TYPES.START:
@@ -436,7 +444,7 @@ export class GameController {
       this.hud.renderRoster(snap);
       this.viewport?.fit?.(snap.width, snap.height);
       // 非矩形场地的边线画在画布里，去掉矩形边框
-      this.viewport?.canvas?.classList?.toggle('shaped', Boolean(MAP_BY_KEY[snap.mapKey]?.shape));
+      this.viewport?.canvas?.classList?.toggle('shaped', resolveArena(snap).outline.length > 0);
     }
     this.#syncMode(snap.mode);
     this.hud.update(snap);
@@ -463,10 +471,15 @@ export class GameController {
     this.title.open({ canContinue: mode === 'running' || mode === 'paused' });
   }
 
+  /** 下一局的地图、场地尺寸与道具开关。 */
+  #getMatchOptions() {
+    return { ...this.maps.getMatchOptions(), ...this.settings.getMatchOptions() };
+  }
+
   /** 随机抽 4 名不重复的角色立刻开打。 */
   #startRandomBrawl() {
     const seats = pickRandomRoles(RANDOM_BRAWL_SEATS).map((roleKey) => ({ roleKey }));
-    this.#applyConfig(createConfigureCommand({ ...this.settings.getMatchOptions(), seats }), true);
+    this.#applyConfig(createConfigureCommand({ ...this.#getMatchOptions(), seats }), true);
   }
 
   #applyConfig(configureCommand, randomBrawl = false) {

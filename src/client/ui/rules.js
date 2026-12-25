@@ -1,5 +1,5 @@
 import { ROLE_BY_KEY } from '../../config/catalog.js';
-import { MAP_BY_KEY } from '../../config/maps.js';
+import { mapOf } from '../../config/custom-map.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { renderMapGuide } from './map-guide.js';
 
@@ -18,9 +18,9 @@ export class RulesView {
     return this.root?.getElementById?.(id) ?? null;
   }
 
-  /** @param {{ mapKey: string, balls: readonly { roleKey: string }[] }} snapshot 重复的角色只列一次。 */
-  open({ mapKey, balls }) {
-    this.#renderMap(MAP_BY_KEY[mapKey]);
+  /** @param {{ mapKey: string, customMap?: object, balls: readonly { roleKey: string }[] }} snapshot 重复的角色只列一次。 */
+  open({ mapKey, customMap, balls }) {
+    this.#renderMap(mapOf({ mapKey, customMap }));
     this.#renderRoles([...new Set(balls.map((ball) => ball.roleKey))]);
     const dialog = this.byId('rules');
     if (!dialog) return;

@@ -10,7 +10,8 @@
     <link rel="stylesheet" href="./styles/arena.css?v=8040b002ff34" />
     <link rel="stylesheet" href="./styles/picker.css?v=ae6394b13ca3" />
     <link rel="stylesheet" href="./styles/rules.css?v=9cdad54d5123" />
-    <link rel="stylesheet" href="./styles/settings.css?v=d404b6732099" />
+    <link rel="stylesheet" href="./styles/settings.css?v=bddcdbb2f9ec" />
+    <link rel="stylesheet" href="./styles/maps.css?v=1fafd97f769a" />
     <link rel="stylesheet" href="./styles/title.css?v=f5e019e21165" />
   </head>
   <body>
@@ -87,6 +88,7 @@
           <button id="title-start" type="button">开始游戏</button>
           <button id="title-random" type="button">随机乱斗</button>
           <button id="title-codex" type="button">角色图鉴</button>
+          <button id="title-maps" type="button">地图工坊</button>
           <button id="title-settings" type="button">设置</button>
         </nav>
         <p class="title-hint">↑ ↓ 选择　回车确定</p>
@@ -104,6 +106,7 @@
       <nav class="arcade-menu" aria-label="对战菜单">
         <button id="menu-resume" type="button">继续</button>
         <button id="menu-random" type="button">随机乱斗</button>
+        <button id="menu-maps" type="button">选择地图</button>
         <button id="menu-settings" type="button">设置</button>
         <button id="menu-title" type="button">返回主菜单</button>
       </nav>
@@ -112,7 +115,8 @@
       <div class="picker-head">
         <h2 id="menuHeading">选择角色</h2>
         <span id="seat-count"></span>
-        <button id="picker-settings" type="button">地图与设置</button>
+        <button id="picker-maps" type="button">地图</button>
+        <button id="picker-settings" type="button">设置</button>
         <button data-close type="button">返回</button>
       </div>
       <div class="picker-body">
@@ -127,37 +131,118 @@
         </div>
       </div>
     </dialog>
+    <dialog id="map-room" aria-labelledby="map-room-heading">
+      <div class="picker-head">
+        <h2 id="map-room-heading">选择地图</h2>
+        <button id="map-new" type="button">＋ 新建地图</button>
+        <button data-close type="button" class="primary">完成</button>
+      </div>
+      <div class="map-room-body">
+        <div class="map-lists">
+          <h3>我的地图</h3>
+          <p id="my-maps-empty">还没有自己的地图。点「新建地图」从空场开始做，或选一张自带地图点「在工坊里修改」。</p>
+          <div id="my-maps" class="map-tiles" role="group" aria-label="我的地图"></div>
+          <h3>自带地图</h3>
+          <div id="maps" class="map-tiles" role="group" aria-label="自带地图"></div>
+        </div>
+        <div class="map-detail">
+          <canvas id="map-preview" width="720" height="440" aria-hidden="true"></canvas>
+          <h3 id="map-name"></h3>
+          <p id="map-note" aria-live="polite"></p>
+          <div class="map-actions">
+            <button id="map-edit" type="button">在工坊里修改</button>
+            <button id="map-delete" type="button">删除</button>
+          </div>
+          <div id="rect-controls">
+            <p id="ratio"></p>
+            <div class="switch">
+              <button id="landscape" type="button">横屏</button><button id="portrait" type="button">竖屏</button
+              ><button id="square" type="button">正方形</button>
+            </div>
+            <div class="switch">
+              <button data-ratio="1.5" type="button">3 : 2</button><button data-ratio="2" type="button">2 : 1</button>
+            </div>
+            <label for="wide">宽度 <output id="ow"></output></label
+            ><input id="wide" type="range" min="350" max="1500" step="10" />
+            <label for="tall">高度 <output id="oh"></output></label
+            ><input id="tall" type="range" min="350" max="1500" step="10" />
+          </div>
+          <div id="shape-controls" hidden>
+            <label for="shape-size"><span id="shape-size-name">大小</span> <output id="shape-size-value"></output></label
+            ><input id="shape-size" type="range" min="600" max="1500" step="10" value="800" />
+          </div>
+          <ul id="map-legend" class="map-legend"></ul>
+          <p>地图和尺寸从下一局开始生效。</p>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="workshop" aria-label="地图工坊">
+      <div class="picker-head">
+        <h2>地图工坊</h2>
+        <input id="workshop-name" type="text" maxlength="12" aria-label="地图名称" autocomplete="off" />
+        <button id="workshop-undo" type="button">撤销</button>
+        <button id="workshop-save" type="button"></button>
+        <button id="workshop-use" type="button" class="primary">使用</button>
+        <button data-close type="button">返回</button>
+      </div>
+      <div class="workshop-body">
+        <div class="workshop-stage">
+          <canvas id="workshop-canvas" tabindex="0" aria-label="地图编辑区"></canvas>
+          <p id="workshop-status" aria-live="polite"></p>
+        </div>
+        <div class="workshop-tools">
+          <section id="workshop-item" hidden>
+            <h3 id="item-name"></h3>
+            <div id="item-r-row">
+              <label for="item-r">大小 <output id="item-r-value"></output></label
+              ><input id="item-r" type="range" />
+            </div>
+            <div id="item-halfX-row">
+              <label for="item-halfX">长度 <output id="item-halfX-value"></output></label
+              ><input id="item-halfX" type="range" />
+            </div>
+            <div id="item-halfY-row">
+              <label for="item-halfY">宽度 <output id="item-halfY-value"></output></label
+              ><input id="item-halfY" type="range" />
+            </div>
+            <div id="item-angle-row">
+              <label for="item-angle">方向 <output id="item-angle-value"></output></label
+              ><input id="item-angle" type="range" min="0" max="355" />
+            </div>
+            <div class="map-actions">
+              <button id="item-copy" type="button">复制</button><button id="item-remove" type="button">删除</button>
+            </div>
+          </section>
+          <section>
+            <h3>地形</h3>
+            <div id="workshop-terrain" class="tool-grid" role="group" aria-label="地形"></div>
+          </section>
+          <section>
+            <h3>边框</h3>
+            <div id="workshop-shapes" class="tool-grid" role="group" aria-label="边框"></div>
+            <h4>自己画边框</h4>
+            <div id="workshop-pens" class="tool-grid" role="group" aria-label="自己画边框">
+              <button type="button" data-pen="pen">画笔</button><button type="button" data-pen="line">直线</button
+              ><button type="button" data-pen="curve">曲线</button>
+            </div>
+            <div id="sketch-actions" class="map-actions" hidden>
+              <button id="sketch-finish" type="button" class="primary">接上首尾</button
+              ><button id="sketch-cancel" type="button">放弃</button>
+            </div>
+            <label for="workshop-width">宽度 <output id="workshop-width-value"></output></label
+            ><input id="workshop-width" type="range" />
+            <label for="workshop-height">高度 <output id="workshop-height-value"></output></label
+            ><input id="workshop-height" type="range" />
+            <p>再点一次边框可以恢复默认的角。</p>
+          </section>
+        </div>
+      </div>
+    </dialog>
     <dialog id="config" aria-labelledby="config-heading">
       <h2 id="config-heading">设置</h2>
       <section>
-        <h3>地图</h3>
-        <div id="maps" role="group" aria-label="地图"></div>
-        <p id="map-note" aria-live="polite"></p>
-        <ul id="map-legend" class="map-legend"></ul>
         <label class="check"><input type="checkbox" id="items-toggle" /> 随机道具</label>
         <p id="items-note"></p>
-      </section>
-      <section>
-        <h3>场地</h3>
-        <div id="rect-controls">
-          <p id="ratio"></p>
-          <div class="switch">
-            <button id="landscape" type="button">横屏</button><button id="portrait" type="button">竖屏</button
-            ><button id="square" type="button">正方形</button>
-          </div>
-          <div class="switch">
-            <button data-ratio="1.5" type="button">3 : 2</button><button data-ratio="2" type="button">2 : 1</button>
-          </div>
-          <label for="wide">宽度 <output id="ow"></output></label
-          ><input id="wide" type="range" min="350" max="1500" step="10" />
-          <label for="tall">高度 <output id="oh"></output></label
-          ><input id="tall" type="range" min="350" max="1500" step="10" />
-        </div>
-        <div id="shape-controls" hidden>
-          <label for="shape-size"><span id="shape-size-name">大小</span> <output id="shape-size-value"></output></label
-          ><input id="shape-size" type="range" min="600" max="1500" step="10" value="800" />
-        </div>
-        <p>地图、道具和场地尺寸从下一局开始生效。</p>
       </section>
       <section>
         <label class="check"><input type="checkbox" id="music-toggle" /> 开始界面音乐</label>
@@ -187,24 +272,26 @@
     </dialog>
     <script type="importmap">{
       "imports": {
-        "./src/client/app.js": "./src/client/app.js?v=737b2116d0d1",
-        "./src/client/audio/consumer.js": "./src/client/audio/consumer.js?v=996e23d61582",
+        "./src/client/app.js": "./src/client/app.js?v=1757826b8f8c",
+        "./src/client/audio/consumer.js": "./src/client/audio/consumer.js?v=2656103dd41a",
         "./src/client/audio/title-music.js": "./src/client/audio/title-music.js?v=053b00b39bd2",
         "./src/client/design/palette.js": "./src/client/design/palette.js?v=a5c9313df337",
         "./src/client/design/visual-flags.js": "./src/client/design/visual-flags.js?v=32f46e851730",
         "./src/client/feedback/consumer.js": "./src/client/feedback/consumer.js?v=a9676c7b4bd3",
         "./src/client/render/live-portrait.js": "./src/client/render/live-portrait.js?v=85c012175613",
+        "./src/client/render/map-thumb.js": "./src/client/render/map-thumb.js?v=4119758e84fb",
         "./src/client/render/orb-base.js": "./src/client/render/orb-base.js?v=17f59c2a838a",
         "./src/client/render/pickups.js": "./src/client/render/pickups.js?v=1656fd972e19",
         "./src/client/render/portraits.js": "./src/client/render/portraits.js?v=37bfcdfaff99",
         "./src/client/render/primitives.js": "./src/client/render/primitives.js?v=b7f305802829",
         "./src/client/render/recolor.js": "./src/client/render/recolor.js?v=6acbc4cc95c1",
-        "./src/client/render/scene.js": "./src/client/render/scene.js?v=a99db38561f0",
+        "./src/client/render/scene.js": "./src/client/render/scene.js?v=c7a153306a65",
         "./src/client/render/sprites.js": "./src/client/render/sprites.js?v=631078ea2b7c",
-        "./src/client/render/terrain.js": "./src/client/render/terrain.js?v=b1126cae445a",
+        "./src/client/render/terrain.js": "./src/client/render/terrain.js?v=c33a39491fdb",
         "./src/client/render/title-backdrop.js": "./src/client/render/title-backdrop.js?v=27011822488c",
         "./src/client/render/title-fighters.js": "./src/client/render/title-fighters.js?v=f14deccda851",
         "./src/client/render/viewport.js": "./src/client/render/viewport.js?v=5ef95048edc1",
+        "./src/client/render/workshop-scene.js": "./src/client/render/workshop-scene.js?v=c61cadf827d6",
         "./src/client/roles/amber.js": "./src/client/roles/amber.js?v=ac72dd338731",
         "./src/client/roles/angler.js": "./src/client/roles/angler.js?v=d43d6fdf0dd8",
         "./src/client/roles/bomber.js": "./src/client/roles/bomber.js?v=f7811c6546e1",
@@ -248,31 +335,39 @@
         "./src/client/roles/time.js": "./src/client/roles/time.js?v=36bda98f4f83",
         "./src/client/roles/vampire.js": "./src/client/roles/vampire.js?v=fb34d8363323",
         "./src/client/roles/wind.js": "./src/client/roles/wind.js?v=d0abbec04ba6",
-        "./src/client/runtime/controller.js": "./src/client/runtime/controller.js?v=f3fcd6e702ea",
+        "./src/client/runtime/controller.js": "./src/client/runtime/controller.js?v=9a023a14a2b6",
         "./src/client/runtime/random-roster.js": "./src/client/runtime/random-roster.js?v=1227b8d7a5b1",
         "./src/client/ui/ability-radar.js": "./src/client/ui/ability-radar.js?v=f89b273eb965",
-        "./src/client/ui/controls.js": "./src/client/ui/controls.js?v=fc4e15ac65a7",
+        "./src/client/ui/arena-size.js": "./src/client/ui/arena-size.js?v=fbdc70d91fe1",
+        "./src/client/ui/border-sketch.js": "./src/client/ui/border-sketch.js?v=9dd6fa4ec108",
+        "./src/client/ui/controls.js": "./src/client/ui/controls.js?v=7d93e318d72d",
         "./src/client/ui/hud.js": "./src/client/ui/hud.js?v=24826719ddde",
-        "./src/client/ui/map-guide.js": "./src/client/ui/map-guide.js?v=91c20406d65d",
-        "./src/client/ui/map-select.js": "./src/client/ui/map-select.js?v=672fa2cfb63f",
-        "./src/client/ui/match-menu.js": "./src/client/ui/match-menu.js?v=774bfff6f574",
+        "./src/client/ui/map-draft.js": "./src/client/ui/map-draft.js?v=d67948d9da0b",
+        "./src/client/ui/map-guide.js": "./src/client/ui/map-guide.js?v=55dbf0fb4442",
+        "./src/client/ui/map-room.js": "./src/client/ui/map-room.js?v=48117ed6a66e",
+        "./src/client/ui/map-store.js": "./src/client/ui/map-store.js?v=948dcb8b1778",
+        "./src/client/ui/match-menu.js": "./src/client/ui/match-menu.js?v=bc0f3e64b003",
         "./src/client/ui/menu-buttons.js": "./src/client/ui/menu-buttons.js?v=ed2259c39228",
         "./src/client/ui/picker.js": "./src/client/ui/picker.js?v=2915edd24e08",
-        "./src/client/ui/rules.js": "./src/client/ui/rules.js?v=ce96606506f7",
-        "./src/client/ui/settings.js": "./src/client/ui/settings.js?v=f3018c9e28ae",
-        "./src/client/ui/title.js": "./src/client/ui/title.js?v=6c6b4d09da67",
-        "./src/client/vfx/store.js": "./src/client/vfx/store.js?v=04ba56d296d0",
+        "./src/client/ui/rules.js": "./src/client/ui/rules.js?v=50a74df74b77",
+        "./src/client/ui/settings.js": "./src/client/ui/settings.js?v=9ff1dc032e83",
+        "./src/client/ui/title.js": "./src/client/ui/title.js?v=9385ade206b7",
+        "./src/client/ui/workshop.js": "./src/client/ui/workshop.js?v=1da987823dd0",
+        "./src/client/vfx/store.js": "./src/client/vfx/store.js?v=4b137a9ec1f7",
         "./src/config/abilities.js": "./src/config/abilities.js?v=65bad9b2bafc",
         "./src/config/balance.js": "./src/config/balance.js?v=0adf98ca4181",
         "./src/config/catalog.js": "./src/config/catalog.js?v=736bef072592",
         "./src/config/constants.js": "./src/config/constants.js?v=b67002705371",
+        "./src/config/custom-map.js": "./src/config/custom-map.js?v=5b7a02358eb6",
         "./src/config/items.js": "./src/config/items.js?v=48166f6b8b2b",
-        "./src/config/maps.js": "./src/config/maps.js?v=ff6dea00bbd3",
-        "./src/engine/MatchEngine.js": "./src/engine/MatchEngine.js?v=8c4de4c8e5ff",
+        "./src/config/maps.js": "./src/config/maps.js?v=40ba434c4ee6",
+        "./src/config/outline.js": "./src/config/outline.js?v=d33a65dc5a80",
+        "./src/config/shapes.js": "./src/config/shapes.js?v=c9d6c59c9342",
+        "./src/engine/MatchEngine.js": "./src/engine/MatchEngine.js?v=d4857db57aac",
         "./src/engine/context.js": "./src/engine/context.js?v=9b3f7ddc3951",
         "./src/engine/pipeline/collisions.js": "./src/engine/pipeline/collisions.js?v=67f16a094089",
         "./src/engine/pipeline/entities.js": "./src/engine/pipeline/entities.js?v=6f577fa83a1f",
-        "./src/engine/pipeline/movement.js": "./src/engine/pipeline/movement.js?v=bee94f300972",
+        "./src/engine/pipeline/movement.js": "./src/engine/pipeline/movement.js?v=8eff1f4f411c",
         "./src/engine/pipeline/step.js": "./src/engine/pipeline/step.js?v=1c4c35bfb8ff",
         "./src/engine/rng.js": "./src/engine/rng.js?v=93bf190a6475",
         "./src/engine/roles/amber.js": "./src/engine/roles/amber.js?v=71ab26e25afc",
@@ -287,7 +382,7 @@
         "./src/engine/roles/ember.js": "./src/engine/roles/ember.js?v=4cc3575963df",
         "./src/engine/roles/firework.js": "./src/engine/roles/firework.js?v=8e573ce5c0a1",
         "./src/engine/roles/frost.js": "./src/engine/roles/frost.js?v=e8a0a167b32d",
-        "./src/engine/roles/garden.js": "./src/engine/roles/garden.js?v=a7394fc03ebf",
+        "./src/engine/roles/garden.js": "./src/engine/roles/garden.js?v=9edd0c456b4a",
         "./src/engine/roles/ghost.js": "./src/engine/roles/ghost.js?v=840100e6a31a",
         "./src/engine/roles/gladiator.js": "./src/engine/roles/gladiator.js?v=824a2d914bda",
         "./src/engine/roles/gravity.js": "./src/engine/roles/gravity.js?v=08b534a15014",
@@ -295,7 +390,7 @@
         "./src/engine/roles/hunter.js": "./src/engine/roles/hunter.js?v=d8b472f9d8cd",
         "./src/engine/roles/index.js": "./src/engine/roles/index.js?v=b122f05e22c9",
         "./src/engine/roles/lightning.js": "./src/engine/roles/lightning.js?v=8371c7562b20",
-        "./src/engine/roles/lux.js": "./src/engine/roles/lux.js?v=4434776b874f",
+        "./src/engine/roles/lux.js": "./src/engine/roles/lux.js?v=9fd8c1e43195",
         "./src/engine/roles/magnet.js": "./src/engine/roles/magnet.js?v=7a9737832c9e",
         "./src/engine/roles/mimic.js": "./src/engine/roles/mimic.js?v=1ab9cae3399d",
         "./src/engine/roles/mirror.js": "./src/engine/roles/mirror.js?v=dda43b06c36a",
@@ -318,40 +413,43 @@
         "./src/engine/roles/time.js": "./src/engine/roles/time.js?v=55f69aacb23f",
         "./src/engine/roles/vampire.js": "./src/engine/roles/vampire.js?v=41adb21ed63d",
         "./src/engine/roles/wind.js": "./src/engine/roles/wind.js?v=c0643bfbe25c",
-        "./src/engine/rules/arena.js": "./src/engine/rules/arena.js?v=9d00c2d7b7b0",
+        "./src/engine/rules/arena.js": "./src/engine/rules/arena.js?v=0b2b45f59ee5",
         "./src/engine/rules/ballistics.js": "./src/engine/rules/ballistics.js?v=766024e91df1",
         "./src/engine/rules/damage.js": "./src/engine/rules/damage.js?v=0cd0bdec2eaa",
+        "./src/engine/rules/open-space.js": "./src/engine/rules/open-space.js?v=729f5ae39d9a",
         "./src/engine/rules/pickups.js": "./src/engine/rules/pickups.js?v=8375022ae0be",
         "./src/engine/rules/targeting.js": "./src/engine/rules/targeting.js?v=de8a950bb15c",
-        "./src/engine/rules/terrain.js": "./src/engine/rules/terrain.js?v=c6cbf836f32a",
+        "./src/engine/rules/terrain.js": "./src/engine/rules/terrain.js?v=aff3eb37f689",
         "./src/engine/rules/victory.js": "./src/engine/rules/victory.js?v=e2b5a1499dfb",
         "./src/engine/scenarios/index.js": "./src/engine/scenarios/index.js?v=6475eb55e821",
         "./src/engine/scenarios/presets.js": "./src/engine/scenarios/presets.js?v=15084a9d0829",
-        "./src/engine/state.js": "./src/engine/state.js?v=6d17e2110964",
-        "./src/protocol/commands.js": "./src/protocol/commands.js?v=dbbefbaa8e2f",
-        "./src/protocol/events.js": "./src/protocol/events.js?v=39eb93a2a6af",
+        "./src/engine/state.js": "./src/engine/state.js?v=6d6de2fa1932",
+        "./src/protocol/commands.js": "./src/protocol/commands.js?v=616fb7fe4be4",
+        "./src/protocol/events.js": "./src/protocol/events.js?v=aa6e1f888fe4",
         "./src/protocol/role-plugin.js": "./src/protocol/role-plugin.js?v=d8225d8c890b",
-        "./src/protocol/snapshot.js": "./src/protocol/snapshot.js?v=e7c20029efcf"
+        "./src/protocol/snapshot.js": "./src/protocol/snapshot.js?v=473c281bbf0c"
       }
     }</script>
-    <link rel="modulepreload" href="./src/client/app.js?v=737b2116d0d1" />
-    <link rel="modulepreload" href="./src/client/audio/consumer.js?v=996e23d61582" />
+    <link rel="modulepreload" href="./src/client/app.js?v=1757826b8f8c" />
+    <link rel="modulepreload" href="./src/client/audio/consumer.js?v=2656103dd41a" />
     <link rel="modulepreload" href="./src/client/audio/title-music.js?v=053b00b39bd2" />
     <link rel="modulepreload" href="./src/client/design/palette.js?v=a5c9313df337" />
     <link rel="modulepreload" href="./src/client/design/visual-flags.js?v=32f46e851730" />
     <link rel="modulepreload" href="./src/client/feedback/consumer.js?v=a9676c7b4bd3" />
     <link rel="modulepreload" href="./src/client/render/live-portrait.js?v=85c012175613" />
+    <link rel="modulepreload" href="./src/client/render/map-thumb.js?v=4119758e84fb" />
     <link rel="modulepreload" href="./src/client/render/orb-base.js?v=17f59c2a838a" />
     <link rel="modulepreload" href="./src/client/render/pickups.js?v=1656fd972e19" />
     <link rel="modulepreload" href="./src/client/render/portraits.js?v=37bfcdfaff99" />
     <link rel="modulepreload" href="./src/client/render/primitives.js?v=b7f305802829" />
     <link rel="modulepreload" href="./src/client/render/recolor.js?v=6acbc4cc95c1" />
-    <link rel="modulepreload" href="./src/client/render/scene.js?v=a99db38561f0" />
+    <link rel="modulepreload" href="./src/client/render/scene.js?v=c7a153306a65" />
     <link rel="modulepreload" href="./src/client/render/sprites.js?v=631078ea2b7c" />
-    <link rel="modulepreload" href="./src/client/render/terrain.js?v=b1126cae445a" />
+    <link rel="modulepreload" href="./src/client/render/terrain.js?v=c33a39491fdb" />
     <link rel="modulepreload" href="./src/client/render/title-backdrop.js?v=27011822488c" />
     <link rel="modulepreload" href="./src/client/render/title-fighters.js?v=f14deccda851" />
     <link rel="modulepreload" href="./src/client/render/viewport.js?v=5ef95048edc1" />
+    <link rel="modulepreload" href="./src/client/render/workshop-scene.js?v=c61cadf827d6" />
     <link rel="modulepreload" href="./src/client/roles/amber.js?v=ac72dd338731" />
     <link rel="modulepreload" href="./src/client/roles/angler.js?v=d43d6fdf0dd8" />
     <link rel="modulepreload" href="./src/client/roles/bomber.js?v=f7811c6546e1" />
@@ -395,31 +493,39 @@
     <link rel="modulepreload" href="./src/client/roles/time.js?v=36bda98f4f83" />
     <link rel="modulepreload" href="./src/client/roles/vampire.js?v=fb34d8363323" />
     <link rel="modulepreload" href="./src/client/roles/wind.js?v=d0abbec04ba6" />
-    <link rel="modulepreload" href="./src/client/runtime/controller.js?v=f3fcd6e702ea" />
+    <link rel="modulepreload" href="./src/client/runtime/controller.js?v=9a023a14a2b6" />
     <link rel="modulepreload" href="./src/client/runtime/random-roster.js?v=1227b8d7a5b1" />
     <link rel="modulepreload" href="./src/client/ui/ability-radar.js?v=f89b273eb965" />
-    <link rel="modulepreload" href="./src/client/ui/controls.js?v=fc4e15ac65a7" />
+    <link rel="modulepreload" href="./src/client/ui/arena-size.js?v=fbdc70d91fe1" />
+    <link rel="modulepreload" href="./src/client/ui/border-sketch.js?v=9dd6fa4ec108" />
+    <link rel="modulepreload" href="./src/client/ui/controls.js?v=7d93e318d72d" />
     <link rel="modulepreload" href="./src/client/ui/hud.js?v=24826719ddde" />
-    <link rel="modulepreload" href="./src/client/ui/map-guide.js?v=91c20406d65d" />
-    <link rel="modulepreload" href="./src/client/ui/map-select.js?v=672fa2cfb63f" />
-    <link rel="modulepreload" href="./src/client/ui/match-menu.js?v=774bfff6f574" />
+    <link rel="modulepreload" href="./src/client/ui/map-draft.js?v=d67948d9da0b" />
+    <link rel="modulepreload" href="./src/client/ui/map-guide.js?v=55dbf0fb4442" />
+    <link rel="modulepreload" href="./src/client/ui/map-room.js?v=48117ed6a66e" />
+    <link rel="modulepreload" href="./src/client/ui/map-store.js?v=948dcb8b1778" />
+    <link rel="modulepreload" href="./src/client/ui/match-menu.js?v=bc0f3e64b003" />
     <link rel="modulepreload" href="./src/client/ui/menu-buttons.js?v=ed2259c39228" />
     <link rel="modulepreload" href="./src/client/ui/picker.js?v=2915edd24e08" />
-    <link rel="modulepreload" href="./src/client/ui/rules.js?v=ce96606506f7" />
-    <link rel="modulepreload" href="./src/client/ui/settings.js?v=f3018c9e28ae" />
-    <link rel="modulepreload" href="./src/client/ui/title.js?v=6c6b4d09da67" />
-    <link rel="modulepreload" href="./src/client/vfx/store.js?v=04ba56d296d0" />
+    <link rel="modulepreload" href="./src/client/ui/rules.js?v=50a74df74b77" />
+    <link rel="modulepreload" href="./src/client/ui/settings.js?v=9ff1dc032e83" />
+    <link rel="modulepreload" href="./src/client/ui/title.js?v=9385ade206b7" />
+    <link rel="modulepreload" href="./src/client/ui/workshop.js?v=1da987823dd0" />
+    <link rel="modulepreload" href="./src/client/vfx/store.js?v=4b137a9ec1f7" />
     <link rel="modulepreload" href="./src/config/abilities.js?v=65bad9b2bafc" />
     <link rel="modulepreload" href="./src/config/balance.js?v=0adf98ca4181" />
     <link rel="modulepreload" href="./src/config/catalog.js?v=736bef072592" />
     <link rel="modulepreload" href="./src/config/constants.js?v=b67002705371" />
+    <link rel="modulepreload" href="./src/config/custom-map.js?v=5b7a02358eb6" />
     <link rel="modulepreload" href="./src/config/items.js?v=48166f6b8b2b" />
-    <link rel="modulepreload" href="./src/config/maps.js?v=ff6dea00bbd3" />
-    <link rel="modulepreload" href="./src/engine/MatchEngine.js?v=8c4de4c8e5ff" />
+    <link rel="modulepreload" href="./src/config/maps.js?v=40ba434c4ee6" />
+    <link rel="modulepreload" href="./src/config/outline.js?v=d33a65dc5a80" />
+    <link rel="modulepreload" href="./src/config/shapes.js?v=c9d6c59c9342" />
+    <link rel="modulepreload" href="./src/engine/MatchEngine.js?v=d4857db57aac" />
     <link rel="modulepreload" href="./src/engine/context.js?v=9b3f7ddc3951" />
     <link rel="modulepreload" href="./src/engine/pipeline/collisions.js?v=67f16a094089" />
     <link rel="modulepreload" href="./src/engine/pipeline/entities.js?v=6f577fa83a1f" />
-    <link rel="modulepreload" href="./src/engine/pipeline/movement.js?v=bee94f300972" />
+    <link rel="modulepreload" href="./src/engine/pipeline/movement.js?v=8eff1f4f411c" />
     <link rel="modulepreload" href="./src/engine/pipeline/step.js?v=1c4c35bfb8ff" />
     <link rel="modulepreload" href="./src/engine/rng.js?v=93bf190a6475" />
     <link rel="modulepreload" href="./src/engine/roles/amber.js?v=71ab26e25afc" />
@@ -434,7 +540,7 @@
     <link rel="modulepreload" href="./src/engine/roles/ember.js?v=4cc3575963df" />
     <link rel="modulepreload" href="./src/engine/roles/firework.js?v=8e573ce5c0a1" />
     <link rel="modulepreload" href="./src/engine/roles/frost.js?v=e8a0a167b32d" />
-    <link rel="modulepreload" href="./src/engine/roles/garden.js?v=a7394fc03ebf" />
+    <link rel="modulepreload" href="./src/engine/roles/garden.js?v=9edd0c456b4a" />
     <link rel="modulepreload" href="./src/engine/roles/ghost.js?v=840100e6a31a" />
     <link rel="modulepreload" href="./src/engine/roles/gladiator.js?v=824a2d914bda" />
     <link rel="modulepreload" href="./src/engine/roles/gravity.js?v=08b534a15014" />
@@ -442,7 +548,7 @@
     <link rel="modulepreload" href="./src/engine/roles/hunter.js?v=d8b472f9d8cd" />
     <link rel="modulepreload" href="./src/engine/roles/index.js?v=b122f05e22c9" />
     <link rel="modulepreload" href="./src/engine/roles/lightning.js?v=8371c7562b20" />
-    <link rel="modulepreload" href="./src/engine/roles/lux.js?v=4434776b874f" />
+    <link rel="modulepreload" href="./src/engine/roles/lux.js?v=9fd8c1e43195" />
     <link rel="modulepreload" href="./src/engine/roles/magnet.js?v=7a9737832c9e" />
     <link rel="modulepreload" href="./src/engine/roles/mimic.js?v=1ab9cae3399d" />
     <link rel="modulepreload" href="./src/engine/roles/mirror.js?v=dda43b06c36a" />
@@ -465,20 +571,21 @@
     <link rel="modulepreload" href="./src/engine/roles/time.js?v=55f69aacb23f" />
     <link rel="modulepreload" href="./src/engine/roles/vampire.js?v=41adb21ed63d" />
     <link rel="modulepreload" href="./src/engine/roles/wind.js?v=c0643bfbe25c" />
-    <link rel="modulepreload" href="./src/engine/rules/arena.js?v=9d00c2d7b7b0" />
+    <link rel="modulepreload" href="./src/engine/rules/arena.js?v=0b2b45f59ee5" />
     <link rel="modulepreload" href="./src/engine/rules/ballistics.js?v=766024e91df1" />
     <link rel="modulepreload" href="./src/engine/rules/damage.js?v=0cd0bdec2eaa" />
+    <link rel="modulepreload" href="./src/engine/rules/open-space.js?v=729f5ae39d9a" />
     <link rel="modulepreload" href="./src/engine/rules/pickups.js?v=8375022ae0be" />
     <link rel="modulepreload" href="./src/engine/rules/targeting.js?v=de8a950bb15c" />
-    <link rel="modulepreload" href="./src/engine/rules/terrain.js?v=c6cbf836f32a" />
+    <link rel="modulepreload" href="./src/engine/rules/terrain.js?v=aff3eb37f689" />
     <link rel="modulepreload" href="./src/engine/rules/victory.js?v=e2b5a1499dfb" />
     <link rel="modulepreload" href="./src/engine/scenarios/index.js?v=6475eb55e821" />
     <link rel="modulepreload" href="./src/engine/scenarios/presets.js?v=15084a9d0829" />
-    <link rel="modulepreload" href="./src/engine/state.js?v=6d17e2110964" />
-    <link rel="modulepreload" href="./src/protocol/commands.js?v=dbbefbaa8e2f" />
-    <link rel="modulepreload" href="./src/protocol/events.js?v=39eb93a2a6af" />
+    <link rel="modulepreload" href="./src/engine/state.js?v=6d6de2fa1932" />
+    <link rel="modulepreload" href="./src/protocol/commands.js?v=616fb7fe4be4" />
+    <link rel="modulepreload" href="./src/protocol/events.js?v=aa6e1f888fe4" />
     <link rel="modulepreload" href="./src/protocol/role-plugin.js?v=d8225d8c890b" />
-    <link rel="modulepreload" href="./src/protocol/snapshot.js?v=e7c20029efcf" />
-    <script type="module" src="./src/main.js?v=f35ddbdcfc78"></script>
+    <link rel="modulepreload" href="./src/protocol/snapshot.js?v=473c281bbf0c" />
+    <script type="module" src="./src/main.js?v=faaaa21d63e3"></script>
   </body>
 </html>

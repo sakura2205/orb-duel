@@ -368,6 +368,10 @@ export class AudioConsumer {
           this.note(990, 1480, 0.2, 0.09, 'triangle', 0.08);
           break;
 
+        case EVENT_TYPES.TERRAIN_WARP:
+          this.note(420, 1180, 0.16, 0.07, 'sine');
+          break;
+
         case EVENT_TYPES.SHIELD_BLOCK:
           this.note(390, 205, 0.16, 0.1, 'triangle');
           break;

@@ -15,14 +15,13 @@ import {
   SPAWN_PAD_EXTRA,
 } from '../config/balance.js';
 import { ITEM_FIRST_TICK } from '../config/items.js';
-import { DEFAULT_MAP_KEY, resolveOutline, resolveTerrain } from '../config/maps.js';
+import { resolveArena } from '../config/custom-map.js';
+import { DEFAULT_MAP_KEY } from '../config/maps.js';
 import { ENTITY_COLLECTIONS } from '../protocol/snapshot.js';
 import { ROLE_BY_KEY, TRAINING_DUMMY } from '../config/catalog.js';
 import { edgesOf, isInside, keepInside } from './rules/arena.js';
+import { SPOT_GAP, openSpots } from './rules/open-space.js';
 import { isClear, pushOutOfSolids } from './rules/terrain.js';
-
-/** 非矩形场地拥挤时的出生间距。 */
-const SPAWN_TIGHT_GAP = 2.3 * BALL_RADIUS;
 
 /** 场地实体集合骨架：全部为纯记录数组（与 protocol ENTITY_COLLECTIONS 一一对应）。 */
 export function createEntityCollections() {
@@ -31,7 +30,7 @@ export function createEntityCollections() {
 
 /**
  * 出生点布局（等价复刻基线 match.js spawnPoints，随机源改为注入 rng）。
- * 前 SPAWN_ATTEMPTS 次在场地内随机撒点（保持最小间距并避开障碍、熔岩与斜边），失败后按圆环均分兜底。
+ * 前 SPAWN_ATTEMPTS 次在场地内随机撒点（保持最小间距并避开障碍、熔岩、传送门与斜边），失败后按圆环均分兜底。
  */
 export function spawnPoints(count, width, height, rng, terrain = [], edges = []) {
   const pad = BALL_RADIUS + SPAWN_PAD_EXTRA;
@@ -52,8 +51,13 @@ export function spawnPoints(count, width, height, rng, terrain = [], edges = [])
   };
   scatter(gap);
   // 非矩形场地放不下圆环兜底，先缩小间距再撒一轮。
-  if (edges.length) scatter(SPAWN_TIGHT_GAP);
+  if (edges.length) scatter(SPOT_GAP);
   if (pts.length === count) return pts;
+  // 仍放不下时改用逐格找出的空位，均匀取用。
+  if (edges.length || terrain.length) {
+    const spots = openSpots({ width, height, terrain, edges });
+    if (spots.length >= count) return Array.from({ length: count }, (_, i) => spots[Math.floor((i * spots.length) / count)]);
+  }
   const angle = rng.next() * 2 * Math.PI;
   return Array.from({ length: count }, (_, i) => {
     const a = angle + (i * 2 * Math.PI) / count;
@@ -121,6 +125,8 @@ function createBall(seat, slotIndex, id, position, plugin) {
     powerUntil: -1,
     // 撞上地形障碍后，在此 tick 前不重复结算撞墙
     solidLockUntil: -1,
+    // 正站在传送门上：走出去之前不再触发
+    onPortal: false,
     // 咬合关系（吸血鬼 bite）：引擎级双向 id，快照 grappleTargetId/grappledById 镜像
     grappleTargetId: null,
     grappledById: null,
@@ -146,16 +152,19 @@ export function createMatchState({
   width = DEFAULT_ARENA_WIDTH,
   height = DEFAULT_ARENA_HEIGHT,
   mapKey = DEFAULT_MAP_KEY,
+  customMap = null,
   itemsEnabled = false,
   rng,
   plugins,
 }) {
+  const { terrain, outline } = resolveArena({ mapKey, customMap, width, height });
   return {
     width,
     height,
     mapKey,
-    terrain: resolveTerrain(mapKey, width, height),
-    edges: edgesOf(resolveOutline(mapKey, width, height)),
+    customMap,
+    terrain,
+    edges: edgesOf(outline),
     itemsEnabled,
     nextItemTick: ITEM_FIRST_TICK,
     tick: 0,

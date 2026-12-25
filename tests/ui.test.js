@@ -550,8 +550,8 @@ test('全部协议事件注入 VFX/音频/震屏三大消费者零异常（全�
     assert.doesNotThrow(() => feedback.consume(events, snapshot), `FeedbackConsumer failed on ${type}`);
     count += 1;
   }
-  assert.equal(count, 96);
-  assert.equal(Object.values(EVENT_TYPES).length, 96);
+  assert.equal(count, 97);
+  assert.equal(Object.values(EVENT_TYPES).length, 97);
 });
 
 // ── ② 97 场景 × 真实组件端到端 ───────────────────────────────────────

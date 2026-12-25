@@ -18,7 +18,7 @@ import {
 import { HASTE_PACE } from '../../config/items.js';
 import { bounceInside, reflect, wrapAcross } from '../rules/arena.js';
 import { aimVelocity } from '../rules/targeting.js';
-import { bounceOffSolids, groundPace, rideBelts } from '../rules/terrain.js';
+import { bounceOffSolids, groundPace, passPortals, rideBelts } from '../rules/terrain.js';
 // 引爆与猛击分别由雷电/御风模块实现（引擎按基线硬编码顺序调用）
 import { detonateSpark } from '../roles/lightning.js';
 import { applySlam } from '../roles/wind.js';
@@ -122,6 +122,8 @@ export function moveBalls(ctx) {
       }
       continue;
     }
+
+    if (!isPhased(ball, tick)) passPortals(ctx, ball);
 
     // resolveBarriers 内部已遍历所有建筑师和墙体，每颗移动球仅调用一次。
     const builtWall = state.plugins.builder?.resolveBarriers?.(ball, null, ctx) ?? null;

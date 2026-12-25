@@ -70,11 +70,10 @@ export const gardenPlugin = {
       const mine = state.entities.thorns.filter((seed) => seed.ownerId === ball.id);
       if (mine.length > THORN_CAP) ctx.destroyEntity(mine[0], { silent: true });
     }
-    // ② 花击扫描：全局荆棘数组倒序 = 每主从最新到最旧（等价基线 i 递减）；主人阵亡即停
-    const thorns = state.entities.thorns;
+    // ② 花击扫描：从最新到最旧；先取出自己的荆棘，击杀另一名荆棘师会让全局数组变短。主人阵亡即停
+    const thorns = state.entities.thorns.filter((thorn) => thorn.ownerId === ball.id);
     for (let i = thorns.length - 1; i >= 0 && isLiving(ball); i--) {
       const thorn = thorns[i];
-      if (thorn.ownerId !== ball.id) continue;
       const age = tick - thorn.born;
       const bloomed = age >= BLOOM_TICKS;
       const radius = THORN_REACH + (bloomed ? BLOOM_RADIUS_BONUS : 0);

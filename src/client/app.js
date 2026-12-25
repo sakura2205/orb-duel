@@ -7,6 +7,7 @@ export function mountApp({
   createEngine,
   listScenarios,
   createScenarioEngine,
+  inspectMap,
   visualFlags,
 } = {}) {
   const normalizedFlags = createVisualFlags(visualFlags);
@@ -16,6 +17,7 @@ export function mountApp({
     createEngine,
     listScenarios,
     createScenarioEngine,
+    inspectMap,
     visualFlags: normalizedFlags,
   });
 

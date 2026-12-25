@@ -1,4 +1,4 @@
-// 地图说明：地图介绍与各种地形的图例，设置弹窗和对战「?」弹窗共用。
+// 地图说明：地图介绍与各种地形的图例，地图页面和对战「?」弹窗共用。
 import { TERRAIN_CATALOG, TERRAIN_NOTE } from '../../config/maps.js';
 import { drawTerrain } from '../render/terrain.js';
 
@@ -12,8 +12,9 @@ const SAMPLE_SHAPE = {
 };
 const ROUND_SAMPLE = { r: 30 };
 
-function drawIcon(canvas, kind) {
-  const ctx = canvas.getContext?.('2d');
+/** 单块地形的图标，图例与地图工坊的工具按钮共用。 */
+export function drawTerrainIcon(canvas, kind) {
+  const ctx = canvas?.getContext?.('2d');
   if (!ctx) return;
   drawTerrain(ctx, [{ kind, x: ICON_CENTER, y: ICON_CENTER, ...(SAMPLE_SHAPE[kind] ?? ROUND_SAMPLE) }]);
 }
@@ -32,6 +33,6 @@ export function renderMapGuide({ note, legend }, map) {
   ).join('');
   kinds.forEach(({ kind }, i) => {
     const icon = legend.children?.[i]?.firstChild;
-    if (icon) drawIcon(icon, kind);
+    if (icon) drawTerrainIcon(icon, kind);
   });
 }

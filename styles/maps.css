@@ -1,0 +1,327 @@
+/* Map room and map workshop: full-screen pages sharing the picker header */
+#map-room,
+#workshop {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--bg-chrome);
+  color: var(--ink-primary);
+}
+
+#map-room[open],
+#workshop[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+#map-room-heading {
+  margin-right: auto;
+}
+
+:is(#map-room, #workshop) h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+:is(#map-room, #workshop) p {
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+:is(#map-room, #workshop) label {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+
+:is(#map-room, #workshop) input[type='range'] {
+  display: block;
+  width: 100%;
+  margin: 4px 0;
+}
+
+#ratio,
+:is(#map-room, #workshop) output {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.map-room-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  min-height: 0;
+}
+
+.map-lists,
+.map-detail,
+.workshop-tools {
+  padding: 16px 20px 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.map-detail,
+.workshop-tools {
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border-default);
+}
+
+.map-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.map-tiles:not(:empty) {
+  margin-bottom: 22px;
+}
+
+.map-tiles button {
+  flex-direction: column;
+  gap: 6px;
+  height: auto;
+  min-width: 0;
+  padding: 6px 6px 8px;
+  font-size: 14px;
+}
+
+.map-tiles span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+:is(.map-tiles, .tool-grid) button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.map-tiles canvas {
+  width: 100%;
+  background: var(--bg-arena);
+}
+
+#map-preview {
+  display: block;
+  width: 100%;
+  margin-bottom: 12px;
+  background: var(--bg-arena);
+}
+
+#map-room #map-name {
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+
+.map-actions {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.map-actions[hidden] {
+  display: none;
+}
+
+.map-actions button {
+  flex: 1;
+  height: 38px;
+}
+
+.switch {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.switch button {
+  flex: 1;
+  height: 38px;
+  padding: 0 6px;
+  font-size: 14px;
+  border-radius: var(--radius-sm);
+}
+
+.switch button[aria-pressed='true'] {
+  color: var(--accent);
+  background: #342f18;
+  border-color: #827133;
+}
+
+/* Workshop */
+#workshop-name {
+  flex: 0 1 220px;
+  min-width: 0;
+  height: 38px;
+  margin-right: auto;
+  padding: 0 12px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  font: 600 15px var(--font-sans);
+}
+
+.workshop-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  min-height: 0;
+}
+
+.workshop-stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+#workshop-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  outline: none;
+  touch-action: none;
+}
+
+#workshop-status {
+  margin: 0;
+  padding: 8px 16px 12px;
+  text-align: center;
+}
+
+#workshop #workshop-status.problem {
+  color: var(--status-danger);
+}
+
+.workshop-tools section:not([hidden]) ~ section {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-default);
+}
+
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+#workshop h4 {
+  margin: 12px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+#workshop button:disabled {
+  opacity: 0.45;
+}
+
+:is(#workshop-shapes, #workshop-pens) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tool-grid button {
+  flex-direction: column;
+  gap: 4px;
+  height: auto;
+  padding: 7px 2px;
+  font-size: 13px;
+  border-radius: var(--radius-sm);
+}
+
+.tool-grid canvas {
+  width: 34px;
+  height: 34px;
+  background: var(--bg-arena);
+  border-radius: var(--radius-sm);
+}
+
+@media (max-height: 520px) and (min-width: 681px) {
+  .map-room-body {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+
+  .workshop-body {
+    grid-template-columns: minmax(0, 1fr) 270px;
+  }
+
+  .map-lists,
+  .map-detail,
+  .workshop-tools {
+    padding: 10px 12px 14px;
+  }
+
+  #workshop-status {
+    padding-block: 2px 6px;
+  }
+}
+
+@media (max-width: 680px) {
+  .map-room-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 46%);
+  }
+
+  .map-detail,
+  .workshop-tools {
+    border-top: 1px solid var(--border-default);
+    border-left: 0;
+  }
+
+  .map-lists,
+  .map-detail,
+  .workshop-tools {
+    padding: 12px 12px 18px;
+  }
+
+  .map-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .map-tiles button {
+    font-size: 13px;
+  }
+
+  /* The selected tile already shows the map */
+  #map-preview {
+    display: none;
+  }
+
+  #workshop .picker-head {
+    flex-wrap: wrap;
+  }
+
+  #workshop h2 {
+    display: none;
+  }
+
+  #workshop-name {
+    flex: 1 1 100%;
+  }
+
+  #workshop .picker-head button {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .workshop-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 44%);
+  }
+}

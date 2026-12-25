@@ -12,6 +12,7 @@ import { EVENT_TYPES } from '../../protocol/events.js';
 import { getRolePalette } from '../design/palette.js';
 import { DEFAULT_VISUAL_FLAGS } from '../design/visual-flags.js';
 import { ITEM_COLORS } from '../render/pickups.js';
+import { PORTAL_COLOR } from '../render/terrain.js';
 
 export const MAX_PARTICLES = 240;
 
@@ -1087,6 +1088,11 @@ export class ClientVfxStore {
           this.emitText(e, ITEM_BY_KEY[e.item]?.name ?? '', color, snapshot);
           break;
         }
+
+        case EVENT_TYPES.TERRAIN_WARP:
+          this.emitParticles(e.fromX, e.fromY, PORTAL_COLOR, 10, 1);
+          this.emitParticles(e.toX, e.toY, PORTAL_COLOR, 14, 1);
+          break;
 
         case EVENT_TYPES.AREA_BLAST: {
           const duration = Math.max(0.12, (e.durationTicks || 48) / TICK_HZ);

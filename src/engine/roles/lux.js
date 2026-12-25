@@ -1,5 +1,5 @@
 import { BALL_RADIUS } from '../../config/constants.js';
-import { keepInside, reflect } from '../rules/arena.js';
+import { castToBorder, keepInside, reflect } from '../rules/arena.js';
 import { nearestEnemies } from '../rules/targeting.js';
 
 const PERIOD = 540;
@@ -26,18 +26,6 @@ function pointToSegmentDist(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t));
 }
 
-/** 射线在 limit 之前最先碰到的场地斜边：距离与朝内法线；没有则返回 null。 */
-function nearestSlope(edges, pad, x, y, dx, dy, limit) {
-  let nearest = null;
-  for (const { nx, ny, d } of edges) {
-    const approach = nx * dx + ny * dy;
-    if (approach <= 1e-9) continue;
-    const t = (d - pad - nx * x - ny * y) / approach;
-    if (t < (nearest?.t ?? limit)) nearest = { t, normalX: -nx, normalY: -ny };
-  }
-  return nearest;
-}
-
 /** 从起点按给定角度追踪碰墙镜面反射 maxBounces 次的完整几何折线。 */
 export function traceReflectedRay(startX, startY, angle, width, height, maxBounces = MAX_BOUNCES, edges = []) {
   const pad = 6;
@@ -56,7 +44,7 @@ export function traceReflectedRay(startX, startY, angle, width, height, maxBounc
   for (let b = 0; b <= maxBounces; b++) {
     const tX = dx > 0 ? (width - pad - x) / dx : (pad - x) / dx;
     const tY = dy > 0 ? (height - pad - y) / dy : (pad - y) / dy;
-    const slope = nearestSlope(edges, pad, x, y, dx, dy, Math.min(tX, tY));
+    const slope = castToBorder(edges, { x, y, dx, dy, pad, limit: Math.min(tX, tY) });
     const t = Math.max(1e-3, slope ? slope.t : Math.min(tX, tY));
     const nx = clamp(x + dx * t, pad, width - pad);
     const ny = clamp(y + dy * t, pad, height - pad);

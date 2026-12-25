@@ -2,28 +2,16 @@
 // 约定以横屏书写：x 沿长边、y 沿短边，圆形半径 r 取短边的比例；竖屏由 resolveTerrain 转置。
 // - pillar / bumper：圆形障碍；wall：细长障碍，half 为沿 axis 方向的半长比例。
 // - ice / swamp / lava：圆形地面，球从上面经过时生效；belt：矩形传送带，dir 为输送方向。
+// - portal：传送门，至少成对出现；目前只用于自制地图（config/custom-map.js）。
 // 地形只作用于小球，技能弹体从上方飞过。
 // 非矩形地图另有 shape（轮廓）与 aspect（高 ÷ 宽）：外形固定，只能整体调整大小。
+import { shapePoints } from './shapes.js';
 
 export const DEFAULT_MAP_KEY = 'classic';
 
 /** 非矩形地图的宽度范围；再小就容不下 8 颗球。 */
 export const SHAPED_SIZE_MIN = 600;
 export const SHAPED_SIZE_DEFAULT = 800;
-
-/** 圆形用正多边形逼近，边数足够多时肉眼看不出棱角。 */
-const CIRCLE_SIDES = 48;
-
-/** 凸轮廓的顶点，占外接矩形宽高的比例，按屏幕坐标顺时针书写。 */
-const SHAPES = Object.freeze({
-  circle: Array.from({ length: CIRCLE_SIDES }, (_, i) => {
-    const angle = (i * 2 * Math.PI) / CIRCLE_SIDES;
-    return [0.5 + 0.5 * Math.cos(angle), 0.5 + 0.5 * Math.sin(angle)];
-  }),
-  hexagon: [[0.25, 0], [0.75, 0], [1, 0.5], [0.75, 1], [0.25, 1], [0, 0.5]],
-  diamond: [[0.5, 0], [1, 0.5], [0.5, 1], [0, 0.5]],
-  triangle: [[0.5, 0], [1, 1], [0, 1]],
-});
 
 /** 断墙的半厚（逻辑像素），不随场地缩放。 */
 const WALL_HALF_THICKNESS = 10;
@@ -37,6 +25,7 @@ export const TERRAIN_CATALOG = Object.freeze([
   { kind: 'swamp', name: '泥潭', description: '在里面移动减慢 40%。' },
   { kind: 'lava', name: '熔岩', description: '停在里面每 0.5 秒受 3 点伤害，护盾可以抵挡。' },
   { kind: 'belt', name: '传送带', description: '把上面的球往箭头方向带。' },
+  { kind: 'portal', name: '传送门', description: '碰到门心就从另一扇随机的门出来，速度和方向不变。' },
 ].map(Object.freeze));
 
 export const TERRAIN_NOTE = '技能弹体从地形上方飞过，虚化或潜水中的球不受地形影响。';
@@ -196,7 +185,7 @@ export function shapedArenaSize(map, width) {
 /** 场地轮廓的顶点（逻辑像素）；矩形场地返回空数组。 */
 export function resolveOutline(mapKey, width, height) {
   const { shape } = MAP_BY_KEY[mapKey];
-  return shape ? SHAPES[shape].map(([x, y]) => ({ x: x * width, y: y * height })) : [];
+  return shape ? shapePoints(shape, width, height) : [];
 }
 
 /**
