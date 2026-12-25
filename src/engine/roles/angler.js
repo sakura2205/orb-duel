@@ -2,8 +2,8 @@ import { BALL_RADIUS, BASE_SPEED, DT } from '../../config/constants.js';
 import { launchAngle } from '../rules/ballistics.js';
 import { dist, nearestEnemies } from '../rules/targeting.js';
 
-const PERIOD = 540;
-const HOOK_FLOAT_TICKS = 540;
+const PERIOD = 150;
+const HOOK_FLOAT_TICKS = 300;
 const HOOK_DRIFT_SPEED = 36;
 const HOOK_CATCH_RADIUS = BALL_RADIUS + 20;
 const YANK_SPEED = BASE_SPEED * 2.15;
@@ -41,7 +41,7 @@ export const anglerPlugin = {
   roleKey: 'angler',
   tickOrder: 56,
   initRoleState: () => ({
-    age: 360,
+    age: PERIOD,
     hook: null,
     puffers: [],
     boots: [],
@@ -59,7 +59,7 @@ export const anglerPlugin = {
 
     const enemies = nearestEnemies(ball, state);
 
-    // 无浮漂在场时每 4.5 秒朝随机位置抛竿，鱼钩漂浮 4.5 秒（540 tick）。
+    // 无浮漂在场时每 1.25 秒朝随机位置抛竿。
     if (!rs.hook && ctx.ready(ball, PERIOD) && enemies.length) {
       const margin = Math.min(72, Math.floor(Math.min(width, height) * 0.22));
       const hx = margin + ctx.rng.next() * Math.max(20, width - margin * 2);
@@ -77,7 +77,7 @@ export const anglerPlugin = {
       signal(ctx, ball, 'cast', rs.hook);
     }
 
-    // 推进漂浮中的鱼钩：检测咬钩或满 4.5 秒空军收竿钓奇物。
+    // 推进漂浮中的鱼钩：检测咬钩或漂浮期满空军收竿钓奇物。
     if (rs.hook) {
       const hook = rs.hook;
       hook.x += hook.vx * DT;
