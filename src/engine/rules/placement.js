@@ -8,12 +8,20 @@ const STANDARD_AREA = 520000;
 const SCALE_MIN = 0.6;
 const SCALE_MAX = 2.5;
 
+/** 该位置离边框至少 margin、离障碍至少 clearance。 */
+export function isOpenSpot({ width, height, edges, terrain }, { x, y }, margin, clearance = margin) {
+  return x >= margin && y >= margin && x <= width - margin && y <= height - margin
+    && isClear(terrain, x, y, clearance) && isInside(edges, x, y, margin);
+}
+
 /** 离边框至少 margin、离障碍至少 clearance 的随机位置；连续找不到时返回 null。 */
 export function randomSpot({ rng, state }, margin, clearance = margin) {
   for (let i = 0; i < ATTEMPTS; i++) {
-    const x = margin + rng.next() * (state.width - 2 * margin);
-    const y = margin + rng.next() * (state.height - 2 * margin);
-    if (isClear(state.terrain, x, y, clearance) && isInside(state.edges, x, y, margin)) return { x, y };
+    const spot = {
+      x: margin + rng.next() * (state.width - 2 * margin),
+      y: margin + rng.next() * (state.height - 2 * margin),
+    };
+    if (isOpenSpot(state, spot, margin, clearance)) return spot;
   }
   return null;
 }

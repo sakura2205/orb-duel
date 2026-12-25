@@ -9,7 +9,6 @@ const BEAN_MARGIN = 26;
 const BEAN_COLORS = 5;
 
 const START_LENGTH = 6;
-const LENGTH_MAX = 18;
 const SEGMENT_RADIUS = 13;
 const FIRST_GAP = 40;           // 第一节离球心的距离，之后每节相隔 SEGMENT_GAP
 const SEGMENT_GAP = 25;
@@ -26,13 +25,13 @@ function signal(ctx, ball, action, at) {
   ctx.emit('snake_body', { ballId: ball.id, action, x: at.x, y: at.y });
 }
 
-/** 记录头部走过的路线，最新的在最前；只留下够整条身体用的长度。 */
+/** 记录头部走过的路线，最新的在最前；只留下够整条身体再长一节用的长度。 */
 function recordPath(rs, ball) {
   const [last] = rs.path;
   const moved = last ? dist(last, ball) : Infinity;
   if (moved > JUMP_DISTANCE) rs.path = [{ x: ball.x, y: ball.y }];
   else if (moved >= PATH_STEP) rs.path.unshift({ x: ball.x, y: ball.y });
-  const reach = Math.ceil((FIRST_GAP + LENGTH_MAX * SEGMENT_GAP) / PATH_STEP) + 1;
+  const reach = Math.ceil((FIRST_GAP + (rs.length + 1) * SEGMENT_GAP) / PATH_STEP) + 1;
   if (rs.path.length > reach) rs.path.length = reach;
 }
 
@@ -58,7 +57,7 @@ function layBody(rs, ball) {
 function eatBeans(ctx, ball) {
   const rs = ball.roleState;
   rs.beans = rs.beans.filter((bean) => {
-    if (rs.length >= LENGTH_MAX || !isTouching(bean, BEAN_RADIUS, ball, ctx.tick)) return true;
+    if (!isTouching(bean, BEAN_RADIUS, ball, ctx.tick)) return true;
     rs.length += 1;
     signal(ctx, ball, 'eat', bean);
     return false;
