@@ -1,4 +1,5 @@
 // 地图工坊的画面：场地、地形、选中框与各种拖动点，以及屏幕坐标与场地坐标的换算。
+import { BALL_RADIUS } from '../../config/constants.js';
 import { customOutline, resolveArena } from '../../config/custom-map.js';
 import { turnAt } from '../../config/outline.js';
 import { FREE_SHAPE } from '../../config/shapes.js';
@@ -70,16 +71,17 @@ function covers(item, point, slop) {
 }
 
 /**
- * 该位置点中了什么：选中地形的尺寸点、边框的角、地形，或什么都没有。
+ * 该位置点中了什么：选中地形的尺寸点、边框的角、参考小球、地形，或什么都没有。
  * 地形重叠时取最小的一块，大片冰面不会挡住上面的石柱。
  */
-export function hitTest({ map, item }, point, zoom) {
+export function hitTest({ map, item, ball }, point, zoom) {
   const slop = TOUCH_SLOP / zoom;
   const isNear = (target) => Math.hypot(target.x - point.x, target.y - point.y) <= slop;
   const handle = item ? sizeHandles(item).find(isNear) : null;
   if (handle) return { type: 'size', field: handle.field };
   const corner = cornerHandles(map).find((i) => isNear(map.corners[i]));
   if (corner !== undefined) return { type: 'corner', index: corner };
+  if (Math.hypot(ball.x - point.x, ball.y - point.y) <= Math.max(BALL_RADIUS, slop)) return { type: 'ball' };
   const [index] = map.terrain
     .map((_, i) => i)
     .filter((i) => covers(map.terrain[i], point, slop / 2))
@@ -113,6 +115,12 @@ function drawHandle(ctx, { x, y }, zoom, fill) {
   ring(ctx, x, y, HANDLE_RADIUS / zoom, '#090909', 2 / zoom);
 }
 
+/** 参考小球：与对战中的球一样大，只用来比对尺寸。 */
+function drawReferenceBall(ctx, { x, y }, zoom) {
+  circle(ctx, x, y, BALL_RADIUS, 'rgba(255, 255, 255, 0.82)');
+  ring(ctx, x, y, BALL_RADIUS, '#090909', 1.5 / zoom);
+}
+
 /** 清空画布并换到场地坐标。 */
 function applyView(ctx, { zoom, left, top }, ratio) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -124,7 +132,7 @@ function applyView(ctx, { zoom, left, top }, ratio) {
 export const reachOf = ({ zoom }) => TOUCH_SLOP / zoom;
 
 /** 手绘边框时的画面：原来的边框与地形变淡作参照，亮线是画好的部分。 */
-export function drawSketch(ctx, { map, sketch }, { view, ratio }) {
+export function drawSketch(ctx, { map, ball, sketch }, { view, ratio }) {
   const { zoom } = view;
   applyView(ctx, view, ratio);
   drawGrid(ctx, map, zoom);
@@ -133,6 +141,7 @@ export function drawSketch(ctx, { map, sketch }, { view, ratio }) {
   drawTerrain(ctx, resolveArena({ customMap: map }).terrain);
   drawOutline(ctx, customOutline(map), 1 / zoom);
   ctx.restore();
+  drawReferenceBall(ctx, ball, zoom);
   if (sketch.isEmpty) return;
 
   const { path, start, end, bendHandle, isClosed } = sketch;
@@ -151,7 +160,7 @@ export function drawSketch(ctx, { map, sketch }, { view, ratio }) {
 }
 
 /** @param {{ view: object, ratio: number, problem: { x?: number, y?: number } | null }} options ratio 为设备像素比 */
-export function drawWorkshop(ctx, { map, item }, { view, ratio, problem }) {
+export function drawWorkshop(ctx, { map, item, ball }, { view, ratio, problem }) {
   const { zoom } = view;
   applyView(ctx, view, ratio);
   const outline = customOutline(map);
@@ -163,6 +172,7 @@ export function drawWorkshop(ctx, { map, item }, { view, ratio, problem }) {
   drawTerrain(ctx, resolveArena({ customMap: map }).terrain);
   drawOutline(ctx, outline, 3 / zoom);
   ctx.restore();
+  drawReferenceBall(ctx, ball, zoom);
 
   if (problem?.x !== undefined) {
     ring(ctx, problem.x, problem.y, 22 / zoom, DANGER, 4 / zoom);

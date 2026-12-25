@@ -167,6 +167,32 @@ test('有问题的地图不能使用或加入预设，返回后点它会回到�
   assert.equal(room.getMatchOptions().mapKey, 'classic');
 });
 
+test('参考小球可以拖动，但不改变地图、撤销历史和保存状态', () => {
+  const page = createRoot();
+  const canvas = page.byId('workshop-canvas');
+  const painter = new Proxy({ canvas }, { get: (target, key) => target[key] ?? (() => {}), set: () => true });
+  Object.assign(canvas, {
+    clientWidth: 1068, clientHeight: 588, getContext: () => painter, getBoundingClientRect: () => ({ left: 0, top: 0 }),
+  });
+  const { workshop } = new MapRoomView({ root: page.root, inspectMap: MatchEngine.inspectMap, storage: createStorage() });
+  const map = { ...blankMap(), terrain: [{ kind: 'ice', x: 500, y: 260, r: 200 }] };
+  workshop.open(map, { id: 1 });
+  assert.deepEqual(workshop.ball, { x: 500, y: 260 });
+
+  // 画布四周各留 34 像素，缩放正好是 1。
+  canvas.onpointerdown({ clientX: 540, clientY: 300 });
+  canvas.onpointermove({ clientX: 240, clientY: 200 });
+  canvas.onpointerup();
+  assert.deepEqual(workshop.ball, { x: 200, y: 160 });
+  assert.deepEqual(workshop.draft.map, map);
+  assert.deepEqual([workshop.dirty, workshop.draft.history.length], [false, 0]);
+
+  canvas.onpointerdown({ clientX: 234, clientY: 194 });
+  canvas.onpointermove({ clientX: -500, clientY: 194 });
+  canvas.onpointerup();
+  assert.equal(workshop.ball.x, 0, '不会拖出画面');
+});
+
 test('随机不会抽到经典空场，会抽到自己的预设', () => {
   let roll = 0;
   const { room, pick, click } = openRoom({ random: () => roll });
