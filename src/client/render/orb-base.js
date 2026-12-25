@@ -78,6 +78,10 @@ export function drawOrbHp(ctx, frame, opts = {}) {
   const rolePalette = resolveRolePalette(frame);
   const ink = opts.hpInk ?? rolePalette.hpInk ?? '#ffffff';
   const needStroke = Boolean(rolePalette.needsHpStroke || opts.forceStroke);
+  if (frame.drawFace) {
+    frame.drawFace(ctx, ink);
+    return;
+  }
   label(
     ctx,
     String(Math.round(ball.hp)),

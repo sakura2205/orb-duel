@@ -159,10 +159,12 @@ function createMockRoot({ withTitle = false } = {}) {
 
   const title = withTitle ? register('dialog', 'title') : null;
   if (withTitle) {
-    for (const name of ['continue', 'start', 'random', 'rules', 'settings']) register('button', `title-${name}`);
+    for (const name of ['continue', 'start', 'random', 'codex', 'settings']) register('button', `title-${name}`);
     for (const name of ['backdrop', 'fighters']) register('canvas', `title-${name}`);
-    register('button', 'home');
+    register('button', 'rematch');
+    for (const name of ['resume', 'random', 'settings', 'title']) register('button', `menu-${name}`);
   }
+  const matchMenu = withTitle ? register('dialog', 'match-menu') : null;
   const options = register('dialog', 'options');
   const rules = register('dialog', 'rules');
   const roleList = register('div', 'role-list');
@@ -252,7 +254,7 @@ function createMockRoot({ withTitle = false } = {}) {
     },
     querySelector: (sel) => {
       if (sel === 'main') return main;
-      if (sel === 'dialog[open]') return [title, options, rules].find((dialog) => dialog?.open) ?? null;
+      if (sel === 'dialog[open]') return [title, matchMenu, options, rules].find((dialog) => dialog?.open) ?? null;
       return null;
     },
     querySelectorAll: (sel) => {
@@ -426,13 +428,12 @@ test('mountApp 完整端到端流程：惰性肖像、HUD、选角、尺寸对�
     assert.equal(root.getElementById('hud').children[1].className, 'fighter right');
     assert.match(root.getElementById('play').textContent, /开始对战/);
 
-    // 2. #rules 已渲染全部 27 角色并采用 WCAG AA uiText，背景点击可关闭
-    const roleListHtml = root.getElementById('role-list').innerHTML;
-    for (const meta of ROLE_CATALOG) {
-      assert.ok(roleListHtml.includes(meta.name), `#role-list missing ${meta.name}`);
-      assert.ok(roleListHtml.includes(ROLE_PALETTE[meta.key].uiText), `#role-list missing AA uiText for ${meta.key}`);
-    }
+    // 2. #rules 只列场上角色并采用 WCAG AA uiText，背景点击可关闭
     root.getElementById('help').onclick();
+    const roleListHtml = root.getElementById('role-list').innerHTML;
+    const listed = ROLE_CATALOG.filter((meta) => roleListHtml.includes(meta.description)).map((meta) => meta.key);
+    assert.deepEqual(listed, ['sword', 'vampire']);
+    for (const key of listed) assert.ok(roleListHtml.includes(ROLE_PALETTE[key].uiText), `#role-list missing AA uiText for ${key}`);
     assert.equal(root.getElementById('rules').open, true);
     root.getElementById('rules').dispatchEvent({ type: 'click', target: root.getElementById('rules') });
     assert.equal(root.getElementById('rules').open, false);
@@ -589,16 +590,35 @@ test('开始页：盖住主对局，菜单可进入选角、随机乱斗，并�
 
     app.tickFrame(80);
     app.tickFrame(120);
-    byId('home').onclick();
+    root.dispatchKeyDown({ key: 'Escape', target: root.body, repeat: false });
+    assert.equal(byId('match-menu').open, true, 'Esc 打开对战菜单');
     const { tick } = app.getSnapshot();
     app.tickFrame(160);
     app.tickFrame(200);
-    assert.equal(app.getSnapshot().tick, tick, '回到主菜单时对局暂停');
+    assert.equal(app.getSnapshot().tick, tick, '菜单打开时对局暂停');
+    byId('menu-title').onclick();
+    assert.equal(byId('match-menu').open, false);
+    assert.equal(byId('title').open, true);
     assert.equal(byId('title-continue').hidden, false);
     byId('title-continue').onclick();
     app.tickFrame(240);
     app.tickFrame(280);
     assert.ok(app.getSnapshot().tick > tick, '继续后对局恢复推进');
+
+    const roster = () => app.getSnapshot().balls.map((ball) => ball.roleKey);
+    const before = roster();
+    assert.equal(byId('rematch').hidden, false, '随机乱斗中提供再来一局');
+    byId('reset').onclick();
+    assert.deepEqual(roster(), before, '重新开始保留原来的角色');
+    const configures = () => dispatched.filter((c) => c.type === COMMAND_TYPES.CONFIGURE).length;
+    const count = configures();
+    byId('rematch').onclick();
+    assert.equal(configures(), count + 1, '再来一局重新抽人');
+    assert.equal(app.getSnapshot().mode, 'running');
+
+    app.controller.picker.open(app.getSnapshot());
+    byId('apply').onclick();
+    assert.equal(byId('rematch').hidden, true, '自选阵容没有再来一局按钮');
   } finally {
     app.destroy();
     globalThis.requestAnimationFrame = prevRaf;

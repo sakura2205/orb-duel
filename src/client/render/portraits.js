@@ -1,9 +1,10 @@
 // 按需惰性生成的角色肖像缓存（复用 createBallSnapshot + ClientRoleVisualPlugin.drawBody 与 plugin.portrait）。
 import { ROLE_BY_KEY } from '../../config/catalog.js';
 import { createBallSnapshot } from '../../protocol/snapshot.js';
-import { ROLE_PALETTE, getRolePalette } from '../design/palette.js';
+import { ROLE_PALETTE } from '../design/palette.js';
 import { DEFAULT_VISUAL_FLAGS } from '../design/visual-flags.js';
 import { RoleVisualRegistry } from '../roles/index.js';
+import { recolorSprites, withRecolor } from './recolor.js';
 import { SpriteCache } from './sprites.js';
 
 /** 肖像逻辑画布边长；plugin.portrait 的缩放与偏移以此为准。 */
@@ -24,8 +25,11 @@ function defaultCreateCanvas(root) {
   return canvas;
 }
 
-/** 在 ctx 当前变换下绘制一张 PORTRAIT_SIZE 见方的角色肖像。 */
-export function drawPortrait(ctx, { roleKey, registry, palette, sprites, time = 0 }) {
+/**
+ * 在 ctx 当前变换下绘制一张 PORTRAIT_SIZE 见方的角色肖像。
+ * rolePalette 可换成重复席位的配色；drawFace 提供时在生命数字的位置画表情。
+ */
+export function drawPortrait(ctx, { roleKey, registry, palette, sprites, time = 0, rolePalette = palette[roleKey], drawFace }) {
   const meta = ROLE_BY_KEY[roleKey];
   const plugin = registry.get(roleKey);
   const { scale, offsetX, offsetY } = { ...DEFAULT_PORTRAIT_TRANSFORM, ...plugin.portrait };
@@ -44,7 +48,7 @@ export function drawPortrait(ctx, { roleKey, registry, palette, sprites, time = 
   ctx.save();
   ctx.translate(offsetX, offsetY);
   ctx.scale(scale, scale);
-  plugin.drawBody(ctx, {
+  const frame = {
     ball,
     snapshot: {
       tick: 0,
@@ -56,14 +60,16 @@ export function drawPortrait(ctx, { roleKey, registry, palette, sprites, time = 
       entities: {},
     },
     palette,
-    rolePalette: palette?.[roleKey] ?? getRolePalette(roleKey),
+    rolePalette,
     time,
     angle: 0,
     vfx: null,
-    sprites,
+    sprites: recolorSprites(sprites, rolePalette.recolor),
     visualFlags: DEFAULT_VISUAL_FLAGS,
     isPortrait: true,
-  });
+    drawFace,
+  };
+  withRecolor(ctx, rolePalette.recolor, () => plugin.drawBody(ctx, frame));
   ctx.restore();
 }
 
@@ -87,8 +93,10 @@ export class PortraitCache {
     return this._cache.has(roleKey);
   }
 
-  getDataUrl(roleKey) {
-    if (this._cache.has(roleKey)) return this._cache.get(roleKey);
+  /** rolePalette 缺省为角色原色；重复席位传入自己的配色，各自缓存。 */
+  getDataUrl(roleKey, rolePalette = this.palette[roleKey]) {
+    const cacheKey = rolePalette?.recolor ? rolePalette : roleKey;
+    if (this._cache.has(cacheKey)) return this._cache.get(cacheKey);
 
     const meta = ROLE_BY_KEY[roleKey];
     const plugin = this.registry?.get?.(roleKey);
@@ -100,15 +108,17 @@ export class PortraitCache {
     canvas.height = PORTRAIT_SIZE;
 
     const ctx = canvas.getContext?.('2d');
-    if (ctx) drawPortrait(ctx, { roleKey, registry: this.registry, palette: this.palette, sprites: this.sprites });
+    if (ctx) {
+      drawPortrait(ctx, { roleKey, registry: this.registry, palette: this.palette, sprites: this.sprites, rolePalette });
+    }
 
     const url = typeof canvas.toDataURL === 'function' ? canvas.toDataURL() : '';
-    this._cache.set(roleKey, url);
+    this._cache.set(cacheKey, url);
     return url;
   }
 
-  getImgHtml(roleKey) {
-    const src = this.getDataUrl(roleKey);
+  getImgHtml(roleKey, rolePalette) {
+    const src = this.getDataUrl(roleKey, rolePalette);
     return `<img class="art" alt="" src="${src}">`;
   }
 

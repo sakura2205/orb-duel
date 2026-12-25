@@ -1,7 +1,8 @@
 // 开始页：街机标题菜单。背景与插画由注入的 layers 绘制，本视图只管菜单与开关。
 
-const ITEMS = ['continue', 'start', 'random', 'rules', 'settings'];
-const STEP_BY_KEY = { ArrowUp: -1, ArrowDown: 1 };
+import { bindMenuButtons } from './menu-buttons.js';
+
+const ITEMS = ['continue', 'start', 'random', 'codex', 'settings'];
 
 export class TitleView {
   /**
@@ -16,21 +17,14 @@ export class TitleView {
     this.time = 0;
     this.lastNow = null;
     this.still = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-    this.buttons = ITEMS.map((name) => {
-      const button = this.byId(`title-${name}`);
-      if (button) {
-        button.onclick = () => actions[name]?.();
-        button.onpointerenter = () => button.focus?.();
-      }
-      return button;
-    }).filter(Boolean);
+    this.menu = bindMenuButtons({ root: this.root, prefix: 'title', names: ITEMS, actions });
 
     if (this.dialog) {
       // 开始页是最外层，Esc 不应把它关掉（Chrome 只允许拦截一次 cancel，按键也要拦）。
       this.dialog.oncancel = (e) => e.preventDefault?.();
       this.dialog.onkeydown = (e) => {
         if (e.key === 'Escape') e.preventDefault?.();
-        else this.#moveFocus(e);
+        else this.menu.handleKey(e);
       };
     }
   }
@@ -51,7 +45,7 @@ export class TitleView {
     // 页面里默认 open，脚本接手后要转为模态，才能挡住下面的对战界面。
     if (this.dialog.open) this.dialog.close();
     this.dialog.showModal();
-    this.buttons.find((button) => !button.hidden)?.focus?.();
+    this.menu.focusFirst();
   }
 
   close() {
@@ -66,22 +60,10 @@ export class TitleView {
   }
 
   destroy() {
-    for (const button of this.buttons) {
-      button.onclick = null;
-      button.onpointerenter = null;
-    }
+    this.menu.dispose();
     if (this.dialog) {
       this.dialog.oncancel = null;
       this.dialog.onkeydown = null;
     }
-  }
-
-  #moveFocus(e) {
-    const step = STEP_BY_KEY[e.key];
-    if (!step) return;
-    e.preventDefault?.();
-    const visible = this.buttons.filter((button) => !button.hidden);
-    const current = visible.indexOf(this.root?.activeElement);
-    visible[(current + step + visible.length) % visible.length]?.focus?.();
   }
 }

@@ -12,8 +12,10 @@ import {
   contrastRatio,
   ensureReadableOnDark,
   getRolePalette,
+  getSeatPalettes,
   pickContrastInk,
 } from '../../src/client/design/palette.js';
+import { withRecolor } from '../../src/client/render/recolor.js';
 import {
   DEFAULT_VISUAL_FLAGS,
   createVisualFlags,
@@ -288,4 +290,36 @@ test('分层设计系统样式表遵守视觉红线（无 transition: all / Aria
   assert.match(combined, /prefers-reduced-motion:\s*reduce/);
   assert.match(combined, /@media\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)/);
   assert.doesNotMatch(combined, /calc\(\s*76vw\s*\+\s*350px\s*\)/);
+});
+
+test('重复角色换色：首个席位保持原色，其余席位两两不同且文字清晰', () => {
+  for (const { key } of ROLE_CATALOG) {
+    const palettes = getSeatPalettes(Array(8).fill(key));
+    assert.equal(palettes[0], ROLE_PALETTE[key]);
+    assert.equal(new Set(palettes.map((p) => p.bodyFill)).size, 8, `${key} 球体颜色重复`);
+    for (const p of palettes.slice(1)) {
+      for (const surface of DARK_SURFACES) assert.ok(contrastRatio(p.uiText, surface) >= 4.5, key);
+      assert.equal(p.recolor(p.bodyFill), p.bodyFill, '已换过的颜色不再变化');
+    }
+  }
+  const [first, , other] = getSeatPalettes(['sword', 'vampire', 'sword']);
+  assert.equal(first.recolor, undefined);
+  assert.match(other.recolor('#ffdb3980'), /^#[0-9a-f]{6}80$/, '保留透明度');
+  assert.equal(other.recolor('rgba(1,2,3,.5)'), 'rgba(1,2,3,.5)');
+});
+
+test('withRecolor 只在绘制期间替换颜色，结束或出错后恢复', () => {
+  class Context {
+    #fill = '';
+    get fillStyle() { return this.#fill; }
+    set fillStyle(value) { this.#fill = value; }
+  }
+  const ctx = new Context();
+  assert.throws(() => withRecolor(ctx, () => 'blue', () => {
+    ctx.fillStyle = 'red';
+    throw new Error('stop');
+  }), /stop/);
+  assert.equal(ctx.fillStyle, 'blue');
+  ctx.fillStyle = 'red';
+  assert.equal(ctx.fillStyle, 'red');
 });

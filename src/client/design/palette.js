@@ -219,3 +219,86 @@ export const ROLE_PALETTE = Object.freeze(paletteEntries);
 export function getRolePalette(roleKey) {
   return ROLE_PALETTE[roleKey];
 }
+
+/** 同一角色第 2～8 次出场时的色相偏移，相邻两次尽量拉开。 */
+const VARIANT_HUES = Object.freeze([180, 90, 270, 45, 225, 135, 315]);
+const HEX_COLOR_RE = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+/** 色彩跨度低于此值的球体转色相看不出区别，改为整体染色。 */
+const PALE_CHROMA = 70;
+const PALE_TINT = '#2e9aff';
+
+/** 保持亮度的色相旋转（与 CSS hue-rotate 同一矩阵），数字与底色的对比不会反转。 */
+function rotateHue(color, degrees) {
+  const { r, g, b } = parseColor(color);
+  const cos = Math.cos((degrees * Math.PI) / 180);
+  const sin = Math.sin((degrees * Math.PI) / 180);
+  return toHex({
+    r: r * (0.213 + cos * 0.787 - sin * 0.213) + g * (0.715 - cos * 0.715 - sin * 0.715) + b * (0.072 - cos * 0.072 + sin * 0.928),
+    g: r * (0.213 - cos * 0.213 + sin * 0.143) + g * (0.715 + cos * 0.285 + sin * 0.14) + b * (0.072 - cos * 0.072 - sin * 0.283),
+    b: r * (0.213 - cos * 0.213 - sin * 0.787) + g * (0.715 - cos * 0.715 + sin * 0.715) + b * (0.072 + cos * 0.928 + sin * 0.072),
+  });
+}
+
+function isPale(color) {
+  const { r, g, b } = parseColor(color);
+  return Math.max(r, g, b) - Math.min(r, g, b) < PALE_CHROMA;
+}
+
+function createVariant(base, ordinal) {
+  const degrees = VARIANT_HUES[(ordinal - 1) % VARIANT_HUES.length];
+  const tint = rotateHue(PALE_TINT, degrees);
+  const paleBody = isPale(base.bodyFill) ? base.bodyFill : null;
+  const shift = (color) =>
+    color === paleBody ? mixHex(tint, color, 0.55) : rotateHue(color, degrees);
+
+  const accent = isPale(base.accent) ? mixHex(tint, base.accent, 0.55) : rotateHue(base.accent, degrees);
+  const bodyFill = shift(base.bodyFill);
+  const innerFace = base.innerFace && shift(base.innerFace);
+  const hpInk = pickContrastInk(innerFace ?? bodyFill);
+  const uiText = ensureReadableOnDark(accent);
+
+  // 本配色自己的颜色已经换过色，再次经过时保持不变。
+  const cache = new Map([accent, bodyFill, innerFace, hpInk, uiText].map((color) => [color, color]));
+  const recolor = (value) => {
+    if (typeof value !== 'string') return value;
+    let mapped = cache.get(value);
+    if (mapped === undefined) {
+      const hex = NAMED_COLORS[value] ?? value;
+      const alpha = hex.length === 5 ? hex[4] + hex[4] : hex.length === 9 ? hex.slice(7) : '';
+      mapped = HEX_COLOR_RE.test(hex) ? shift(toHex(parseColor(hex))) + alpha : value;
+      cache.set(value, mapped);
+    }
+    return mapped;
+  };
+
+  return Object.freeze({
+    ...base,
+    accent,
+    bodyFill,
+    innerFace,
+    hpInk,
+    uiText,
+    needsHpStroke: base.needsHpStroke || contrastRatio(hpInk, innerFace ?? bodyFill) < 4.5,
+    recolor,
+  });
+}
+
+const variantCache = new Map();
+
+/**
+ * 按出场顺序为每个席位取配色：同一角色第一次出场用原色，之后每次换一种颜色。
+ * 换色后的配色带 `recolor(color)`，供渲染层把角色插件里的固定颜色一并换掉。
+ * @param {readonly string[]} roleKeys
+ */
+export function getSeatPalettes(roleKeys) {
+  const seen = new Map();
+  return roleKeys.map((roleKey) => {
+    const base = ROLE_PALETTE[roleKey];
+    const ordinal = seen.get(roleKey) ?? 0;
+    seen.set(roleKey, ordinal + 1);
+    if (!base || ordinal === 0) return base;
+    const key = `${roleKey}:${ordinal}`;
+    if (!variantCache.has(key)) variantCache.set(key, createVariant(base, ordinal));
+    return variantCache.get(key);
+  });
+}

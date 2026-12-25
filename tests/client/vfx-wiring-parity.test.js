@@ -757,13 +757,14 @@ test('分裂者群战双发沿两条独立弹道飞行', () => {
   for (const shot of twins) assert.ok(transformed(frame, 'translate', shot.x, shot.y));
 });
 
-test('演示木桩只画纯白球体，焚环沿命中区域起火、上升并熄灭', () => {
+test('演示木桩为带生命数字的白球，焚环沿命中区域起火、上升并熄灭', () => {
   const g = play('ember:1');
   const initial = g.draw();
   assert.equal(paint(initial, 'fill', '#ffffff').filter((c) => isArc(c, 28)).length, 1);
-  assert.ok(!texts(initial).includes('100'));
+  assert.ok(texts(initial).includes('100'));
   const loop = g.until('ember_loop_detonate');
   assert.deepEqual(loop.affectedIds, [2]);
+  assert.ok(!texts(g.draw()).includes('100'), '受伤后数字随之减少');
   const tongues = () => paint(g.draw(), 'fill', '#fff19b');
   const first = tongues();
   assert.ok(first.length > loop.polygon.length);

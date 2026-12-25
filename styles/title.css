@@ -1,4 +1,4 @@
-/* Arcade title screen: moving pixel backdrop, fighter illustrations, menu */
+/* Arcade title screen and in-match menu: moving pixel backdrop, fighter illustrations, menu buttons */
 /* Open in the markup so it is the first thing painted, before any script runs */
 #title {
   position: fixed;
@@ -28,7 +28,153 @@
 
 /* The menu appears once the scripts have taken over and it can respond */
 #title:not(:modal) .title-menu,
+#title:not(:modal) #title-music,
 #title:not(:modal) .title-hint {
+  visibility: hidden;
+}
+
+/* Scanlines sit above the artwork and below the menu */
+#title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 4px);
+  pointer-events: none;
+}
+
+.title-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  padding: clamp(16px, 7vh, 72px) 16px clamp(10px, 3vh, 28px);
+  pointer-events: none;
+}
+
+.title-panel h1 {
+  margin: 0;
+  font-size: clamp(44px, min(11vw, 17vh), 136px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--accent);
+  -webkit-text-stroke: 0.09em var(--ink-inverse);
+  paint-order: stroke fill;
+  text-shadow: 0.045em 0.055em 0 var(--status-danger), 0.08em 0.1em 0 var(--ink-inverse);
+}
+
+.title-sub {
+  margin: clamp(6px, 1.6vh, 16px) 0 0;
+  padding: 2px 18px 3px;
+  background: var(--status-danger);
+  color: #ffffff;
+  font-size: clamp(14px, 2.6vh, 22px);
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  transform: skewX(-12deg);
+}
+
+/* Shared by the title screen and the in-match menu */
+.arcade-menu {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2px, 0.8vh, 8px);
+  padding: clamp(6px, 1.6vh, 14px);
+  border: 3px solid var(--border-arena);
+  background: rgba(9, 9, 9, 0.88);
+}
+
+.title-menu {
+  margin-top: auto;
+  pointer-events: auto;
+}
+
+.arcade-menu button {
+  position: relative;
+  width: clamp(200px, 22vw, 260px);
+  height: clamp(36px, 6.4vh, 50px);
+  border: 0;
+  border-radius: var(--radius-none);
+  background: transparent;
+  font-size: clamp(17px, 2.9vh, 23px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+/* The focused item is the cursor for mouse, keyboard and touch alike */
+.arcade-menu button:focus {
+  outline: none;
+  background: var(--accent);
+  color: var(--ink-inverse);
+}
+
+.arcade-menu button:focus::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  border-block: 7px solid transparent;
+  border-left: 11px solid currentColor;
+  animation: title-cursor 0.9s steps(2, jump-none) infinite;
+}
+
+@keyframes title-cursor {
+  to {
+    opacity: 0;
+  }
+}
+
+#title-music {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  right: 14px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-none);
+  background: rgba(9, 9, 9, 0.88);
+}
+
+#title-music[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Music off: strike through the note */
+#title-music[aria-pressed='false']::after {
+  content: '';
+  position: absolute;
+  width: 32px;
+  height: 3px;
+  background: var(--status-danger);
+  transform: rotate(-45deg);
+}
+
+#match-menu {
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  color: var(--ink-primary);
+}
+
+#match-menu h2 {
+  margin: 0 0 10px;
+  color: var(--accent);
+  font-size: 26px;
+  font-style: italic;
+  font-weight: 900;
+  text-align: center;
+}
+
+.title-hint {
   visibility: hidden;
 }
 
@@ -157,7 +303,7 @@
     font-size: min(19vw, 120px);
   }
 
-  .title-menu button {
+  .arcade-menu button {
     width: min(68vw, 300px);
     height: 48px;
     font-size: 19px;

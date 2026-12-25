@@ -291,7 +291,7 @@ function createMockRoot(ctxFactory) {
   const options = register.add('dialog', 'options');
   const rules = register.add('dialog', 'rules');
   rules._h2 = createMockElement('h2', '', hook);
-  rules._h2.textContent = '角色说明';
+  rules._h2.textContent = '本场角色技能';
   register.add('div', 'role-list');
   register.add('div', 'seats');
   register.add('div', 'cards');
@@ -601,13 +601,11 @@ test('boot() 真实引擎端到端：27 角色两两配置与 8 球混战全程�
     assert.equal(root.getElementById('s1').children[0].textContent, '3 秒');
     assertNoBadText(root, 'boot 初始 HUD');
 
-    // 规则弹窗：真实 RulesView 填充 27 角色说明
+    // 规则弹窗：真实 RulesView 只填充场上角色
     root.getElementById('help').onclick();
     assert.equal(root._rules.open, true);
     const roleListHtml = root.getElementById('role-list').innerHTML;
-    for (const meta of ROLE_CATALOG) {
-      assert.ok(roleListHtml.includes(meta.name), `#role-list missing ${meta.name}`);
-    }
+    for (const name of ['剑客', '吸血鬼']) assert.ok(roleListHtml.includes(name), `#role-list missing ${name}`);
     assert.doesNotMatch(roleListHtml, BAD_TEXT_RE);
     root._rules.dispatchEvent({ type: 'click', target: root._rules });
     assert.equal(root._rules.open, false);
