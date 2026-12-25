@@ -7,7 +7,7 @@ const CELL_TARGET = 52;
 const MINE_DENSITY = 0.07;
 const BLAST_RADIUS = 52;
 const MINE_DAMAGE = 10;
-const SELF_DAMAGE = 5;
+const SELF_DAMAGE = 1;
 const CHAIN_CHANCE = 0.5;       // 相邻地雷被殉爆的概率
 const CHAIN_TICKS = 18;
 
