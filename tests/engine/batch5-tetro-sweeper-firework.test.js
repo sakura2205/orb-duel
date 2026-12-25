@@ -51,9 +51,9 @@ test('方块师：目标不在下落列内就不会受伤', () => {
   assert.equal(damages(result, 'tetro_block').length, 0);
 });
 
-test('扫雷师：踩雷扣 10，自己被波及扣 1，翻开的格子不再触发', () => {
+test('扫雷师：踩雷扣 8，自己被波及扣 1，翻开的格子不再触发', () => {
   const hit = play('sweeper:1');
-  assert.equal(damages(hit, 'sweeper_mine')[0].amount, 10);
+  assert.equal(damages(hit, 'sweeper_mine')[0].amount, 8);
   const self = play('sweeper:1', (saved) => {
     const { board } = saved.balls[0].roleState;
     saved.balls[0].x = (6 + 0.5) * board.cellW;
