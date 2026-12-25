@@ -62,6 +62,21 @@ export function bounceInside(edges, body, margin) {
   return contact;
 }
 
+/** 穿出场地的点沿来路退到对侧的边上重新进场，速度必然朝内；未越界返回 false。 */
+export function wrapAcross(edges, body) {
+  if (!keepInside(edges, body, 0)) return false;
+  let travel = Infinity;
+  for (const edge of edges) {
+    const retreat = -(edge.nx * body.vx + edge.ny * body.vy);
+    if (retreat > EPSILON) travel = Math.min(travel, Math.max(0, gapTo(edge, body.x, body.y)) / retreat);
+  }
+  if (Number.isFinite(travel)) {
+    body.x -= body.vx * travel;
+    body.y -= body.vy * travel;
+  }
+  return true;
+}
+
 /** 球是否贴着场地边界，slack 为额外放宽的距离。 */
 export function isAtBorder({ width, height, edges }, ball, slack) {
   const reach = BALL_RADIUS + slack;

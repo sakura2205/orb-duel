@@ -16,7 +16,7 @@ import {
   TRAIL_LENGTH,
 } from '../../config/balance.js';
 import { HASTE_PACE } from '../../config/items.js';
-import { bounceInside, isInside, keepInside, reflect } from '../rules/arena.js';
+import { bounceInside, reflect, wrapAcross } from '../rules/arena.js';
 import { aimVelocity } from '../rules/targeting.js';
 import { bounceOffSolids, groundPace, rideBelts } from '../rules/terrain.js';
 // 引爆与猛击分别由雷电/御风模块实现（引擎按基线硬编码顺序调用）
@@ -26,6 +26,15 @@ import { applySlam } from '../roles/wind.js';
 /** 幽灵相位中（穿墙环绕）。 */
 function isPhased(ball, tick) {
   return ball.phaseUntil > tick;
+}
+
+/** 相位中的球穿出边界后从对侧进场；返回是否发生了穿越。 */
+function wrapPhased({ width, height, edges }, ball) {
+  if (edges.length) return wrapAcross(edges, ball);
+  if (ball.x >= 0 && ball.y >= 0 && ball.x <= width && ball.y <= height) return false;
+  ball.x = (ball.x + width) % width;
+  ball.y = (ball.y + height) % height;
+  return true;
 }
 
 /** 通用速度倍率：蓝药减速 0.65 × 潮汐踏浪 1.55 × 道具疾速（等价基线 speed() 的通用因子）。 */
@@ -107,16 +116,7 @@ export function moveBalls(ctx) {
 
     // 幽灵相位：出界则环形回绕并清空轨迹（等价基线 phased 分支）
     if (isPhased(ball, tick) && ball.roleKey !== 'hunter' && !(ball.roleKey === 'mimic' && ball.roleState?.copiedKey === 'hunter')) {
-      if (ball.x < 0 || ball.y < 0 || ball.x > state.width || ball.y > state.height) {
-        ball.x = (ball.x + state.width) % state.width;
-        ball.y = (ball.y + state.height) % state.height;
-        ball.trail = [];
-        ctx.emit('trail_reset', { ballId: ball.id, reason: 'phase' });
-      } else if (!isInside(state.edges, ball.x, ball.y)) {
-        // 非矩形场地：从对面穿回来；轮廓不对称时再收进场内。
-        ball.x = state.width - ball.x;
-        ball.y = state.height - ball.y;
-        keepInside(state.edges, ball, 0);
+      if (wrapPhased(state, ball)) {
         ball.trail = [];
         ctx.emit('trail_reset', { ballId: ball.id, reason: 'phase' });
       }

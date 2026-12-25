@@ -6,7 +6,7 @@ import { BALL_RADIUS } from '../../src/config/constants.js';
 import {
   MAP_BY_KEY, MAP_CATALOG, SHAPED_SIZE_MIN, resolveOutline, resolveTerrain, shapedArenaSize,
 } from '../../src/config/maps.js';
-import { bounceInside, edgesOf, isInside, keepInside } from '../../src/engine/rules/arena.js';
+import { bounceInside, edgesOf, isInside, keepInside, wrapAcross } from '../../src/engine/rules/arena.js';
 import { traceReflectedRay } from '../../src/engine/roles/lux.js';
 import { assertFiniteEnd } from './support/soak.js';
 
@@ -64,6 +64,26 @@ test('最小尺寸下 8 颗球出生不重叠、不出界，障碍与斜边之�
           assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 2 * BALL_RADIUS, `${map.key} #${seed} 出生重叠`);
         }
       });
+    }
+  }
+});
+
+test('相位穿墙从对侧朝场内重新进场，任意方向都不会落在场外', () => {
+  for (const map of SHAPED) {
+    const size = shapedArenaSize(map, 900);
+    const edges = edgesFor(map, size);
+    for (let i = 0; i < 40; i++) {
+      const vx = Math.cos(i * 0.157) * 320;
+      const vy = Math.sin(i * 0.157) * 320;
+      const body = { x: size.width / 2, y: size.height / 2, vx, vy };
+      while (isInside(edges, body.x, body.y)) {
+        body.x += vx / 60;
+        body.y += vy / 60;
+      }
+      assert.equal(wrapAcross(edges, body), true);
+      assert.ok(isInside(edges, body.x, body.y), `${map.key} 落在场外`);
+      assert.ok(isInside(edges, body.x + vx / 60, body.y + vy / 60), `${map.key} 进场后又朝外`);
+      assert.equal(wrapAcross(edges, body), false);
     }
   }
 });
