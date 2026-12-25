@@ -5,7 +5,6 @@ const STEPS_PER_BAR = 16;
 const LOOKAHEAD_SECONDS = 0.35;
 const VOLUME = 0.5;
 const FADE_SECONDS = 0.5;
-const STORAGE_KEY = 'orb-duel:music';
 
 /** 每小节：低音根音与分解和弦（MIDI 音高）。前 8 小节铺垫，后 8 小节推高。 */
 const Am = { root: 33, chord: [57, 60, 64, 69] };
@@ -112,38 +111,20 @@ export function scheduleStep(rig, step, at) {
   }
 }
 
-function readPreference() {
-  try {
-    return globalThis.localStorage?.getItem(STORAGE_KEY) !== 'off';
-  } catch {
-    return true;
-  }
-}
-
-function savePreference(enabled) {
-  try {
-    globalThis.localStorage?.setItem(STORAGE_KEY, enabled ? 'on' : 'off');
-  } catch {
-    // 隐私模式可能禁用存储，本次选择仍然有效。
-  }
-}
-
 export class TitleMusic {
-  constructor({ root } = {}) {
-    this.root = root ?? null;
-    this.enabled = readPreference();
+  constructor() {
+    /** 默认关闭，由玩家手动打开；浏览器也只允许在点击时开始出声。 */
+    this.enabled = false;
     this.rig = null;
     this.playing = false;
     this.step = 0;
     this.nextAt = 0;
-    // 浏览器要求先有一次点击或按键才能出声。
-    this.unlock = () => this.#unlock();
-    for (const type of ['pointerdown', 'keydown']) this.root?.addEventListener?.(type, this.unlock);
   }
 
+  /** 须在点击回调中调用，打开后立即播放。 */
   toggle() {
     this.enabled = !this.enabled;
-    savePreference(this.enabled);
+    if (this.enabled) this.#unlock();
     return this.enabled;
   }
 
@@ -169,7 +150,6 @@ export class TitleMusic {
   }
 
   destroy() {
-    this.#stopListening();
     this.rig?.ac.close?.();
     this.rig = null;
   }
@@ -178,11 +158,6 @@ export class TitleMusic {
     const AudioCtx = globalThis.AudioContext ?? globalThis.webkitAudioContext;
     if (typeof AudioCtx !== 'function') return;
     this.rig ??= createMusicRig(new AudioCtx());
-    // Esc 等按键不算有效操作，真正开始播放后才停止监听。
-    this.rig.ac.resume().then(() => this.#stopListening(), () => {});
-  }
-
-  #stopListening() {
-    for (const type of ['pointerdown', 'keydown']) this.root?.removeEventListener?.(type, this.unlock);
+    this.rig.ac.resume().catch(() => {});
   }
 }

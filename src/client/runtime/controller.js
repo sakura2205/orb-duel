@@ -106,7 +106,7 @@ export class GameController {
       visualFlags: this.visualFlags,
     });
     this.audio = new AudioConsumer({ registry: this.registry });
-    this.music = new TitleMusic({ root: this.root });
+    this.music = new TitleMusic();
     this.feedback = new FeedbackConsumer({
       vfxStore: this.mainVfx,
       addShake: (power) => this.mainVfx.addShake?.(power),

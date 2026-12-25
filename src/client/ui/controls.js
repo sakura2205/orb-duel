@@ -38,7 +38,7 @@ export function bindAppControls({
   onMotionChange,
   initialRate = 1,
   initialSoundEnabled = true,
-  initialMusicEnabled = true,
+  initialMusicEnabled = false,
 } = {}) {
   const byId = (id) => root?.getElementById?.(id) ?? null;
 
