@@ -1,6 +1,6 @@
 import { BALL_RADIUS } from '../../config/constants.js';
 import { keepInside } from '../rules/arena.js';
-import { dist, nearestEnemies } from '../rules/targeting.js';
+import { dist, distToSegment, nearestEnemies } from '../rules/targeting.js';
 
 const PERIOD = 840;
 const WARN_TICKS = 120;
@@ -19,15 +19,6 @@ function signal(ctx, ball, action, at = ball) {
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
-}
-
-function pointToSegmentDist(px, py, ax, ay, bx, by) {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const lenSq = dx * dx + dy * dy;
-  if (lenSq <= 1e-6) return Math.hypot(px - ax, py - ay);
-  const t = clamp(((px - ax) * dx + (py - ay) * dy) / lenSq, 0, 1);
-  return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
 }
 
 /** 计算穿过 (cx, cy)、方向 (dx, dy) 的直线与场地矩形的交点线段。 */
@@ -246,7 +237,7 @@ function unfoldAndTear(ctx, ball, enemies) {
       if (!ball.alive) return;
       if (!enemy.alive || enemy.phaseUntil > tick) continue;
       if ((hitCounts[enemy.id] ?? 0) >= 2) continue;
-      const d = pointToSegmentDist(enemy.x, enemy.y, fold.x1, fold.y1, fold.x2, fold.y2);
+      const d = distToSegment(enemy, { x: fold.x1, y: fold.y1 }, { x: fold.x2, y: fold.y2 });
       if (d <= TEAR_RADIUS) {
         hitCounts[enemy.id] = (hitCounts[enemy.id] ?? 0) + 1;
         ctx.hit(ball, enemy, TEAR_DAMAGE, { kind: 'origami_tear', reportHit: true });

@@ -89,6 +89,13 @@ export class AudioConsumer {
     this.note(530, 790, 0.18, 0.12);
   }
 
+  /** 抽人转轮停下一格，越往后音越高。 */
+  playReelStop(order) {
+    const pitch = 392 * 2 ** (order / 6);
+    this.note(pitch, pitch, 0.12, 0.12, 'square');
+    this.note(1800, 500, 0.06, 0.1, 'noise');
+  }
+
   note(from, to, len, vol, type = 'sine', delay = 0) {
     if (!this._enabled || !this._ac || !this._bus) return false;
     if (this._activeVoices >= this._maxPolyphony) return false;

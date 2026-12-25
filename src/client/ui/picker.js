@@ -1,4 +1,6 @@
 import { MAX_SEATS, MIN_SEATS } from '../../config/constants.js';
+import { ABILITY_AXES, ROLE_ABILITIES, rolesByAbility } from '../../config/abilities.js';
+import { BOSS_BY_KEY, SQUAD_SIZE_MIN } from '../../config/bosses.js';
 import { ROLE_BY_KEY, ROLE_BY_LEGACY_ID, ROLE_CATALOG } from '../../config/catalog.js';
 import { createConfigureCommand } from '../../protocol/commands.js';
 import { ROLE_PALETTE, getSeatPalettes } from '../design/palette.js';
@@ -47,8 +49,13 @@ export class PickerView {
     this.getMatchOptions = getMatchOptions;
     this.onApply = onApply ?? null;
 
-    /** 出战角色 key，长度恒在 MIN_SEATS～MAX_SEATS 之间，没有空位。 */
+    /** 出战角色 key，长度恒在 minSeats～MAX_SEATS 之间，没有空位。 */
     this.team = [];
+    /** 正在为哪个 BOSS 组队；普通选角为 null。 */
+    this.bossKey = null;
+    /** 图鉴按哪一维评级排序；null 为默认顺序。 */
+    this.sortAxis = null;
+    this.sortDescending = true;
     /** 等待换人的席位下标；此时点击角色卡会替换该席位。 */
     this.activeSeat = null;
     /** 已点选、等待「＋」上场的角色；与 activeSeat 不会同时存在。 */
@@ -63,6 +70,10 @@ export class PickerView {
     this.hoverTimer = null;
 
     this.#bindEvents();
+  }
+
+  get minSeats() {
+    return this.bossKey ? SQUAD_SIZE_MIN : MIN_SEATS;
   }
 
   byId(id) {
@@ -82,12 +93,21 @@ export class PickerView {
       );
     }).join('');
     this.cardsRendered = true;
+    this.#renderSort();
   }
 
   /** 选角：以当前场上阵容为起点调整席位并开战。 */
   open(snapshot) {
-    const team = snapshot.balls.slice(0, MAX_SEATS).map((ball) => ball.roleKey);
-    this.#openDialog({ codex: false, team, pickedRole: null, restingRole: team[0] });
+    const team = snapshot.balls.filter((ball) => ROLE_BY_KEY[ball.roleKey]).slice(0, MAX_SEATS).map((ball) => ball.roleKey);
+    // 从单人 BOSS 战切过来时补足人数。
+    const spares = ROLE_CATALOG.map((meta) => meta.key).filter((key) => !team.includes(key));
+    while (team.length < MIN_SEATS) team.push(spares.shift());
+    this.#openDialog({ team, restingRole: team[0] });
+  }
+
+  /** 为 BOSS 战选挑战者，最少一人。 */
+  openSquad(team, bossKey) {
+    this.#openDialog({ team: [...team], bossKey, restingRole: team[0] });
   }
 
   /** 角色图鉴：同一界面只看角色与技能演示，不显示席位与开战按钮。 */
@@ -96,8 +116,9 @@ export class PickerView {
     this.#openDialog({ codex: true, team: [], pickedRole: first, restingRole: first });
   }
 
-  #openDialog({ codex, team, pickedRole, restingRole }) {
+  #openDialog({ codex = false, team, bossKey = null, pickedRole = null, restingRole }) {
     this.ensureCardsRendered();
+    this.bossKey = bossKey;
     this.team = team;
     this.activeSeat = null;
     this.pickedRole = pickedRole;
@@ -108,7 +129,7 @@ export class PickerView {
     const dialog = this.byId('options');
     dialog?.classList?.toggle('codex', codex);
     const heading = this.byId('menuHeading');
-    if (heading) heading.textContent = codex ? '角色图鉴' : '选择角色';
+    if (heading) heading.textContent = this.#headingText(codex);
     this.isOpen = true;
     if (dialog) {
       if (typeof dialog.showModal === 'function') {
@@ -119,6 +140,11 @@ export class PickerView {
     }
 
     this.show(this.restingRole, true);
+  }
+
+  #headingText(codex) {
+    if (codex) return '角色图鉴';
+    return this.bossKey ? `挑战${BOSS_BY_KEY[this.bossKey].name}` : '选择角色';
   }
 
   close() {
@@ -244,7 +270,7 @@ export class PickerView {
     clearTimeout(this.hoverTimer);
     this.hoverTimer = null;
 
-    const ids = ['seats', 'cards', 'apply', 'options'];
+    const ids = ['seats', 'cards', 'ability-sort', 'apply', 'options'];
     for (const id of ids) {
       const el = this.byId(id);
       if (!el) continue;
@@ -259,7 +285,7 @@ export class PickerView {
   #seatHtml(roleKey, i, seatPalette) {
     const { name } = ROLE_BY_KEY[roleKey];
     const removeBtn =
-      this.team.length > MIN_SEATS
+      this.team.length > this.minSeats
         ? `<button type="button" class="seat-remove" data-remove="${i}" aria-label="移除 P${i + 1}">×</button>`
         : '';
     return (
@@ -308,7 +334,7 @@ export class PickerView {
   }
 
   #removeSeat(index) {
-    if (this.team.length <= MIN_SEATS) return;
+    if (this.team.length <= this.minSeats) return;
     this.team.splice(index, 1);
     if (index === this.activeSeat) this.activeSeat = null;
     else if (index < this.activeSeat) this.activeSeat -= 1;
@@ -322,6 +348,50 @@ export class PickerView {
     this.pickAdded = true;
     this.refreshSeats();
     this.#focusSeat(this.team.length < MAX_SEATS ? '[data-add]' : `[data-seat="${MAX_SEATS - 1}"]`);
+  }
+
+  /** 点新的维度从高到低排；再点一次倒过来。 */
+  #sortBy(axis) {
+    this.sortDescending = axis === this.sortAxis ? !this.sortDescending : true;
+    this.sortAxis = axis;
+    this.#renderSort();
+    this.#arrangeCards();
+  }
+
+  #renderSort() {
+    const bar = this.byId('ability-sort');
+    if (!bar) return;
+    if (!bar.children.length) {
+      bar.innerHTML = ['默认', ...ABILITY_AXES]
+        .map((name, i) => `<button type="button" data-axis="${i - 1}">${name}</button>`).join('');
+    }
+    for (const button of bar.children) {
+      const axis = Number(button.dataset.axis);
+      const isActive = axis === (this.sortAxis ?? -1);
+      button.setAttribute('aria-pressed', String(isActive));
+      if (axis < 0) continue;
+      const name = ABILITY_AXES[axis];
+      const [arrow, order] = this.sortDescending ? ['↓', '从高到低'] : ['↑', '从低到高'];
+      button.textContent = isActive ? `${name}${arrow}` : name;
+      button.title = isActive ? `${name}${order}，再点一次倒序` : `按${name}排序`;
+    }
+  }
+
+  /** 卡片只换位置不重建，排序时角标显示该维度的评级。 */
+  #arrangeCards() {
+    const cards = this.byId('cards');
+    if (!cards) return;
+    const axis = this.sortAxis;
+    const order = axis === null
+      ? ROLE_CATALOG.map((meta) => meta.key)
+      : rolesByAbility(axis, this.sortDescending);
+    const cardByRole = new Map([...cards.children].map((card) => [card.dataset.role, card]));
+    cards.replaceChildren(...order.map((key) => cardByRole.get(key)));
+    for (const [key, card] of cardByRole) {
+      if (axis === null) delete card.dataset.grade;
+      else card.dataset.grade = ROLE_ABILITIES[key][axis];
+    }
+    cards.scrollTo?.({ left: 0, top: 0 });
   }
 
   /** 席位区整体重绘后把键盘焦点放回对应按钮。 */
@@ -387,6 +457,15 @@ export class PickerView {
       };
     }
 
+    const sortBar = this.byId('ability-sort');
+    if (sortBar) {
+      sortBar.onclick = (e) => {
+        const axis = Number(e?.target?.closest?.('[data-axis]')?.dataset.axis ?? NaN);
+        if (Number.isNaN(axis)) return;
+        this.#sortBy(axis < 0 ? null : axis);
+      };
+    }
+
     const dialog = this.byId('options');
     if (dialog) {
       dialog.onclose = () => this.#handleClose();
@@ -397,7 +476,7 @@ export class PickerView {
       applyBtn.onclick = () => {
         const seats = this.team.map((roleKey) => ({ roleKey }));
         this.close();
-        this.onApply?.(createConfigureCommand({ ...this.getMatchOptions(), seats }));
+        this.onApply?.(createConfigureCommand({ ...this.getMatchOptions(), seats, boss: this.bossKey }));
       };
     }
   }

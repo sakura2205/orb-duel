@@ -1,5 +1,5 @@
 import { BALL_RADIUS } from '../../config/constants.js';
-import { nearestEnemies } from '../rules/targeting.js';
+import { dist, nearestEnemies } from '../rules/targeting.js';
 
 const SAMPLE_STEP = 4;
 const BASE_DELAY_INDEX = 24;       // 24 * 4 = 96 tick = 0.8s
@@ -74,7 +74,7 @@ export const shadePlugin = {
         if (!enemy.alive || enemy.phaseUntil > tick) continue;
         const eKey = String(enemy.id);
         if ((rs.stepCd[eKey] ?? 0) > tick) continue;
-        if (Math.hypot(enemy.x - tip[0], enemy.y - tip[1]) <= HIT_RADIUS) {
+        if (dist(enemy, { x: tip[0], y: tip[1] }) <= HIT_RADIUS) {
           rs.stepCd[eKey] = tick + HIT_COOLDOWN;
           rs.stretched[eKey] = tick + STRETCH_TICKS;
           rs.flashes.push({ kind: 'step', x: tip[0], y: tip[1], targetId: enemy.id, tick });

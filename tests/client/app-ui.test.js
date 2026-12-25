@@ -159,13 +159,16 @@ function createMockRoot({ withTitle = false } = {}) {
 
   const title = withTitle ? register('dialog', 'title') : null;
   if (withTitle) {
-    for (const name of ['continue', 'start', 'random', 'relay', 'codex', 'settings']) register('button', `title-${name}`);
+    for (const name of ['continue', 'start', 'random', 'relay', 'boss', 'codex', 'settings']) register('button', `title-${name}`);
     for (const name of ['backdrop', 'fighters']) register('canvas', `title-${name}`);
     register('button', 'rematch');
-    for (const name of ['resume', 'random', 'relay', 'settings', 'title']) register('button', `menu-${name}`);
-    register('dialog', 'relay');
+    for (const name of ['resume', 'random', 'relay', 'boss', 'settings', 'title']) register('button', `menu-${name}`);
+    for (const name of ['relay', 'boss']) register('dialog', name);
+    for (const name of ['boss-random', 'boss-pick']) register('button', name);
+    register('div', 'boss-intro');
+    register('p', 'boss-hp');
     register('button', 'relay-start');
-    for (const name of ['relay-teams', 'relay-size', 'brawl-min', 'brawl-max']) register('input', name);
+    for (const name of ['relay-teams', 'relay-size', 'boss-size', 'brawl-min', 'brawl-max']) register('input', name);
   }
   const matchMenu = withTitle ? register('dialog', 'match-menu') : null;
   const options = register('dialog', 'options');
@@ -679,5 +682,55 @@ test('车轮战：设好队伍与人数后开打，每队一张血量卡，换�
     app.destroy();
     globalThis.requestAnimationFrame = prevRaf;
     globalThis.cancelAnimationFrame = prevCancelRaf;
+  }
+});
+
+test('BOSS 战：设人数随机开战，血条单列；自选职业与对战中换人都留在 BOSS 战', () => {
+  const root = createMockRoot({ withTitle: true });
+  const byId = (id) => root.getElementById(id);
+  const app = mountApp({
+    root, seed: 5, createEngine: (options) => new MatchEngine(options), listScenarios: () => [], createScenarioEngine: () => null,
+  });
+  const bossOf = () => app.getSnapshot().balls.filter((ball) => ball.factionId === 'boss');
+  const squad = () => app.getSnapshot().balls.filter((ball) => ball.factionId === 'squad').map((ball) => ball.roleKey);
+
+  try {
+    byId('title-boss').onclick();
+    assert.equal(byId('boss').open, true);
+    byId('boss-size').value = '3';
+    byId('boss-size').oninput();
+    byId('boss-random').onclick();
+    assert.equal(byId('boss').open, false);
+    assert.equal(byId('title').open, false);
+    assert.equal(squad().length, 3);
+    assert.deepEqual(bossOf().map((ball) => [ball.roleKey, ball.maxHp]), [['volcano', 3 * 185]]);
+    assert.deepEqual(byId('hud').children.map((card) => card.className), ['fighter boss', 'fighter', 'fighter', 'fighter']);
+    app.controller.rules.open(app.getSnapshot());
+    assert.match(byId('role-list').innerHTML, /BOSS　火山/);
+    byId('rematch').onclick();
+    assert.equal(bossOf().length, 1);
+    assert.equal(squad().length, 3);
+
+    byId('menu-boss').onclick();
+    byId('boss-size').value = '1';
+    byId('boss-size').oninput();
+    byId('boss-pick').onclick();
+    assert.equal(byId('options').open, true);
+    byId('apply').onclick();
+    assert.equal(squad().length, 1);
+    assert.equal(bossOf().length, 1);
+
+    const before = squad();
+    byId('settings').onclick();
+    byId('apply').onclick();
+    assert.deepEqual(squad(), before);
+    assert.equal(bossOf().length, 1);
+
+    byId('title-start').onclick();
+    byId('apply').onclick();
+    assert.equal(bossOf().length, 0, '普通选角不带 BOSS');
+    assert.equal(app.getSnapshot().balls.length, 2, '单人 BOSS 战后补足人数');
+  } finally {
+    app.destroy();
   }
 });

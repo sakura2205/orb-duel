@@ -6,6 +6,7 @@
 // 契约 helper：模块级导出 processCharms（全局相位 10）与 heartbreakPair（碰撞管线调用）。
 import { launchAngle, advanceShot } from '../rules/ballistics.js';
 import { CHARM_CHASE_PACE } from '../../config/balance.js';
+import { dist } from '../rules/targeting.js';
 
 const LOVE_DELAY = 900;
 const HEART_POWER = 22;
@@ -66,7 +67,7 @@ export function processCharms(ctx) {
     }
     for (const t of state.balls) {
       if (t.factionId === p.factionId || !t.alive) continue;
-      const away = Math.hypot(t.x - trap.x, t.y - trap.y) > TRAP_RADIUS;
+      const away = dist(t, trap) > TRAP_RADIUS;
       if (away) {
         trap.awayIds[t.id] = true;
       } else if (trap.awayIds[t.id]
@@ -102,7 +103,7 @@ export function processCharms(ctx) {
     const heart = rs.heart;
     if (!heart) continue;
     advanceShot(heart, state);
-    const target = state.balls.find(t => eligible(t) && Math.hypot(t.x - heart.x, t.y - heart.y) <= 43);
+    const target = state.balls.find(t => eligible(t) && dist(t, heart) <= 43);
     if (--heart.left <= 0 || target) rs.heart = null;
     if (!target) continue;
     target.charmerId = p.id;

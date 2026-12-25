@@ -1,6 +1,6 @@
 import { BALL_RADIUS } from '../../config/constants.js';
 import { castToBorder, keepInside, reflect } from '../rules/arena.js';
-import { nearestEnemies } from '../rules/targeting.js';
+import { distToSegment, nearestEnemies } from '../rules/targeting.js';
 
 const PERIOD = 540;
 const WARN_TICKS = 54;          // 0.45s 预警
@@ -15,15 +15,6 @@ function signal(ctx, ball, action, at = ball) {
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
-}
-
-function pointToSegmentDist(px, py, x1, y1, x2, y2) {
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const lenSq = dx * dx + dy * dy;
-  if (lenSq <= 1e-6) return Math.hypot(px - x1, py - y1);
-  const t = clamp(((px - x1) * dx + (py - y1) * dy) / lenSq, 0, 1);
-  return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t));
 }
 
 /** 从起点按给定角度追踪碰墙镜面反射 maxBounces 次的完整几何折线。 */
@@ -118,7 +109,7 @@ export const luxPlugin = {
         if (!enemy.alive || enemy.phaseUntil > tick) continue;
         let bestBounce = -1;
         for (const seg of segments) {
-          const d = pointToSegmentDist(enemy.x, enemy.y, seg.x1, seg.y1, seg.x2, seg.y2);
+          const d = distToSegment(enemy, { x: seg.x1, y: seg.y1 }, { x: seg.x2, y: seg.y2 });
           if (d <= BEAM_HIT_RADIUS && seg.bounce > bestBounce) {
             bestBounce = seg.bounce;
           }

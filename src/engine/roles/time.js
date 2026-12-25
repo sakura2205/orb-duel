@@ -6,6 +6,7 @@
 // 最后结算 9 + min(5, 损失) + round(12×min(1, 距离/480)) + floor(shield×0.85) 伤害。
 import { BALL_RADIUS } from '../../config/constants.js';
 import { applyDamage, releaseGrapple } from '../rules/damage.js';
+import { dist } from '../rules/targeting.js';
 
 const TIME_COOLDOWN_TICKS = 750;
 const REWIND_TICKS = 240;
@@ -37,7 +38,7 @@ function resolveRewind(ctx, ball, mark, target) {
   if (recovered > 0) ball.hp = mark.selfHp;
   const fromX = target.x;
   const fromY = target.y;
-  const distance = Math.hypot(target.x - mark.x, target.y - mark.y);
+  const distance = dist(target, mark);
   if (target.grappleTargetId != null || target.grappledById != null) releaseGrapple(ctx, target);
   // 时序清除：目标在时印之后生成的门全部清除；未成熟（<90 tick）的荆棘一并清除
   //（非静默销毁：deployable_destroyed 自动发射，destroyerId 为空表示时序抹除）

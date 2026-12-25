@@ -9,6 +9,7 @@
 import { BALL_RADIUS, DT } from '../../config/constants.js';
 import { keepInside } from '../rules/arena.js';
 import { applyDamage, applyImpact, releaseGrapple } from '../rules/damage.js';
+import { dist, enemiesOf, nearestEnemy } from '../rules/targeting.js';
 
 const ROCK_COOLDOWN_TICKS = 960;
 const AIR_TICKS = 66;
@@ -90,7 +91,7 @@ function landBoulder(ctx, boulder) {
   // 落点伤害（基线无阵营过滤，全部其他存活球；护盾加成随伤害一起被护盾吸收）
   for (const target of state.balls) {
     if (target.id === boulder.ownerId || !isAlive(target)) continue;
-    const d = Math.hypot(target.x - impactX, target.y - impactY);
+    const d = dist(target, { x: impactX, y: impactY });
     if (d > ROCK_OUTER_RANGE) continue;
     const base = d <= ROCK_INNER_RANGE ? ROCK_INNER_DAMAGE : ROCK_OUTER_DAMAGE;
     applyDamage(ctx, target, base + Math.floor(ROCK_SHIELD_RATIO * target.shield), {
@@ -126,9 +127,8 @@ function maintainFault(ctx, ball) {
     ctx.destroyEntity(fault, { silent: true });
     return;
   }
-  for (const target of ctx.state.balls) {
-    if (target === ball || !isAlive(target)) continue;
-    if (Math.hypot(target.x - fault.x, target.y - fault.y) > FAULT_RANGE) {
+  for (const target of enemiesOf(ball, ctx.state)) {
+    if (dist(target, fault) > FAULT_RANGE) {
       fault.outIds[target.id] = true;
       continue;
     }
@@ -161,9 +161,7 @@ export const rockPlugin = {
     // ③ 施放：被咬合只挡施放（等价基线 held 分支）；冷却满即清零，无目标也清零
     if (ball.grappledById == null && rs.cool >= ROCK_COOLDOWN_TICKS) {
       rs.cool = 0;
-      const target = state.balls
-        .filter((other) => other !== ball && isAlive(other))
-        .sort((a, b) => Math.hypot(a.x - ball.x, a.y - ball.y) - Math.hypot(b.x - ball.x, b.y - ball.y))[0];
+      const target = nearestEnemy(ball, state);
       if (target) {
         // 速度因子：目标被咬/咬人/冻结视为静止，被击退按 2.5 倍速预测（等价基线）
         const factor = target.grappledById != null || target.grappleTargetId != null || target.frozenTicks > 0

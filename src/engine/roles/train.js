@@ -1,6 +1,6 @@
 // 火车司机：在场上铺一条随机弯曲的铁轨，亮起预警后火车呼啸而过。每发一趟多挂一节车厢，自己碰到火车能搭顺风车。
 import { BASE_SPEED, DT } from '../../config/constants.js';
-import { enemiesOf, isTouching } from '../rules/targeting.js';
+import { dist, enemiesOf, isTouching } from '../rules/targeting.js';
 
 const PERIOD = 450;
 const FIRST_DELAY = 150;
@@ -52,7 +52,7 @@ function layTrack({ rng, state: { width, height } }) {
       y: u * u * from.y + 2 * u * t * bend.y + t * t * to.y,
     };
     const last = points.at(-1);
-    if (Math.hypot(point.x - last.x, point.y - last.y) >= TRACK_STEP) points.push(point);
+    if (dist(point, last) >= TRACK_STEP) points.push(point);
   }
   return points;
 }

@@ -18,9 +18,12 @@ export function isAlive(ball) {
   return ball.alive && ball.hp > 0;
 }
 
-/** 两点距离。 */
+/** 比普通球大的身体，边缘离中心多出来的距离。 */
+const bulkOf = ({ bulk = 0 }) => bulk;
+
+/** 两点距离；其中有大体型的球时扣掉多出的半径，各处的命中半径都不用区分体型。 */
 export function dist(a, b) {
-  return Math.hypot(a.x - b.x, a.y - b.y);
+  return Math.max(0, Math.hypot(a.x - b.x, a.y - b.y) - bulkOf(a) - bulkOf(b));
 }
 
 /** 点到线段 ab 的最短距离。 */
@@ -56,11 +59,6 @@ export function nearestEnemy(ball, state) {
 /** 全部存活敌人（不含自己，不排序）。 */
 export function enemiesOf(ball, state) {
   return state.balls.filter((other) => other !== ball && isAlive(other) && isEnemy(ball, other));
-}
-
-/** 全部存活球（不含自己，不排序）。 */
-export function othersOf(ball, state) {
-  return state.balls.filter((other) => other !== ball && isAlive(other));
 }
 
 /** 带角度散布的瞄准：返回 { vx, vy }，速度固定 BASE_SPEED。 */

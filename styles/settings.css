@@ -1,5 +1,5 @@
-/* Settings and relay dialogs */
-:is(#config, #relay) {
+/* Settings, relay and boss dialogs */
+:is(#config, #relay, #boss) {
   width: min(520px, 94vw);
   max-height: 94dvh;
   padding: 20px 24px 24px;
@@ -15,7 +15,7 @@
   font-size: 14px;
 }
 
-:is(#config, #relay) h2 {
+:is(#config, #relay, #boss) h2 {
   margin: 0 0 12px;
   font-size: 21px;
   font-weight: 800;
@@ -26,7 +26,7 @@
   border-top: 1px solid var(--border-default);
 }
 
-:is(#config, #relay) label:not(.check) {
+:is(#config, #relay, #boss) label:not(.check) {
   display: flex;
   justify-content: space-between;
   margin-top: 10px;
@@ -34,19 +34,19 @@
   color: var(--ink-secondary);
 }
 
-:is(#config, #relay) output {
+:is(#config, #relay, #boss) output {
   color: var(--accent);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-:is(#config, #relay) input[type='range'] {
+:is(#config, #relay, #boss) input[type='range'] {
   display: block;
   width: 100%;
   margin: 4px 0;
 }
 
-:is(#config, #relay) p {
+:is(#config, #relay, #boss) p {
   margin: 8px 0 0;
   font-size: 13px;
   color: var(--ink-muted);
@@ -105,4 +105,194 @@
   grid-template-columns: 1fr 2fr;
   gap: 10px;
   margin-top: 16px;
+}
+
+.dialog-actions.even {
+  grid-template-columns: 1fr 1fr;
+}
+
+#boss > [data-close] {
+  width: 100%;
+  margin-top: 10px;
+}
+
+/* Boss: portrait and name side by side, skills underneath */
+#boss-intro {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 16px;
+}
+
+#boss-intro h3 {
+  margin: 0;
+  font-size: 26px;
+  font-style: italic;
+  font-weight: 900;
+}
+
+#boss-intro ul {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+/* Relay draw: one row of reels per team, stopping left to right */
+#relay-draw {
+  width: fit-content;
+  max-width: 96vw;
+  max-height: 96dvh;
+  padding: 18px 22px 20px;
+  overflow: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  background: var(--bg-chrome);
+  color: var(--ink-primary);
+}
+
+#relay-draw h2 {
+  margin: 0 0 8px;
+  font-size: 21px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* Reels shrink with the number of teams and orbs, so the whole draw stays on screen */
+#relay-reels {
+  --reel: clamp(30px, min((96vw - 150px) / var(--cols) - 6px, (96dvh - 130px) / var(--teams) - 26px), 84px);
+}
+
+#relay-reels section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+#relay-reels h3 {
+  flex: none;
+  width: 3.4em;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--team);
+}
+
+.reels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reel {
+  width: var(--reel);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.reel-window {
+  height: var(--reel);
+  overflow: hidden;
+  border: 2px solid var(--team);
+  border-radius: var(--radius-md);
+  background: #0d0e12;
+}
+
+.reel-strip {
+  animation: reel-spin var(--stop) cubic-bezier(0.2, 0.55, 0.3, 1) both;
+}
+
+.reel-strip .art {
+  height: calc(var(--reel) - 4px);
+  object-fit: contain;
+}
+
+.reel > span {
+  display: block;
+  overflow: hidden;
+  color: var(--t);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: reel-name 180ms var(--stop) both;
+}
+
+/* The strip slides down until its first cell, the drawn role, fills the window */
+@keyframes reel-spin {
+  from {
+    transform: translateY(calc(-100% + var(--reel) - 4px));
+  }
+}
+
+@keyframes reel-name {
+  from {
+    opacity: 0;
+  }
+}
+
+#relay-reels.settled :is(.reel-strip, .reel > span) {
+  animation: none;
+}
+
+#relay-draw-skip {
+  display: flex;
+  width: min(100%, 240px);
+  margin: 14px auto 0;
+}
+
+/* Landscape phones: two teams per line */
+@media (max-height: 520px) and (min-width: 681px) {
+  #relay-draw {
+    padding: 10px 14px 12px;
+  }
+
+  #relay-reels {
+    --reel: clamp(30px, min((48vw - 90px) / var(--cols) - 4px, (96dvh - 130px) / (var(--teams) / 2 + 0.5) - 26px), 72px);
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    gap: 0 18px;
+  }
+
+  .reels {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .reel {
+    font-size: 10px;
+  }
+
+  #relay-draw-skip {
+    height: 36px;
+    margin-top: 10px;
+  }
+}
+
+/* Portrait phones: long teams wrap onto a second line */
+@media (max-width: 680px) {
+  #relay-draw {
+    padding: 10px 12px 12px;
+  }
+
+  #relay-reels {
+    --reel: clamp(28px, min((96vw - 108px) / min(var(--cols), 5) - 4px, (96dvh - 130px) / (2 * var(--teams)) - 20px), 72px);
+  }
+
+  #relay-reels section {
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .reels {
+    gap: 2px 4px;
+  }
+
+  .reel {
+    font-size: 10px;
+    line-height: 1.3;
+  }
 }

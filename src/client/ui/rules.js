@@ -1,6 +1,7 @@
+import { BOSS_BY_KEY } from '../../config/bosses.js';
 import { ROLE_BY_KEY } from '../../config/catalog.js';
 import { mapOf } from '../../config/custom-map.js';
-import { ROLE_PALETTE } from '../design/palette.js';
+import { ROLE_PALETTE, getRolePalette } from '../design/palette.js';
 import { renderMapGuide } from './map-guide.js';
 
 /** 本场说明：当前地图的地形说明与场上角色的技能简介，全部角色见角色图鉴。 */
@@ -18,7 +19,7 @@ export class RulesView {
     return this.root?.getElementById?.(id) ?? null;
   }
 
-  /** @param {{ mapKey: string, customMap?: object, balls: readonly { roleKey: string }[], reserves?: readonly { roleKey: string }[] }} snapshot 重复的角色只列一次，车轮战连候补一起列。 */
+  /** @param {{ mapKey: string, customMap?: object, balls: readonly { roleKey: string }[], reserves?: readonly { roleKey: string }[] }} snapshot 重复的角色只列一次，车轮战连候补一起列，BOSS 排在最前。 */
   open({ mapKey, customMap, balls, reserves = [] }) {
     this.#renderMap(mapOf({ mapKey, customMap }));
     this.#renderRoles([...new Set([...balls, ...reserves].map((ball) => ball.roleKey))]);
@@ -56,7 +57,11 @@ export class RulesView {
   #renderRoles(roleKeys) {
     const list = this.byId('role-list');
     if (!list) return;
-    list.innerHTML = roleKeys.map((roleKey) => {
+    const bosses = roleKeys.filter((key) => BOSS_BY_KEY[key]).map((key) => {
+      const { name, summary, skills } = BOSS_BY_KEY[key];
+      return `<p><b style="color:${getRolePalette(key).uiText}">BOSS　${name}</b><br>${summary}<br>${skills.join('<br>')}</p>`;
+    });
+    list.innerHTML = bosses.join('') + roleKeys.filter((key) => ROLE_BY_KEY[key]).map((roleKey) => {
       const role = ROLE_BY_KEY[roleKey];
       const [skill, , trigger] = role.specialty;
       const color = this.palette?.[roleKey]?.uiText ?? role.color;

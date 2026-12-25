@@ -1,4 +1,4 @@
-import { ROLE_CATALOG } from '../../config/catalog.js';
+import { ROLE_BY_KEY, ROLE_CATALOG } from '../../config/catalog.js';
 import { nearestEnemies } from '../rules/targeting.js';
 import { bash } from './shield.js';
 
@@ -160,12 +160,15 @@ function switchForm(ctx, ball, newKey, at = ball) {
   signal(ctx, ball, 'copy', newKey, at);
 }
 
+/** 木桩和 BOSS 没有可以借用的角色技能。 */
+const isUncopyable = (key) => !ROLE_BY_KEY[key];
+
 function pickRandomForm(ctx, ball, enemies) {
   const rs = ball.roleState;
   const arenaKeys = [...new Set(
     enemies
       .map((e) => e.roleKey)
-      .filter((k) => k !== 'dummy' && !EXCLUDED_KEYS.has(k) && k !== rs.copiedKey),
+      .filter((k) => !isUncopyable(k) && !EXCLUDED_KEYS.has(k) && k !== rs.copiedKey),
   )];
   if (arenaKeys.length && ctx.rng.next() < 0.5) {
     return ctx.pickRandom(arenaKeys);
@@ -248,7 +251,7 @@ export const mimicPlugin = {
     // 接触偷师：未变身时立刻复制；变身期间未到指定时间（13.5 秒）接触无法模仿其他小球，需满时且至少放过一次技能（或达 20 秒上限）才可换形。
     const reachedForceCap = rs.forceSwitchAt > 0 && tick >= rs.forceSwitchAt;
     const canSwitch = !rs.copiedKey || ((tick >= rs.copyUntil && rs.hasCastSkill) || reachedForceCap);
-    if (canSwitch && other.roleKey !== 'dummy' && other.roleKey !== 'mimic') {
+    if (canSwitch && !isUncopyable(other.roleKey) && other.roleKey !== 'mimic') {
       const targetKey = EXCLUDED_KEYS.has(other.roleKey)
         ? pickRandomForm(ctx, ball, nearestEnemies(ball, ctx.state))
         : other.roleKey;

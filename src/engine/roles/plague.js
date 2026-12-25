@@ -2,6 +2,7 @@
 // 预判一团毒雾，另两团随机落位。毒雾成熟后接触才会感染。
 import { keepInside } from '../rules/arena.js';
 import { landingPoint } from '../rules/ballistics.js';
+import { dist } from '../rules/targeting.js';
 // 感染持续 5 秒，每秒扣 3 血，变异后扣 4 血。感染者与其他敌球接触时
 // 传播感染（第三方传播，等价基线 onContact）。感染表为施法者 roleState.hits
 //（plain object），快照汇总存活来源的 plagueTicks。
@@ -68,7 +69,7 @@ export const plaguePlugin = {
     for (const fog of rs.clouds ?? []) {
       if (fog.warm > 0) { fog.warm--; continue; }
       for (const t of state.balls) {
-        if (t.alive && Math.hypot(t.x - fog.x, t.y - fog.y) <= fog.r) infect(ctx, ball, t);
+        if (t.alive && dist(t, fog) <= fog.r) infect(ctx, ball, t);
       }
       fog.left--;
     }

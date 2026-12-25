@@ -5,6 +5,7 @@
 // floor(shield×0.25)，未冻结/未咬合者被击退 2.5 倍速 60 tick（撞墙结算猛击）。
 // 契约 helper：模块级导出 processGusts（全局相位 91）与 applySlam（移动管线调用）。
 import { BALL_RADIUS } from '../../config/constants.js';
+import { dist } from '../rules/targeting.js';
 import { KNOCKBACK_PACE } from '../../config/balance.js';
 import { applyImpact } from '../rules/damage.js';
 
@@ -39,7 +40,7 @@ export function processGusts(ctx) {
       if (!ball.alive || ball.factionId === owner.factionId || gust.hitIds[ball.id]) continue;
       const dx = ball.x - gust.x;
       const dy = ball.y - gust.y;
-      const d = Math.hypot(dx, dy);
+      const d = dist(ball, gust);
       // 环带判定：内沿留出球径与 16 像素余量（等价基线）
       if (d > gust.maxRadius || d > gust.r + BALL_RADIUS || d < gust.r - BALL_RADIUS - 16) continue;
       gust.hitIds[ball.id] = true;

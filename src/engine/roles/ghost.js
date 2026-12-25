@@ -8,7 +8,7 @@ import { launchAngle } from '../rules/ballistics.js';
 //   管线 fly 按初速度弹射并结算 ghost_wisp 通道伤害）。
 // 事件：ghost_phase（虚化开启）/ ghost_wisp（现形发射灵火）。
 // 契约 helper：无跨模块导出。
-import { nearestEnemy } from '../rules/targeting.js';
+import { dist, nearestEnemy } from '../rules/targeting.js';
 
 const PHASE_COOLDOWN_TICKS = 720;
 const PHASE_TICKS = 300;
@@ -41,7 +41,7 @@ export const ghostPlugin = {
       // 虚化穿人：56 半径内首个目标 6 伤、后续 5 伤（等价基线 dist < 56 严格判定）
       for (const target of ctx.state.balls) {
         if (target === ball || !target.alive || target.hp <= 0) continue;
-        if (Math.hypot(target.x - ball.x, target.y - ball.y) >= PHASE_HIT_RADIUS) continue;
+        if (dist(target, ball) >= PHASE_HIT_RADIUS) continue;
         if (rs.hits[target.id]) continue;
         const secondary = Object.keys(rs.hits).length > 0;
         rs.hits[target.id] = true;

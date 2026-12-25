@@ -10,7 +10,7 @@ import { launchAngle, advanceShot } from '../rules/ballistics.js';
 // entities.honey（非可摧毁部署物，消亡无事件）。冷却冻结/咬合暂停（ctx.ready）。
 // advanceBees 同时推进收藏家释放的工蜂。
 import { DT } from '../../config/constants.js';
-import { nearestEnemies } from '../rules/targeting.js';
+import { dist, isEnemy, nearestEnemies } from '../rules/targeting.js';
 
 const HATCH_PERIOD_TICKS = 420;
 const BEE_LIFE_TICKS = 660;
@@ -132,12 +132,12 @@ export function advanceBees(ball, ctx) {
     }
     advanceShot(bee, state, DT);
     const target = state.balls.find((b) => b.alive && b.factionId !== ball.factionId
-      && Math.hypot(b.x - bee.x, b.y - bee.y) < BEE_STING_RADIUS);
+      && dist(b, bee) < BEE_STING_RADIUS);
     if (target) {
       stingIntoHoney(ctx, ball, bee, target);
     }
   }
-  // ③ 蜂蜜推进：到期移除；每 tick 刷新 42 内非施法者的减速（等价基线 honey 分支，
+  // ③ 蜂蜜推进：到期移除；每 tick 刷新 42 内敌人的减速（等价基线 honey 分支，
   //    含阵亡球，与基线一致；slowUntil 直接覆盖刷新）
   for (const pool of honeyPoolsOf(ctx, ball)) {
     if (tick >= pool.endTick) {
@@ -145,7 +145,7 @@ export function advanceBees(ball, ctx) {
       continue;
     }
     for (const t of state.balls) {
-      if (t !== ball && Math.hypot(t.x - pool.x, t.y - pool.y) < (pool.radius ?? HONEY_SLOW_RADIUS)) {
+      if (isEnemy(ball, t) && dist(t, pool) < (pool.radius ?? HONEY_SLOW_RADIUS)) {
         t.slowUntil = tick + HONEY_SLOW_TICKS;
       }
     }

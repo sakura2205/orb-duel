@@ -11,7 +11,7 @@
 // 事件：brew_throw（投药）/ brew_mix（混色，mixKind ∈ detonate|extract|freeze）。
 // 契约 helper：无跨模块导出（药瓶/药池全部在本插件 tick 相位内自持）。
 import { landingPoint } from '../rules/ballistics.js';
-import { nearestEnemy, enemiesOf } from '../rules/targeting.js';
+import { dist, enemiesOf, nearestEnemy } from '../rules/targeting.js';
 
 const BREW_CYCLE_TICKS = 300;
 const BREW_FLIGHT_TICKS = 72;
@@ -46,7 +46,7 @@ export function attract(ctx, ball, type, target) {
   for (const pool of state.entities.potions) {
     if (pool.ownerId !== ball.id) continue;
     if (pool.type === type || pool.untilTick <= ctx.tick) continue;
-    const d = Math.hypot(pool.x - target.x, pool.y - target.y);
+    const d = dist(pool, target);
     if (d <= limit) {
       best = pool;
       limit = d;
@@ -170,7 +170,7 @@ export const brewPlugin = {
           // 蓝金「冰封」：133 半径 7 伤 + 161 内敌人定身 132 tick
           ctx.blast(ball, target, FREEZE_RADIUS, FREEZE_DAMAGE, { kind: 'brew_mix', variant: 'blue_gold_freeze' });
           for (const enemy of enemiesOf(ball, ctx.state)) {
-            if (Math.hypot(splashX - enemy.x, splashY - enemy.y) < STASIS_RADIUS) {
+            if (dist({ x: splashX, y: splashY }, enemy) < STASIS_RADIUS) {
               enemy.stasisUntil = tick + STASIS_TICKS;
             }
           }
@@ -178,7 +178,7 @@ export const brewPlugin = {
           ctx.emitBlast(ball, target, EXTRACT_RING_RADIUS, 'red_gold_extract', 0);
           // 红金「萃取」：161 内 6 伤，实际伤害回血（等价基线 restore(p, hit(p, b, 6))）
           for (const enemy of enemiesOf(ball, ctx.state)) {
-            if (Math.hypot(splashX - enemy.x, splashY - enemy.y) < EXTRACT_RADIUS) {
+            if (dist({ x: splashX, y: splashY }, enemy) < EXTRACT_RADIUS) {
               ctx.heal(ball, ctx.hit(ball, enemy, EXTRACT_DAMAGE, { kind: 'brew_mix' }), 'brew_mix');
             }
           }

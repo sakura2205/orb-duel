@@ -72,3 +72,15 @@ export const ROLE_ABILITIES = Object.freeze({
   frog: 'BACBAB',
   spider: 'BBAACA',
 });
+
+/** 由低到高；「?」没有固定水准，排序时始终垫底。 */
+const GRADE_ORDER = 'EDCBA∞';
+
+/** 按某一维度的评级排出全部角色 key；同级保持图鉴顺序。 */
+export function rolesByAbility(axis, isDescending = true) {
+  const rankOf = (key) => GRADE_ORDER.indexOf(ROLE_ABILITIES[key][axis]);
+  const isUnknown = (key) => rankOf(key) < 0;
+  const direction = isDescending ? -1 : 1;
+  return Object.keys(ROLE_ABILITIES)
+    .sort((a, b) => isUnknown(a) - isUnknown(b) || direction * (rankOf(a) - rankOf(b)));
+}

@@ -1,6 +1,9 @@
 // 协议事件震屏与触觉反馈消费者（完全独立于音频系统，震动注入 ClientVfxStore 供 L0 渲染）。
 import { EVENT_TYPES } from '../../protocol/events.js';
 
+/** 火山各动作的震感，未列出的不震。 */
+const VOLCANO_IMPACT = Object.freeze({ erupt: 2, splash: 1, stream: 4, awaken: 7, rise: 3, quake: 7, crumble: 1 });
+
 const EXPANSION_CAST_EVENTS = new Set([
   EVENT_TYPES.EMBER_LOOP_DETONATE,
   EVENT_TYPES.HIVE_SPAWN,
@@ -183,6 +186,9 @@ export class FeedbackConsumer {
           break;
         case EVENT_TYPES.SPIDER_WEB:
           if (e.action === 'snap') this.impact(3);
+          break;
+        case EVENT_TYPES.VOLCANO_ERUPT:
+          this.impact(VOLCANO_IMPACT[e.action]);
           break;
         case EVENT_TYPES.SHIELD_BREAK:
         case EVENT_TYPES.FROST_SHATTER:

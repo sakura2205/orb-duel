@@ -13,7 +13,7 @@
 import { ROLE_BY_KEY } from '../../config/catalog.js';
 import { BALL_RADIUS } from '../../config/constants.js';
 import { keepInside } from '../rules/arena.js';
-import { othersOf } from '../rules/targeting.js';
+import { dist, enemiesOf } from '../rules/targeting.js';
 
 const CAST_PERIOD_TICKS = 720;
 const MIRROR_LIFE_TICKS = 480;
@@ -39,10 +39,10 @@ function currentMirror(ctx, ball) {
   return ctx.state.entities.mirrors.find((record) => record.eid === eid) ?? null;
 }
 
-/** 最近存活球（含友军，等价基线 nearest = 全部其他存活球按距 from 升序）。 */
-function nearestOther(ball, state, from) {
-  return othersOf(ball, state)
-    .sort((a, c) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(c.x - from.x, c.y - from.y))[0]
+/** 离 from 最近的存活敌人。 */
+function nearestFoe(ball, state, from) {
+  return enemiesOf(ball, state)
+    .sort((a, c) => dist(a, from) - dist(c, from))[0]
     ?? null;
 }
 
@@ -85,7 +85,7 @@ function mimic(ctx, ball, mirror, target, memory) {
 
 /** 镜像破碎：8 枚玻璃碎片 + shatter 事件 + 部署物移除（等价基线碎镜分支）。 */
 function shatter(ctx, ball, mirror) {
-  const target = nearestOther(ball, ctx.state, mirror);
+  const target = nearestFoe(ball, ctx.state, mirror);
   const dir = target ? Math.atan2(target.y - mirror.y, target.x - mirror.x) : 0;
   for (let i = 0; i < SHATTER_SHARD_COUNT; i++) {
     ctx.launchShard(ball, mirror, dir + (i * Math.PI) / 4, {
@@ -168,7 +168,7 @@ export const mirrorPlugin = {
       keepInside(state.edges, mirror, BALL_RADIUS);
       rs.mirrorEid = mirror.eid;
       rs.swapped = false;
-      const target = nearestOther(ball, state, ball);
+      const target = nearestFoe(ball, state, ball);
       ctx.emit('mirror_summon', {
         ballId: ball.id,
         eid: mirror.eid,
@@ -187,10 +187,10 @@ export const mirrorPlugin = {
     mirror.x = state.width - ball.x;
     mirror.y = state.height - ball.y;
     keepInside(state.edges, mirror, BALL_RADIUS);
-    // 到期或被任意存活球贴近打碎（含友军，等价基线 game.balls.some 分支）
+    // 到期或被敌人贴近打碎
     const shattered = tick >= mirror.endTick
-      || othersOf(ball, state).some(
-        (t) => Math.hypot(t.x - mirror.x, t.y - mirror.y) < SHATTER_TOUCH_RADIUS,
+      || enemiesOf(ball, state).some(
+        (t) => dist(t, mirror) < SHATTER_TOUCH_RADIUS,
       );
     if (shattered) shatter(ctx, ball, mirror);
   },

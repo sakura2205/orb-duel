@@ -16,6 +16,7 @@ import { launchAngle, advanceShot } from '../rules/ballistics.js';
 // - 冻结/寒气为引擎级字段（frozenTicks/fractured/freezeCasterId/chill），不进 roleState；
 //   碰撞碎裂（frozenTicks 置 1 + fractured）由引擎碰撞管线负责。
 import { BALL_RADIUS } from '../../config/constants.js';
+import { dist, nearestEnemy } from '../rules/targeting.js';
 
 const CHARGE_DELAY_TICKS = 515;
 const CHARGE_HELD_RATE = 0.125;
@@ -122,7 +123,7 @@ function advanceLances(ctx, mage) {
     }
     advanceShot(shard, ctx.state);
     const target = ctx.state.balls.find((b) => b.factionId !== mage.factionId && isLiving(b)
-      && Math.hypot(b.x - shard.x, b.y - shard.y) <= LANCE_HIT_RANGE);
+      && dist(b, shard) <= LANCE_HIT_RANGE);
     if (!target) continue;
     ctx.destroyEntity(shard, { silent: true });
     applyChill(ctx, mage, target);
@@ -147,11 +148,7 @@ export const frostPlugin = {
       );
       // 被咬合只充能不放（等价基线 held continue）；无目标时满充保持（等价基线不重置 charge）
       if (ball.grappledById == null && rs.charge >= CHARGE_DELAY_TICKS) {
-        const target = ctx.state.balls
-          .filter((other) => other !== ball && isLiving(other))
-          .sort(
-            (a, b) => Math.hypot(a.x - ball.x, a.y - ball.y) - Math.hypot(b.x - ball.x, b.y - ball.y),
-          )[0];
+        const target = nearestEnemy(ball, ctx.state);
         if (target) {
           rs.charge = 0;
           rs.lastAt = tick;

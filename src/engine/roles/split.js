@@ -13,7 +13,7 @@ import { launchAngle } from '../rules/ballistics.js';
 //   （含友军）43 像素内反弹、自损 1 hp、锁 48 tick，并对目标结算 5 伤（kind split_orb）；
 // ④ 本体濒死时子球接替（onEliminated）：弹出最后一枚子球改写本体 x/y/hp/vx/vy 并清空
 //   轨迹，本体在钩子返回后因 hp > 0 免于真死，并发 split_succeed。
-import { nearestEnemies } from '../rules/targeting.js';
+import { dist, nearestEnemies } from '../rules/targeting.js';
 import { BASE_SPEED } from '../../config/constants.js';
 
 const SPLIT_SHOOT_COOLDOWN_TICKS = 444;
@@ -43,7 +43,7 @@ function ownedSubOrbs(ctx, ball) {
 function nearestOther(ball, state) {
   return state.balls
     .filter((other) => other !== ball && other.alive && other.hp > 0)
-    .sort((x, y) => Math.hypot(x.x - ball.x, x.y - ball.y) - Math.hypot(y.x - ball.x, y.y - ball.y))[0]
+    .sort((x, y) => dist(x, ball) - dist(y, ball))[0]
     ?? null;
 }
 
@@ -129,7 +129,7 @@ export const splitPlugin = {
       // 末 70 tick 归巢：朝本体重定向，速度 min(900, 距离×10)（每秒标度，等价基线）
       if (remaining < SUB_ORB_HOMING_WINDOW_TICKS) {
         const angle = Math.atan2(ball.y - u.y, ball.x - u.x);
-        const speed = Math.min(SUB_ORB_HOMING_SPEED_CAP, Math.hypot(u.x - ball.x, u.y - ball.y) * 10);
+        const speed = Math.min(SUB_ORB_HOMING_SPEED_CAP, dist(u, ball) * 10);
         u.vx = Math.cos(angle) * speed;
         u.vy = Math.sin(angle) * speed;
       }
@@ -150,7 +150,7 @@ export const splitPlugin = {
       // 触球反弹：任意其他存活球（含友军，等价基线 enemies 遍历），命中即结算并跳出
       for (const t of state.balls) {
         if (t === ball || !t.alive || t.hp <= 0) continue;
-        if (Math.hypot(u.x - t.x, u.y - t.y) < SUB_ORB_TRIGGER_RANGE) {
+        if (dist(u, t) < SUB_ORB_TRIGGER_RANGE) {
           const angle = Math.atan2(u.y - t.y, u.x - t.x);
           u.vx = Math.cos(angle) * BASE_SPEED;
           u.vy = Math.sin(angle) * BASE_SPEED;

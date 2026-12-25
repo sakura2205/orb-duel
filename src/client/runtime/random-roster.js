@@ -1,4 +1,4 @@
-// 客户端随机选角（开始页插画、随机乱斗、车轮战、新增席位）。
+// 客户端随机选角（开始页插画、随机乱斗、车轮战、BOSS 战）。
 // 只决定阵容，对局内的随机仍全部来自引擎种子。
 import { ROLE_CATALOG } from '../../config/catalog.js';
 import { TEAM_CATALOG } from '../../config/teams.js';
@@ -15,7 +15,11 @@ export function pickRandomRoles(count, { exclude = [], random = Math.random } = 
 
 /** 随机乱斗阵容：人数在 min～max 之间随机（含两端），角色不重复。 */
 export function drawBrawlSeats({ min, max }, random = Math.random) {
-  const count = min + Math.floor(random() * (max - min + 1));
+  return drawSeats(min + Math.floor(random() * (max - min + 1)), random);
+}
+
+/** 抽取 count 个不重复角色组成席位。 */
+export function drawSeats(count, random = Math.random) {
   return pickRandomRoles(count, { random }).map((roleKey) => ({ roleKey }));
 }
 

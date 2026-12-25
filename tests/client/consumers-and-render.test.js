@@ -226,6 +226,7 @@ function buildAll27BallsSnapshot(mode = 'running') {
       surfTicks: idx === 21 ? 45 : 0,
       hasteTicks: idx === 1 ? 60 : 0,
       powerTicks: idx === 1 ? 60 : 0,
+      airborneTicks: idx === 12 ? 40 : 0,
     };
     const roleState =
       meta.key === 'wind'
@@ -301,6 +302,14 @@ function buildAll27BallsSnapshot(mode = 'running') {
   ITEM_CATALOG.forEach((item, i) => entities.pickups.push(createEntityRecord({
     eid: 30 + i, ownerId: null, ownerSlotIndex: 0, progress: 0.2, kind: item.key, x: 100 + i * 60, y: 460, born: 100, life: 1200,
   })));
+
+  const lava = { ownerId: 1, ownerSlotIndex: 0, progress: 0.5, scale: 1, born: 300, life: 480 };
+  entities.lava.push(
+    createEntityRecord({ ...lava, eid: 60, kind: 'bomb', fromX: 500, fromY: 260, x: 620, y: 300, r: 46 }),
+    createEntityRecord({ ...lava, eid: 61, kind: 'pool', x: 300, y: 300, r: 46 }),
+    createEntityRecord({ ...lava, eid: 62, kind: 'stream', x: 400, y: 200, angle: 0.4, halfX: 90, halfY: 30, flowing: true }),
+    createEntityRecord({ ...lava, eid: 63, kind: 'crust', x: 700, y: 200, r: 33, hits: 2 }),
+  );
 
   return createSnapshot({
     tick: 360,
@@ -416,6 +425,7 @@ function buildAll80ProtocolEvents() {
     doll_split: { tick, ballId: 52, action: 'shed_shell', x: 400, y: 200 },
     frog_leap: { tick, ballId: 53, action: 'splash', x: 400, y: 200 },
     spider_web: { tick, ballId: 54, action: 'snap', x: 400, y: 200 },
+    volcano_erupt: { tick, ballId: 1, action: 'quake', x: 400, y: 200 },
     ghost_phase: { tick, ballId: 25, durationTicks: 300 },
     ghost_wisp: { tick, ballId: 25, targetId: 1, damage: 13 },
     wind_wall_slam: { tick, ballId: 1, ownerId: 10, x: 28, y: 200, normalX: 1, normalY: 0, damage: 9, isPrimary: true },
@@ -514,7 +524,7 @@ test('ClientVfxStore / AudioConsumer / FeedbackConsumer 消费全部协议事件
   }
 });
 
-test('ArenaRenderer 8 层渲染覆盖 27 角色与 18 类实体，零 DOM 访问与零 canvas.style 写入', () => {
+test('ArenaRenderer 8 层渲染覆盖 27 角色与全部实体，零 DOM 访问与零 canvas.style 写入', () => {
   const prevDoc = globalThis.document;
   // 故意移除 document 验证 ArenaRenderer.draw() 零 DOM 依赖
   globalThis.document = undefined;

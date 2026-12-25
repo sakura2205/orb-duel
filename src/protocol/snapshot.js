@@ -9,12 +9,13 @@ import {
   MATCH_MODES,
   NULLABLE_BALL_STATUS_FIELDS,
 } from '../config/constants.js';
+import { BOSS_UNIT_BY_KEY } from '../config/bosses.js';
 import { ROLE_BY_KEY, TRAINING_DUMMY } from '../config/catalog.js';
 import { CUSTOM_MAP_KEY } from '../config/custom-map.js';
 import { DEFAULT_MAP_KEY, MAP_BY_KEY } from '../config/maps.js';
 
 /** 快照 schema 版本。结构变更必须递增并同步校验器。 */
-export const SNAPSHOT_SCHEMA_VERSION = 4;
+export const SNAPSHOT_SCHEMA_VERSION = 5;
 
 /** 快照顶层字段白名单（frozen）。 */
 export const SNAPSHOT_TOP_FIELDS = Object.freeze([
@@ -62,6 +63,7 @@ export const BALL_SNAPSHOT_FIELDS = Object.freeze([
  * - 角色场地原语：portals、thorns、walls、flames、honey、potions、mirrors、subOrbs、
  *   faults、heartTraps、timeMarks。
  * - 中立物：pickups（随机道具，kind 为 config/items.js 的道具 key，ownerId 恒为 null）。
+ * - BOSS：lava（熔岩弹 bomb、岩浆滩 pool、熔岩流 stream，冷却后变为障碍 crust）。
  * 口径约定：御风使（legacyId 9）的约 24 点风轨轨迹不作为场地实体，固定存放在
  * ball.roleState.wake（Array<{ x, y, age }>，纯数值点列）；蜂群女王的工蜂统一归入
  * entities.missiles（kind: 'bee'）。
@@ -88,6 +90,7 @@ export const ENTITY_COLLECTIONS = Object.freeze([
   'heartTraps',
   'timeMarks',
   'pickups',
+  'lava',
 ]);
 
 /** 牵线（links）记录的字段白名单（frozen）。 */
@@ -190,6 +193,16 @@ export const ROLE_TELEMETRY_FIELDS = Object.freeze({
   spider: Object.freeze({ kind: 'string', threads: 'number', nets: 'number' }),
   ghost: Object.freeze({ kind: 'string', phaseTicksRemaining: 'number', castTicksRemaining: 'number' }),
 });
+
+/** BOSS 一方单位的 telemetry：是否进入第二阶段，喷发、熔岩流与地脉的剩余 tick。 */
+export const BOSS_TELEMETRY_FIELDS = Object.freeze({
+  kind: 'string', awake: 'boolean', castTicksRemaining: 'number', streamTicksRemaining: 'number', quakeTicksRemaining: 'number',
+});
+
+function telemetrySpecOf(roleKey) {
+  if (roleKey === TRAINING_DUMMY.key) return { kind: 'string' };
+  return BOSS_UNIT_BY_KEY[roleKey] ? BOSS_TELEMETRY_FIELDS : ROLE_TELEMETRY_FIELDS[roleKey];
+}
 
 /**
  * 构造一个符合契约的对局快照（冻结返回）。缺省 entities 为全空集合、balls 为空数组。
@@ -309,7 +322,7 @@ export function createLinkRecord({ eid, ownerId, ownerSlotIndex, progress, aId, 
  * @returns {string[]} 违规描述数组，空数组表示通过。
  */
 export function validateBallTelemetry(ball) {
-  const spec = ball.roleKey === TRAINING_DUMMY.key ? { kind: 'string' } : ROLE_TELEMETRY_FIELDS[ball.roleKey];
+  const spec = telemetrySpecOf(ball.roleKey);
   if (!spec) return [`unknown roleKey "${ball.roleKey}" in telemetry contract`];
   const telemetry = ball.telemetry;
   const errors = [];
@@ -465,7 +478,7 @@ function validateBallSnapshot(ball) {
       errors.push(`ball.${key} must be a non-negative integer`);
     }
   }
-  if (typeof ball.roleKey !== 'string' || (!ROLE_BY_KEY[ball.roleKey] && ball.roleKey !== TRAINING_DUMMY.key)) {
+  if (typeof ball.roleKey !== 'string' || !telemetrySpecOf(ball.roleKey)) {
     errors.push(`ball.roleKey must be a ROLE_CATALOG key, got ${JSON.stringify(ball.roleKey)}`);
   }
   if (typeof ball.factionId !== 'string' || ball.factionId.length === 0) {

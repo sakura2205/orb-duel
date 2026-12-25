@@ -1,6 +1,6 @@
 // MatchEngine（阶段 2.1 引擎内核）：确定性对局引擎公开 API。
 // 冻结契约（前端依赖，签名不得改动）：
-// - constructor(options = { width, height, seats, relay, mapKey, customMap, items, seed = 1, rng, roleRegistry })
+// - constructor(options = { width, height, seats, relay, boss, mapKey, customMap, items, seed = 1, rng, roleRegistry })
 // - dispatch(command)：configure/start/pause/resume/reset/loadScenario/step
 // - step(ticks = 1)：120Hz 固定步推进，返回 { snapshot, events }
 // - snapshot()：冻结快照，100% 通过 assertSerializableSnapshot
@@ -21,6 +21,7 @@ import {
 import { CUSTOM_MAP_KEY, resolveArena, validateCustomMap } from '../config/custom-map.js';
 import { DEFAULT_MAP_KEY, MAP_BY_KEY } from '../config/maps.js';
 import { validateRelaySeats } from '../config/teams.js';
+import { BOSS_BY_KEY, SQUAD_SIZE_MIN } from '../config/bosses.js';
 import { edgesOf } from './rules/arena.js';
 import { inspectArena } from './rules/open-space.js';
 import { COMMAND_TYPES, validateCommand } from '../protocol/commands.js';
@@ -31,8 +32,9 @@ import {
   validateSnapshot,
 } from '../protocol/snapshot.js';
 import { createContext } from './context.js';
-import { createMatchState, randomLaunch, spawnBalls } from './state.js';
+import { createMatchState, randomLaunch, spawnBalls, spawnBossMatch } from './state.js';
 import { isOnStage } from './pipeline/relay.js';
+import { BOSS_PLUGINS } from './bosses/volcano.js';
 import { stepOnce } from './pipeline/step.js';
 import { createRng, createScriptedRng } from './rng.js';
 import { ROLE_PLUGINS, validateRegistryCompleteness } from './roles/index.js';
@@ -91,6 +93,7 @@ function buildBallSnapshot(ctx, ball) {
       surfTicks: Math.max(0, ball.surfUntil - tick),
       hasteTicks: Math.max(0, ball.hasteUntil - tick),
       powerTicks: Math.max(0, ball.powerUntil - tick),
+      airborneTicks: ball.airborne ? Math.max(0, ball.airborne.untilTick - tick) : 0,
     },
     roleState: ball.roleState,
     telemetry: plugin.getTelemetry(ball, ctx),
@@ -140,7 +143,7 @@ export class MatchEngine {
     const height = options.height ?? DEFAULT_ARENA_HEIGHT;
     const seats = options.seats ?? [{ roleKey: 'sword' }, { roleKey: 'vampire' }];
     this.#assertArena(width, height);
-    this.#assertSeats(seats, options.relay);
+    this.#assertSeats(seats, options);
     this.#assertMap(options, width, height);
     // 插件注册表：默认全 27 角色；注入 registry 必须覆盖全部 catalog 角色且逐个通过校验
     const registry = options.roleRegistry ?? ROLE_PLUGINS;
@@ -148,12 +151,13 @@ export class MatchEngine {
     if (registryErrors.length) {
       throw new TypeError(`invalid roleRegistry: ${registryErrors.join('; ')}`);
     }
-    this.#registry = { ...registry, dummy: dummyPlugin };
+    this.#registry = { ...registry, dummy: dummyPlugin, ...BOSS_PLUGINS };
     this.#config = {
       width,
       height,
       seats: normalizeSeats(seats),
       relay: options.relay ?? false,
+      boss: options.boss ?? null,
       ...normalizeMap(options),
       items: options.items ?? false,
       seed: options.seed ?? 1,
@@ -191,9 +195,11 @@ export class MatchEngine {
     }
   }
 
-  #assertSeats(seats, isRelay = false) {
-    if (!Array.isArray(seats) || seats.length < MIN_SEATS || (!isRelay && seats.length > MAX_SEATS)) {
-      throw new TypeError(`MatchEngine seats must contain ${MIN_SEATS}..${MAX_SEATS} entries`);
+  #assertSeats(seats, { relay: isRelay = false, boss = null }) {
+    if (boss !== null && !BOSS_BY_KEY[boss]) throw new TypeError(`MatchEngine got unknown boss: ${boss}`);
+    const minSeats = boss ? SQUAD_SIZE_MIN : MIN_SEATS;
+    if (!Array.isArray(seats) || seats.length < minSeats || (!isRelay && seats.length > MAX_SEATS)) {
+      throw new TypeError(`MatchEngine seats must contain ${minSeats}..${MAX_SEATS} entries`);
     }
     const errors = isRelay ? validateRelaySeats(seats) : [];
     if (errors.length) throw new TypeError(`MatchEngine got invalid relay seats: ${errors.join('; ')}`);
@@ -216,7 +222,9 @@ export class MatchEngine {
       plugins: this.#registry,
     });
     this.#ctx = createContext(state, this.#pendingEvents);
-    spawnBalls(this.#ctx, this.#config.seats, this.#config.relay);
+    const { seats, relay, boss } = this.#config;
+    if (boss) spawnBossMatch(this.#ctx, seats, boss);
+    else spawnBalls(this.#ctx, seats, relay);
   }
 
   /** 按命令校验并执行对局控制；返回 { snapshot, events }。 */
@@ -228,7 +236,7 @@ export class MatchEngine {
     switch (command.type) {
       case COMMAND_TYPES.CONFIGURE: {
         this.#assertArena(command.width, command.height);
-        this.#assertSeats(command.seats, command.relay);
+        this.#assertSeats(command.seats, command);
         this.#assertMap(command, command.width, command.height);
         this.#config = {
           ...this.#config,
@@ -236,6 +244,7 @@ export class MatchEngine {
           height: command.height,
           seats: normalizeSeats(command.seats),
           relay: command.relay ?? false,
+          boss: command.boss ?? null,
           ...normalizeMap(command),
           items: command.items ?? false,
           seed: command.seed ?? this.#config.seed,
@@ -277,6 +286,7 @@ export class MatchEngine {
           height: plan.height,
           seats: plan.seats,
           relay: false,
+          boss: null,
           ...normalizeMap({}),
           items: false,
           seed: plan.seed,
