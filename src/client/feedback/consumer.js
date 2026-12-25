@@ -169,6 +169,21 @@ export class FeedbackConsumer {
         case EVENT_TYPES.WEATHER_SHIFT:
           if (e.action === 'bolt') this.impact(1);
           break;
+        case EVENT_TYPES.TRAIN_RUN:
+          if (e.action === 'crash') this.impact(5);
+          break;
+        case EVENT_TYPES.CAT_MOOD:
+          if (e.action === 'smash_vase') this.impact(1);
+          break;
+        case EVENT_TYPES.DOLL_SPLIT:
+          if (e.action === 'crack') this.impact(2);
+          break;
+        case EVENT_TYPES.FROG_LEAP:
+          if (e.action === 'splash') this.impact(1);
+          break;
+        case EVENT_TYPES.SPIDER_WEB:
+          if (e.action === 'snap') this.impact(3);
+          break;
         case EVENT_TYPES.SHIELD_BREAK:
         case EVENT_TYPES.FROST_SHATTER:
         case EVENT_TYPES.GRAVITY_WELL_COLLAPSE:

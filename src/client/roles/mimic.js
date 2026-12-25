@@ -10,7 +10,8 @@ import { withRecolor } from '../render/recolor.js';
 const ACHROMATIC_ROLES = new Set(['origami', 'gladiator', 'rock', 'ghost', 'mirror']);
 const PURPLE_PINK_ROLES = new Set(['stitch', 'gravity', 'portal', 'poison', 'charm', 'bubble']);
 // 图形数量多的角色先整层画到离屏画布，再统一染色一次；逐个图形过滤镜会严重掉帧。
-const LAYERED_ROLES = new Set(['tetro', 'sweeper', 'firework', 'snake', 'cue', 'paint', 'chef', 'drum', 'snow', 'weather']);
+const LAYERED_ROLES = new Set(['tetro', 'sweeper', 'firework', 'snake', 'cue', 'paint', 'chef', 'drum', 'snow', 'weather',
+  'train', 'cat', 'doll', 'frog', 'spider']);
 const L3A_ONLY_ROLES = new Set(['builder', 'split', 'mirror', 'hive']);
 
 function mimicProjectileFilter(copiedKey) {

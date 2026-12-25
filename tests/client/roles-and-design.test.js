@@ -26,9 +26,9 @@ import {
   RoleVisualRegistry,
 } from '../../src/client/roles/index.js';
 
-test('所有 49 角色视觉插件均已注册且通过 validateClientRoleVisualPlugin 校验', () => {
+test('所有 54 角色视觉插件均已注册且通过 validateClientRoleVisualPlugin 校验', () => {
   assert.equal(ROLE_VISUAL_PLUGINS.length, ROLE_CATALOG.length);
-  assert.equal(ROLE_VISUAL_PLUGINS.length, 49);
+  assert.equal(ROLE_VISUAL_PLUGINS.length, 54);
 
   for (const meta of ROLE_CATALOG) {
     assert.ok(RoleVisualRegistry.has(meta.key), `missing role plugin: ${meta.key}`);
@@ -279,6 +279,26 @@ test('全部 27 角色 formatTelemetry 与 formatDemoBadge 正确处理正常值
     weather: [
       { kind: 'weather', weather: 'calm', level: 0, castTicksRemaining: 180 },
       { kind: 'weather', weather: 'rainbow', level: 5, castTicksRemaining: 0 },
+    ],
+    train: [
+      { kind: 'train', cars: 3, castTicksRemaining: 150 },
+      { kind: 'train', cars: 10, castTicksRemaining: 0 },
+    ],
+    cat: [
+      { kind: 'cat', mood: 'stroll' },
+      { kind: 'cat', mood: 'frenzy' },
+    ],
+    doll: [
+      { kind: 'doll', layers: 4, castTicksRemaining: 150 },
+      { kind: 'doll', layers: 1, castTicksRemaining: 0 },
+    ],
+    frog: [
+      { kind: 'frog', chain: 0, airTicks: 0, castTicksRemaining: 120 },
+      { kind: 'frog', chain: 4, airTicks: 60, castTicksRemaining: 240 },
+    ],
+    spider: [
+      { kind: 'spider', threads: 0, nets: 0 },
+      { kind: 'spider', threads: 9, nets: 2 },
     ],
     ghost: [
       { kind: 'ghost', phaseTicksRemaining: 0, castTicksRemaining: 480 },

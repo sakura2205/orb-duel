@@ -23,6 +23,14 @@ export function dist(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
+/** 点到线段 ab 的最短距离。 */
+export function distToSegment(point, a, b) {
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const along = ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy || 1);
+  const t = Math.min(1, Math.max(0, along));
+  return dist(point, { x: a.x + dx * t, y: a.y + dy * t });
+}
+
 /** 半径为 radius 的弹体或物件是否碰到这颗球；虚化与潜水中的球碰不到。 */
 export function isTouching(body, radius, target, tick) {
   return isAlive(target) && !(target.phaseUntil > tick) && dist(body, target) <= BALL_RADIUS + radius;

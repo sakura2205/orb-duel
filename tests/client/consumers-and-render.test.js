@@ -197,6 +197,11 @@ function buildAll27BallsSnapshot(mode = 'running') {
     drum: { kind: 'drum', combo: 3, castTicksRemaining: 60 },
     snow: { kind: 'snow', size: 6, piles: 3 },
     weather: { kind: 'weather', weather: 'storm', level: 3, castTicksRemaining: 240 },
+    train: { kind: 'train', cars: 5, castTicksRemaining: 240 },
+    cat: { kind: 'cat', mood: 'nap' },
+    doll: { kind: 'doll', layers: 3, castTicksRemaining: 120 },
+    frog: { kind: 'frog', chain: 2, airTicks: 30, castTicksRemaining: 240 },
+    spider: { kind: 'spider', threads: 6, nets: 1 },
     ghost: { kind: 'ghost', phaseTicksRemaining: 180, castTicksRemaining: 0 },
   };
 
@@ -405,6 +410,11 @@ function buildAll80ProtocolEvents() {
     drum_beat: { tick, ballId: 47, action: 'beat', x: 400, y: 200 },
     snow_roll: { tick, ballId: 48, action: 'smash', x: 400, y: 200 },
     weather_shift: { tick, ballId: 49, action: 'storm', x: 400, y: 200 },
+    train_run: { tick, ballId: 50, action: 'crash', x: 400, y: 200 },
+    cat_mood: { tick, ballId: 51, action: 'frenzy', x: 400, y: 200 },
+    doll_split: { tick, ballId: 52, action: 'shed_shell', x: 400, y: 200 },
+    frog_leap: { tick, ballId: 53, action: 'splash', x: 400, y: 200 },
+    spider_web: { tick, ballId: 54, action: 'snap', x: 400, y: 200 },
     ghost_phase: { tick, ballId: 25, durationTicks: 300 },
     ghost_wisp: { tick, ballId: 25, targetId: 1, damage: 13 },
     wind_wall_slam: { tick, ballId: 1, ownerId: 10, x: 28, y: 200, normalX: 1, normalY: 0, damage: 9, isPrimary: true },
@@ -642,7 +652,7 @@ test('PortraitCache 按需惰性渲染全部 27 角色肖像并使用 plugin.por
     assert.match(html, /<img class="art" alt="" src="data:image\/png;base64,/);
     assert.equal(cache.has(meta.key), true);
   }
-  assert.equal(createdCanvases, 49);
+  assert.equal(createdCanvases, 54);
 });
 
 test('label 在 save/restore 回滚 ctx.font 后仍无条件重设字体（防 HP 数字缩成 10px 回归）', () => {

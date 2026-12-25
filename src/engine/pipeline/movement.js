@@ -28,6 +28,13 @@ function isPhased(ball, tick) {
   return ball.phaseUntil > tick;
 }
 
+/** 潜水和跳跃只是碰不到，仍留在场内撞墙；其余虚化会穿墙从对侧出来。 */
+const STAYS_INSIDE = new Set(['hunter', 'frog']);
+
+function staysInside(ball) {
+  return STAYS_INSIDE.has(ball.roleKey === 'mimic' ? ball.roleState?.copiedKey : ball.roleKey);
+}
+
 /** 相位中的球穿出边界后从对侧进场；返回是否发生了穿越。 */
 function wrapPhased({ width, height, edges }, ball) {
   if (edges.length) return wrapAcross(edges, ball);
@@ -115,7 +122,7 @@ export function moveBalls(ctx) {
     ball.trail.length = Math.min(TRAIL_LENGTH, ball.trail.length);
 
     // 幽灵相位：出界则环形回绕并清空轨迹（等价基线 phased 分支）
-    if (isPhased(ball, tick) && ball.roleKey !== 'hunter' && !(ball.roleKey === 'mimic' && ball.roleState?.copiedKey === 'hunter')) {
+    if (isPhased(ball, tick) && !staysInside(ball)) {
       if (wrapPhased(state, ball)) {
         ball.trail = [];
         ctx.emit('trail_reset', { ballId: ball.id, reason: 'phase' });
