@@ -15,6 +15,7 @@
 // - roleState.orbit 初始化为 0：charm 心碎通知 +210、frost 解冻 +60 跨角色直改，字段必须常在。
 // 实体：entities.wells（非部署物，无 deployable_destroyed）。
 import { DT } from '../../config/constants.js';
+import { keepInside } from '../rules/arena.js';
 
 const ORBIT_DELAY_TICKS = 1080;
 const ORBIT_HELD_RATE = 0.75;
@@ -138,18 +139,20 @@ export const gravityPlugin = {
             (a, b) => Math.hypot(a.x - ball.x, a.y - ball.y) - Math.hypot(b.x - ball.x, b.y - ball.y),
           )[0];
         if (target) {
-          const x = Math.min(ctx.state.width - WELL_SPAWN_MARGIN, Math.max(WELL_SPAWN_MARGIN, target.x));
-          const y = Math.min(ctx.state.height - WELL_SPAWN_MARGIN, Math.max(WELL_SPAWN_MARGIN, target.y));
+          const center = {
+            x: Math.min(ctx.state.width - WELL_SPAWN_MARGIN, Math.max(WELL_SPAWN_MARGIN, target.x)),
+            y: Math.min(ctx.state.height - WELL_SPAWN_MARGIN, Math.max(WELL_SPAWN_MARGIN, target.y)),
+          };
+          keepInside(ctx.state.edges, center, WELL_SPAWN_MARGIN);
           const well = ctx.spawnEntity('wells', {
             ownerId: ball.id,
-            x,
-            y,
+            ...center,
             age: 0,
             mass: 0,
             activeTicks: WELL_LIFE_TICKS,
             collapseTicks: WELL_LINGER_TICKS,
           }, WELL_LIFE_TICKS + WELL_LINGER_TICKS);
-          ctx.emit('gravity_well_spawn', { ballId: ball.id, eid: well.eid, x, y, pullRadius: PULL_RADIUS });
+          ctx.emit('gravity_well_spawn', { ballId: ball.id, eid: well.eid, ...center, pullRadius: PULL_RADIUS });
         }
       }
     }

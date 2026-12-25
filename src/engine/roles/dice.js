@@ -1,3 +1,4 @@
+import { keepInside } from '../rules/arena.js';
 import { launchAngle } from '../rules/ballistics.js';
 // 赌徒（dice）引擎插件：命运骰盅、连击翻倍、三连 jackpot 与金币冲刺。
 // 等价基线 src/skills/expansion/dice.js：600 tick 掷骰（六面），连击（同面连续）≥2
@@ -96,7 +97,7 @@ function spawnBombs(ctx, ball, others, multiplier) {
     const y = i < 2
       ? Math.max(BALL_RADIUS, Math.min(state.height - BALL_RADIUS, anchor.y + anchor.vy * delay * DT))
       : BOMB_RANDOM_PAD + ctx.rng.next() * (state.height - BOMB_RANDOM_PAD * 2);
-    ctx.spawnEntity('boulders', {
+    const bomb = ctx.spawnEntity('boulders', {
       kind: 'bomb',
       ownerId: ball.id,
       x,
@@ -104,6 +105,7 @@ function spawnBombs(ctx, ball, others, multiplier) {
       n: BOMB_DAMAGE * multiplier,
       endTick: tick + delay,
     }, delay);
+    keepInside(state.edges, bomb, BALL_RADIUS);
   }
 }
 

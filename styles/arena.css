@@ -179,6 +179,11 @@ header small {
   touch-action: manipulation;
 }
 
+/* Non-rectangular maps draw their own outline on the canvas */
+#arena.shaped {
+  border-color: transparent;
+}
+
 footer {
   flex: none;
   display: grid;

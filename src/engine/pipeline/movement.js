@@ -16,6 +16,7 @@ import {
   TRAIL_LENGTH,
 } from '../../config/balance.js';
 import { HASTE_PACE } from '../../config/items.js';
+import { bounceInside, reflect, wrapAcross } from '../rules/arena.js';
 import { aimVelocity } from '../rules/targeting.js';
 import { bounceOffSolids, groundPace, rideBelts } from '../rules/terrain.js';
 // 引爆与猛击分别由雷电/御风模块实现（引擎按基线硬编码顺序调用）
@@ -25,6 +26,15 @@ import { applySlam } from '../roles/wind.js';
 /** 幽灵相位中（穿墙环绕）。 */
 function isPhased(ball, tick) {
   return ball.phaseUntil > tick;
+}
+
+/** 相位中的球穿出边界后从对侧进场；返回是否发生了穿越。 */
+function wrapPhased({ width, height, edges }, ball) {
+  if (edges.length) return wrapAcross(edges, ball);
+  if (ball.x >= 0 && ball.y >= 0 && ball.x <= width && ball.y <= height) return false;
+  ball.x = (ball.x + width) % width;
+  ball.y = (ball.y + height) % height;
+  return true;
 }
 
 /** 通用速度倍率：蓝药减速 0.65 × 潮汐踏浪 1.55 × 道具疾速（等价基线 speed() 的通用因子）。 */
@@ -106,9 +116,7 @@ export function moveBalls(ctx) {
 
     // 幽灵相位：出界则环形回绕并清空轨迹（等价基线 phased 分支）
     if (isPhased(ball, tick) && ball.roleKey !== 'hunter' && !(ball.roleKey === 'mimic' && ball.roleState?.copiedKey === 'hunter')) {
-      if (ball.x < 0 || ball.y < 0 || ball.x > state.width || ball.y > state.height) {
-        ball.x = (ball.x + state.width) % state.width;
-        ball.y = (ball.y + state.height) % state.height;
+      if (wrapPhased(state, ball)) {
         ball.trail = [];
         ctx.emit('trail_reset', { ballId: ball.id, reason: 'phase' });
       }
@@ -138,7 +146,14 @@ export function moveBalls(ctx) {
       wall = true;
     }
 
-    if (!wall) continue;
+    // 非矩形场地的斜边
+    const slope = bounceInside(state.edges, ball, BALL_RADIUS);
+    if (!wall && !slope) continue;
+    const surface = barrier ?? slope;
+    const normal = () => ({
+      normalX: surface ? surface.normalX : ball.vx > 0 ? -1 : 1,
+      normalY: surface ? surface.normalY : ball.vy > 0 ? -1 : 1,
+    });
 
     // ── 墙弹链 ─────────────────────────────────────────────
     // ① 电火花引爆窗口：临近引爆（最后 240 tick）时撞墙立即引爆
@@ -148,10 +163,7 @@ export function moveBalls(ctx) {
     if (!ball.alive) continue;
     // ② 御风猛击：阵风撞墙消散并结算 slam 伤害（传入墙法线供事件记录）
     if (ball.push) {
-      applySlam(ctx, ball, {
-        normalX: barrier ? barrier.normalX : ball.vx > 0 ? -1 : 1,
-        normalY: barrier ? barrier.normalY : ball.vy > 0 ? -1 : 1,
-      });
+      applySlam(ctx, ball, normal());
     }
     if (!ball.alive) continue;
     // ③ 墙弹钩子（剑客叠层 / 吸血鬼延烧 / 壁垒回盾），返回叠层数
@@ -160,9 +172,8 @@ export function moveBalls(ctx) {
     if (plugin.onWallBounce) {
       stacks = plugin.onWallBounce(ball, {
         edgeX, edgeY,
-        hitBarrier: barrier !== null,
-        normalX: barrier ? barrier.normalX : ball.vx > 0 ? -1 : 1,
-        normalY: barrier ? barrier.normalY : ball.vy > 0 ? -1 : 1,
+        hitBarrier: surface !== null,
+        ...normal(),
       }, ctx) ?? 0;
     }
     ctx.emit('wall_bounce', {
@@ -172,8 +183,7 @@ export function moveBalls(ctx) {
       hitBarrier: barrier !== null,
       x: ball.x,
       y: ball.y,
-      normalX: barrier ? barrier.normalX : ball.vx > 0 ? -1 : 1,
-      normalY: barrier ? barrier.normalY : ball.vy > 0 ? -1 : 1,
+      ...normal(),
     });
     // ④ 10% 概率自瞄最近的未咬合目标（撞短墙反弹时跳过）
     const targets = state.balls.filter((other) => other !== ball
@@ -193,5 +203,6 @@ export function moveBalls(ctx) {
     if (ball.y === BALL_RADIUS || ball.y === state.height - BALL_RADIUS) {
       ball.vy = (ball.y === BALL_RADIUS ? 1 : -1) * Math.abs(ball.vy);
     }
+    if (slope) reflect(ball, slope);
   }
 }

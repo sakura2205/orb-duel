@@ -7,6 +7,7 @@
 // 断层附近即触发 7 点余震（一次余震后地裂消失）。
 // 巨石在全部落岩球施放后统一推进，施法者阵亡不会打断飞行。
 import { BALL_RADIUS, DT } from '../../config/constants.js';
+import { keepInside } from '../rules/arena.js';
 import { applyDamage, applyImpact, releaseGrapple } from '../rules/damage.js';
 
 const ROCK_COOLDOWN_TICKS = 960;
@@ -170,14 +171,17 @@ export const rockPlugin = {
           : target.push
             ? 2.5
             : 1;
-        const impactX = predict(target.x, target.vx * factor, state.width);
-        const impactY = predict(target.y, target.vy * factor, state.height);
+        const impact = {
+          x: predict(target.x, target.vx * factor, state.width),
+          y: predict(target.y, target.vy * factor, state.height),
+        };
+        keepInside(state.edges, impact, BALL_RADIUS);
         const boulder = ctx.spawnEntity('boulders', {
           kind: 'rock',
           ownerId: ball.id,
           x: ball.x,
           y: ball.y,
-          impactX, impactY, targetX: impactX, targetY: impactY,
+          impactX: impact.x, impactY: impact.y, targetX: impact.x, targetY: impact.y,
           airTicks: AIR_TICKS, lingerTicks: BOULDER_LINGER_TICKS,
           age: 0,
         }, AIR_TICKS + BOULDER_LINGER_TICKS);

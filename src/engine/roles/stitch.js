@@ -1,4 +1,5 @@
 import { BALL_RADIUS, DT } from '../../config/constants.js';
+import { keepInside } from '../rules/arena.js';
 import { dist, nearestEnemies } from '../rules/targeting.js';
 
 const PERIOD = 360;
@@ -99,15 +100,17 @@ export const stitchPlugin = {
       const hitRight = needle.x >= width - 4;
       const hitTop = needle.y <= 4;
       const hitBottom = needle.y >= height - 4;
-      if (hitLeft || hitRight || hitTop || hitBottom) {
+      const slope = keepInside(state.edges, needle, 4);
+      if (hitLeft || hitRight || hitTop || hitBottom || slope) {
         const px = clamp(needle.x, 4, width - 4);
         const py = clamp(needle.y, 4, height - 4);
-        const wall = hitLeft ? 'left' : hitRight ? 'right' : hitTop ? 'top' : 'bottom';
+        const wall = slope ? 'slope' : hitLeft ? 'left' : hitRight ? 'right' : hitTop ? 'top' : 'bottom';
         rs.pins.push({
           id: rs.nextPinId++,
           x: px,
           y: py,
           wall,
+          ...(slope && { angle: Math.atan2(-slope.normalY, -slope.normalX) }),
           born: tick,
         });
         if (rs.pins.length > MAX_PINS) rs.pins.shift();

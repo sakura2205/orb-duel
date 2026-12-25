@@ -2,14 +2,14 @@
 import { BALL_RADIUS, TICK_HZ } from '../../config/constants.js';
 import { ROLE_BY_KEY, TRAINING_DUMMY } from '../../config/catalog.js';
 import { TRAIL_LENGTH } from '../../config/balance.js';
-import { DEFAULT_MAP_KEY, resolveTerrain } from '../../config/maps.js';
+import { DEFAULT_MAP_KEY, resolveOutline, resolveTerrain } from '../../config/maps.js';
 import { ROLE_PALETTE, getRolePalette, getSeatPalettes } from '../design/palette.js';
 import { DEFAULT_VISUAL_FLAGS } from '../design/visual-flags.js';
 import { RoleVisualRegistry } from '../roles/index.js';
 import { recolorSprites, withRecolor } from './recolor.js';
 import { ITEM_COLORS, drawPickup } from './pickups.js';
 import { SpriteCache } from './sprites.js';
-import { drawTerrain } from './terrain.js';
+import { clipToOutline, drawOutline, drawTerrain } from './terrain.js';
 import {
   TAU,
   circle,
@@ -193,7 +193,13 @@ export class ArenaRenderer {
     }
 
     // ── L1: 地形、地面持续区域与预警标记 ────────────────────────────────
-    drawTerrain(ctx, resolveTerrain(snapshot.mapKey ?? DEFAULT_MAP_KEY, width, height), time);
+    // 非矩形场地：L1–L4 裁切在轮廓以内，状态与文字层不裁切。
+    const mapKey = snapshot.mapKey ?? DEFAULT_MAP_KEY;
+    const outline = resolveOutline(mapKey, width, height);
+    ctx.save();
+    clipToOutline(ctx, outline);
+    drawTerrain(ctx, resolveTerrain(mapKey, width, height), time);
+    drawOutline(ctx, outline);
     for (const ball of balls) {
       // 场景预置的场地物仍由原视觉插件绘制，木桩自身没有角色外观。
       if (ball.roleKey === TRAINING_DUMMY.key) {
@@ -263,6 +269,7 @@ export class ArenaRenderer {
       paint(plugin, 'drawForeground', ball, { layer: 'L4' });
     }
     this.#drawTransientL4Vfx(ctx, vfxStore, ballsById);
+    ctx.restore();
 
     // ── L5: 控制状态、战术连线、护盾破盾与头顶防重叠槽位栈 ──────────────
     this.#drawStatusAndTethers(ctx, aliveBalls, balls, ballsById, snapshot, vfxStore, time);
@@ -277,7 +284,7 @@ export class ArenaRenderer {
     this.#drawParticlesAndTexts(ctx, vfxStore);
 
     // ── L7: 全屏赌徒 JACKPOT 横幅与对局阶段遮罩 ─────────────────────────
-    this.#drawOverlaysL7(ctx, snapshot, vfxStore, aliveBalls, ballsById, width, height);
+    this.#drawOverlaysL7(ctx, snapshot, vfxStore, aliveBalls, ballsById, outline);
 
     ctx.restore();
   }
@@ -613,15 +620,19 @@ export class ArenaRenderer {
     }
   }
 
-  #drawOverlaysL7(ctx, snapshot, vfxStore, aliveBalls, ballsById, width, height) {
+  #drawOverlaysL7(ctx, snapshot, vfxStore, aliveBalls, ballsById, outline) {
+    const { width, height } = snapshot;
     // 1. 全屏赌徒 JACKPOT 横幅（从原 L2 提升至 L7）
     if (Array.isArray(vfxStore?.jackpots) && vfxStore.jackpots.length > 0) {
       for (const jp of vfxStore.jackpots) {
         const u = Math.min(1, jp.t / (jp.duration || 1.5));
         if (u >= 1) continue;
         ctx.save();
+        clipToOutline(ctx, outline);
         ctx.fillStyle = '#ffbb0022';
         ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+        ctx.save();
         ctx.globalAlpha = Math.min(1, (1 - u) * 5);
         const size =
           Math.min(68, width / 9, height * 0.18) * (1 + 0.12 * Math.sin(u * 6 * Math.PI));

@@ -1,4 +1,5 @@
 import { BALL_RADIUS, BASE_SPEED, DT } from '../../config/constants.js';
+import { bounceInside, keepInside } from '../rules/arena.js';
 import { launchAngle } from '../rules/ballistics.js';
 import { dist, nearestEnemies } from '../rules/targeting.js';
 
@@ -73,6 +74,7 @@ export const anglerPlugin = {
         born: tick,
         endTick: tick + HOOK_FLOAT_TICKS,
       };
+      keepInside(state.edges, rs.hook, margin);
       ctx.cast(ball);
       signal(ctx, ball, 'cast', rs.hook);
     }
@@ -90,6 +92,7 @@ export const anglerPlugin = {
         hook.y = clamp(hook.y, 22, height - 22);
         hook.vy = -hook.vy;
       }
+      bounceInside(state.edges, hook, 22);
 
       let bitten = null;
       for (const enemy of enemies) {
@@ -169,6 +172,7 @@ export const anglerPlugin = {
         boot.y = clamp(boot.y, 16, height - 16);
         boot.vy = -boot.vy;
       }
+      bounceInside(state.edges, boot, 16);
       for (const enemy of enemies) {
         if (!enemy.alive || enemy.phaseUntil > tick) continue;
         if (dist(boot, enemy) <= BALL_RADIUS + 16) {

@@ -11,6 +11,7 @@
 // + entities.beams（光束，非部署物，kind 'beam'）。管线 fly 不推进二者，由本插件自推进。
 // 每名主人在 onTick 只推进自己的光束（模仿者委托执行时同样只推进自己的）。
 import { BALL_RADIUS } from '../../config/constants.js';
+import { keepInside } from '../rules/arena.js';
 
 const BEAM_DAMAGE = 14;
 const BEAM_LIFE_TICKS = 240; // 基线 beamLife = 2 秒
@@ -104,6 +105,7 @@ function warpGates(ball, ctx) {
       inside: true,
       charged: false,
     });
+    keepInside(state.edges, gate, BALL_RADIUS);
     ctx.emit('portal_open', { ballId: ball.id, eid: gate.eid, x: gate.x, y: gate.y });
     const mine = ownedGates(state, ball.id);
     if (mine.length > GATE_CAP) ctx.destroyEntity(mine[0], { silent: true });

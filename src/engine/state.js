@@ -15,10 +15,14 @@ import {
   SPAWN_PAD_EXTRA,
 } from '../config/balance.js';
 import { ITEM_FIRST_TICK } from '../config/items.js';
-import { DEFAULT_MAP_KEY, resolveTerrain } from '../config/maps.js';
+import { DEFAULT_MAP_KEY, resolveOutline, resolveTerrain } from '../config/maps.js';
 import { ENTITY_COLLECTIONS } from '../protocol/snapshot.js';
 import { ROLE_BY_KEY, TRAINING_DUMMY } from '../config/catalog.js';
+import { edgesOf, isInside, keepInside } from './rules/arena.js';
 import { isClear, pushOutOfSolids } from './rules/terrain.js';
+
+/** 非矩形场地拥挤时的出生间距。 */
+const SPAWN_TIGHT_GAP = 2.3 * BALL_RADIUS;
 
 /** 场地实体集合骨架：全部为纯记录数组（与 protocol ENTITY_COLLECTIONS 一一对应）。 */
 export function createEntityCollections() {
@@ -27,9 +31,9 @@ export function createEntityCollections() {
 
 /**
  * 出生点布局（等价复刻基线 match.js spawnPoints，随机源改为注入 rng）。
- * 前 SPAWN_ATTEMPTS 次在场地内随机撒点（保持最小间距并避开障碍与熔岩），失败后按圆环均分兜底。
+ * 前 SPAWN_ATTEMPTS 次在场地内随机撒点（保持最小间距并避开障碍、熔岩与斜边），失败后按圆环均分兜底。
  */
-export function spawnPoints(count, width, height, rng, terrain = []) {
+export function spawnPoints(count, width, height, rng, terrain = [], edges = []) {
   const pad = BALL_RADIUS + SPAWN_PAD_EXTRA;
   const gap = Math.max(
     4 * BALL_RADIUS,
@@ -38,20 +42,27 @@ export function spawnPoints(count, width, height, rng, terrain = []) {
       : SPAWN_GAP_RATIO_SMALL_PARTY),
   );
   const pts = [];
-  for (let i = 0; i < SPAWN_ATTEMPTS && pts.length < count; i++) {
-    const x = pad + rng.next() * (width - 2 * pad);
-    const y = pad + rng.next() * (height - 2 * pad);
-    if (isClear(terrain, x, y, BALL_RADIUS)
-      && pts.every((p) => Math.hypot(p.x - x, p.y - y) >= gap)) pts.push({ x, y });
-  }
+  const scatter = (space) => {
+    for (let i = 0; i < SPAWN_ATTEMPTS && pts.length < count; i++) {
+      const x = pad + rng.next() * (width - 2 * pad);
+      const y = pad + rng.next() * (height - 2 * pad);
+      if (isClear(terrain, x, y, BALL_RADIUS) && isInside(edges, x, y, pad)
+        && pts.every((p) => Math.hypot(p.x - x, p.y - y) >= space)) pts.push({ x, y });
+    }
+  };
+  scatter(gap);
+  // 非矩形场地放不下圆环兜底，先缩小间距再撒一轮。
+  if (edges.length) scatter(SPAWN_TIGHT_GAP);
   if (pts.length === count) return pts;
   const angle = rng.next() * 2 * Math.PI;
   return Array.from({ length: count }, (_, i) => {
     const a = angle + (i * 2 * Math.PI) / count;
-    return pushOutOfSolids(terrain, {
+    const point = {
       x: width / 2 + (width / 2 - pad) * Math.cos(a),
       y: height / 2 + (height / 2 - pad) * Math.sin(a),
-    });
+    };
+    keepInside(edges, point, pad);
+    return pushOutOfSolids(terrain, point);
   });
 }
 
@@ -144,6 +155,7 @@ export function createMatchState({
     height,
     mapKey,
     terrain: resolveTerrain(mapKey, width, height),
+    edges: edgesOf(resolveOutline(mapKey, width, height)),
     itemsEnabled,
     nextItemTick: ITEM_FIRST_TICK,
     tick: 0,
@@ -167,7 +179,7 @@ export function createMatchState({
  * 必须在 ctx 构造完成后调用（插件初始化可能需要 ctx）。
  */
 export function spawnBalls(state, seats, ctx) {
-  const positions = spawnPoints(seats.length, state.width, state.height, state.rng, state.terrain);
+  const positions = spawnPoints(seats.length, state.width, state.height, state.rng, state.terrain, state.edges);
   state.balls = seats.map((seat, slotIndex) => {
     const plugin = state.plugins[seat.roleKey];
     const ball = createBall(seat, slotIndex, state.nextBallId, positions[slotIndex], plugin);

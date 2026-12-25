@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%23ffdb39' stroke='%23ffdb39' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3l6 2 17 18-3 3L5 9zM29 3l-6 2-6 7 3 3 7-6zM12 17l-6 6 3 3 6-6z'/%3E%3Cpath stroke-width='3' d='M18 27l9-9M5 18l9 9M4 28l4-4m16 0 4 4'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="./styles/tokens.css?v=8d9b9d432be6" />
     <link rel="stylesheet" href="./styles/base.css?v=a78fc2c0f7aa" />
-    <link rel="stylesheet" href="./styles/arena.css?v=52921f327f4c" />
+    <link rel="stylesheet" href="./styles/arena.css?v=8040b002ff34" />
     <link rel="stylesheet" href="./styles/picker.css?v=ae6394b13ca3" />
     <link rel="stylesheet" href="./styles/rules.css?v=9cdad54d5123" />
     <link rel="stylesheet" href="./styles/settings.css?v=d404b6732099" />
@@ -138,18 +138,25 @@
         <p id="items-note"></p>
       </section>
       <section>
-        <h3>场地 <span id="ratio"></span></h3>
-        <div class="switch">
-          <button id="landscape" type="button">横屏</button><button id="portrait" type="button">竖屏</button
-          ><button id="square" type="button">正方形</button>
+        <h3>场地</h3>
+        <div id="rect-controls">
+          <p id="ratio"></p>
+          <div class="switch">
+            <button id="landscape" type="button">横屏</button><button id="portrait" type="button">竖屏</button
+            ><button id="square" type="button">正方形</button>
+          </div>
+          <div class="switch">
+            <button data-ratio="1.5" type="button">3 : 2</button><button data-ratio="2" type="button">2 : 1</button>
+          </div>
+          <label for="wide">宽度 <output id="ow"></output></label
+          ><input id="wide" type="range" min="350" max="1500" step="10" />
+          <label for="tall">高度 <output id="oh"></output></label
+          ><input id="tall" type="range" min="350" max="1500" step="10" />
         </div>
-        <div class="switch">
-          <button data-ratio="1.5" type="button">3 : 2</button><button data-ratio="2" type="button">2 : 1</button>
+        <div id="shape-controls" hidden>
+          <label for="shape-size"><span id="shape-size-name">大小</span> <output id="shape-size-value"></output></label
+          ><input id="shape-size" type="range" min="600" max="1500" step="10" value="800" />
         </div>
-        <label for="wide">宽度 <output id="ow"></output></label
-        ><input id="wide" type="range" min="350" max="1500" step="10" />
-        <label for="tall">高度 <output id="oh"></output></label
-        ><input id="tall" type="range" min="350" max="1500" step="10" />
         <p>地图、道具和场地尺寸从下一局开始生效。</p>
       </section>
       <section>
@@ -192,9 +199,9 @@
         "./src/client/render/portraits.js": "./src/client/render/portraits.js?v=37bfcdfaff99",
         "./src/client/render/primitives.js": "./src/client/render/primitives.js?v=b7f305802829",
         "./src/client/render/recolor.js": "./src/client/render/recolor.js?v=6acbc4cc95c1",
-        "./src/client/render/scene.js": "./src/client/render/scene.js?v=c1c51a5795c9",
+        "./src/client/render/scene.js": "./src/client/render/scene.js?v=a99db38561f0",
         "./src/client/render/sprites.js": "./src/client/render/sprites.js?v=631078ea2b7c",
-        "./src/client/render/terrain.js": "./src/client/render/terrain.js?v=ca8912d2c8e8",
+        "./src/client/render/terrain.js": "./src/client/render/terrain.js?v=b1126cae445a",
         "./src/client/render/title-backdrop.js": "./src/client/render/title-backdrop.js?v=27011822488c",
         "./src/client/render/title-fighters.js": "./src/client/render/title-fighters.js?v=f14deccda851",
         "./src/client/render/viewport.js": "./src/client/render/viewport.js?v=5ef95048edc1",
@@ -233,26 +240,26 @@
         "./src/client/roles/shade.js": "./src/client/roles/shade.js?v=36673499a6c5",
         "./src/client/roles/shield.js": "./src/client/roles/shield.js?v=a35c49200fea",
         "./src/client/roles/split.js": "./src/client/roles/split.js?v=191ebb0b5183",
-        "./src/client/roles/stitch.js": "./src/client/roles/stitch.js?v=86f0cf2014b5",
-        "./src/client/roles/sweeper.js": "./src/client/roles/sweeper.js?v=17eb4e6af847",
+        "./src/client/roles/stitch.js": "./src/client/roles/stitch.js?v=32e96619eece",
+        "./src/client/roles/sweeper.js": "./src/client/roles/sweeper.js?v=ca9c705937e3",
         "./src/client/roles/sword.js": "./src/client/roles/sword.js?v=0f127bf9f94e",
         "./src/client/roles/tetro.js": "./src/client/roles/tetro.js?v=651d6ad17956",
         "./src/client/roles/tide.js": "./src/client/roles/tide.js?v=2af47ffb0537",
         "./src/client/roles/time.js": "./src/client/roles/time.js?v=36bda98f4f83",
         "./src/client/roles/vampire.js": "./src/client/roles/vampire.js?v=fb34d8363323",
         "./src/client/roles/wind.js": "./src/client/roles/wind.js?v=d0abbec04ba6",
-        "./src/client/runtime/controller.js": "./src/client/runtime/controller.js?v=56348a025bc7",
+        "./src/client/runtime/controller.js": "./src/client/runtime/controller.js?v=f3fcd6e702ea",
         "./src/client/runtime/random-roster.js": "./src/client/runtime/random-roster.js?v=1227b8d7a5b1",
         "./src/client/ui/ability-radar.js": "./src/client/ui/ability-radar.js?v=f89b273eb965",
         "./src/client/ui/controls.js": "./src/client/ui/controls.js?v=fc4e15ac65a7",
         "./src/client/ui/hud.js": "./src/client/ui/hud.js?v=24826719ddde",
         "./src/client/ui/map-guide.js": "./src/client/ui/map-guide.js?v=91c20406d65d",
-        "./src/client/ui/map-select.js": "./src/client/ui/map-select.js?v=1724b8c62f65",
+        "./src/client/ui/map-select.js": "./src/client/ui/map-select.js?v=672fa2cfb63f",
         "./src/client/ui/match-menu.js": "./src/client/ui/match-menu.js?v=774bfff6f574",
         "./src/client/ui/menu-buttons.js": "./src/client/ui/menu-buttons.js?v=ed2259c39228",
         "./src/client/ui/picker.js": "./src/client/ui/picker.js?v=2915edd24e08",
         "./src/client/ui/rules.js": "./src/client/ui/rules.js?v=ce96606506f7",
-        "./src/client/ui/settings.js": "./src/client/ui/settings.js?v=7ad5da4a73b9",
+        "./src/client/ui/settings.js": "./src/client/ui/settings.js?v=f3018c9e28ae",
         "./src/client/ui/title.js": "./src/client/ui/title.js?v=6c6b4d09da67",
         "./src/client/vfx/store.js": "./src/client/vfx/store.js?v=04ba56d296d0",
         "./src/config/abilities.js": "./src/config/abilities.js?v=65bad9b2bafc",
@@ -260,66 +267,67 @@
         "./src/config/catalog.js": "./src/config/catalog.js?v=736bef072592",
         "./src/config/constants.js": "./src/config/constants.js?v=b67002705371",
         "./src/config/items.js": "./src/config/items.js?v=48166f6b8b2b",
-        "./src/config/maps.js": "./src/config/maps.js?v=28a566175ea7",
-        "./src/engine/MatchEngine.js": "./src/engine/MatchEngine.js?v=43cb5358f31a",
+        "./src/config/maps.js": "./src/config/maps.js?v=ff6dea00bbd3",
+        "./src/engine/MatchEngine.js": "./src/engine/MatchEngine.js?v=8c4de4c8e5ff",
         "./src/engine/context.js": "./src/engine/context.js?v=9b3f7ddc3951",
         "./src/engine/pipeline/collisions.js": "./src/engine/pipeline/collisions.js?v=67f16a094089",
         "./src/engine/pipeline/entities.js": "./src/engine/pipeline/entities.js?v=6f577fa83a1f",
-        "./src/engine/pipeline/movement.js": "./src/engine/pipeline/movement.js?v=d2b9e4502171",
+        "./src/engine/pipeline/movement.js": "./src/engine/pipeline/movement.js?v=bee94f300972",
         "./src/engine/pipeline/step.js": "./src/engine/pipeline/step.js?v=1c4c35bfb8ff",
         "./src/engine/rng.js": "./src/engine/rng.js?v=93bf190a6475",
-        "./src/engine/roles/amber.js": "./src/engine/roles/amber.js?v=96e6954bb5eb",
-        "./src/engine/roles/angler.js": "./src/engine/roles/angler.js?v=1c57bd39c554",
+        "./src/engine/roles/amber.js": "./src/engine/roles/amber.js?v=71ab26e25afc",
+        "./src/engine/roles/angler.js": "./src/engine/roles/angler.js?v=71500c594170",
         "./src/engine/roles/bomber.js": "./src/engine/roles/bomber.js?v=9b90f47c87de",
         "./src/engine/roles/brew.js": "./src/engine/roles/brew.js?v=b30d22db24b3",
-        "./src/engine/roles/bubble.js": "./src/engine/roles/bubble.js?v=8a625493315d",
-        "./src/engine/roles/builder.js": "./src/engine/roles/builder.js?v=7d188f796359",
+        "./src/engine/roles/bubble.js": "./src/engine/roles/bubble.js?v=ea2d597837e3",
+        "./src/engine/roles/builder.js": "./src/engine/roles/builder.js?v=93da715026ff",
         "./src/engine/roles/charm.js": "./src/engine/roles/charm.js?v=8975adb6f4ef",
-        "./src/engine/roles/chest.js": "./src/engine/roles/chest.js?v=6ec33cdec1f8",
-        "./src/engine/roles/dice.js": "./src/engine/roles/dice.js?v=2c65fa302db8",
+        "./src/engine/roles/chest.js": "./src/engine/roles/chest.js?v=9b59624f7c35",
+        "./src/engine/roles/dice.js": "./src/engine/roles/dice.js?v=c5a99773cccc",
         "./src/engine/roles/ember.js": "./src/engine/roles/ember.js?v=4cc3575963df",
-        "./src/engine/roles/firework.js": "./src/engine/roles/firework.js?v=457f376216d9",
+        "./src/engine/roles/firework.js": "./src/engine/roles/firework.js?v=8e573ce5c0a1",
         "./src/engine/roles/frost.js": "./src/engine/roles/frost.js?v=e8a0a167b32d",
         "./src/engine/roles/garden.js": "./src/engine/roles/garden.js?v=a7394fc03ebf",
         "./src/engine/roles/ghost.js": "./src/engine/roles/ghost.js?v=840100e6a31a",
-        "./src/engine/roles/gladiator.js": "./src/engine/roles/gladiator.js?v=7bcec5125a6b",
-        "./src/engine/roles/gravity.js": "./src/engine/roles/gravity.js?v=6f4b82df7fd2",
+        "./src/engine/roles/gladiator.js": "./src/engine/roles/gladiator.js?v=824a2d914bda",
+        "./src/engine/roles/gravity.js": "./src/engine/roles/gravity.js?v=08b534a15014",
         "./src/engine/roles/hive.js": "./src/engine/roles/hive.js?v=e2f7b9f7f8fc",
         "./src/engine/roles/hunter.js": "./src/engine/roles/hunter.js?v=d8b472f9d8cd",
         "./src/engine/roles/index.js": "./src/engine/roles/index.js?v=b122f05e22c9",
         "./src/engine/roles/lightning.js": "./src/engine/roles/lightning.js?v=8371c7562b20",
-        "./src/engine/roles/lux.js": "./src/engine/roles/lux.js?v=ec50a2ae9727",
-        "./src/engine/roles/magnet.js": "./src/engine/roles/magnet.js?v=2d9ce8cd0d76",
+        "./src/engine/roles/lux.js": "./src/engine/roles/lux.js?v=4434776b874f",
+        "./src/engine/roles/magnet.js": "./src/engine/roles/magnet.js?v=7a9737832c9e",
         "./src/engine/roles/mimic.js": "./src/engine/roles/mimic.js?v=1ab9cae3399d",
-        "./src/engine/roles/mirror.js": "./src/engine/roles/mirror.js?v=e55618a8515b",
-        "./src/engine/roles/origami.js": "./src/engine/roles/origami.js?v=9047c379b90c",
-        "./src/engine/roles/parasite.js": "./src/engine/roles/parasite.js?v=27c87cfca5ca",
-        "./src/engine/roles/plague.js": "./src/engine/roles/plague.js?v=9d9048553353",
-        "./src/engine/roles/portal.js": "./src/engine/roles/portal.js?v=dae0974f9428",
+        "./src/engine/roles/mirror.js": "./src/engine/roles/mirror.js?v=dda43b06c36a",
+        "./src/engine/roles/origami.js": "./src/engine/roles/origami.js?v=ff31559af5ca",
+        "./src/engine/roles/parasite.js": "./src/engine/roles/parasite.js?v=6159ae1e3986",
+        "./src/engine/roles/plague.js": "./src/engine/roles/plague.js?v=75f763cda200",
+        "./src/engine/roles/portal.js": "./src/engine/roles/portal.js?v=c41295607211",
         "./src/engine/roles/puppet.js": "./src/engine/roles/puppet.js?v=e21076f6ecaa",
         "./src/engine/roles/rage.js": "./src/engine/roles/rage.js?v=1ccf7854c8ba",
-        "./src/engine/roles/referee.js": "./src/engine/roles/referee.js?v=d06f5b537cd1",
-        "./src/engine/roles/rock.js": "./src/engine/roles/rock.js?v=716d31dfe53f",
+        "./src/engine/roles/referee.js": "./src/engine/roles/referee.js?v=34b5f0561246",
+        "./src/engine/roles/rock.js": "./src/engine/roles/rock.js?v=a3e2095e8e9c",
         "./src/engine/roles/shade.js": "./src/engine/roles/shade.js?v=cb609aecb3c6",
         "./src/engine/roles/shield.js": "./src/engine/roles/shield.js?v=1f3a617c51b0",
-        "./src/engine/roles/split.js": "./src/engine/roles/split.js?v=fee8483444ed",
-        "./src/engine/roles/stitch.js": "./src/engine/roles/stitch.js?v=dad2e8abe436",
-        "./src/engine/roles/sweeper.js": "./src/engine/roles/sweeper.js?v=502fdbaf137b",
+        "./src/engine/roles/split.js": "./src/engine/roles/split.js?v=9ca49dd9fc85",
+        "./src/engine/roles/stitch.js": "./src/engine/roles/stitch.js?v=6f3d67e0764f",
+        "./src/engine/roles/sweeper.js": "./src/engine/roles/sweeper.js?v=2667fa522704",
         "./src/engine/roles/sword.js": "./src/engine/roles/sword.js?v=1152dbba12b7",
         "./src/engine/roles/tetro.js": "./src/engine/roles/tetro.js?v=285f0204721e",
-        "./src/engine/roles/tide.js": "./src/engine/roles/tide.js?v=1fb73ea2d4d3",
+        "./src/engine/roles/tide.js": "./src/engine/roles/tide.js?v=7480604c200c",
         "./src/engine/roles/time.js": "./src/engine/roles/time.js?v=55f69aacb23f",
         "./src/engine/roles/vampire.js": "./src/engine/roles/vampire.js?v=41adb21ed63d",
         "./src/engine/roles/wind.js": "./src/engine/roles/wind.js?v=c0643bfbe25c",
-        "./src/engine/rules/ballistics.js": "./src/engine/rules/ballistics.js?v=7369566eeb25",
+        "./src/engine/rules/arena.js": "./src/engine/rules/arena.js?v=9d00c2d7b7b0",
+        "./src/engine/rules/ballistics.js": "./src/engine/rules/ballistics.js?v=766024e91df1",
         "./src/engine/rules/damage.js": "./src/engine/rules/damage.js?v=0cd0bdec2eaa",
-        "./src/engine/rules/pickups.js": "./src/engine/rules/pickups.js?v=7c3c1be39e2f",
+        "./src/engine/rules/pickups.js": "./src/engine/rules/pickups.js?v=8375022ae0be",
         "./src/engine/rules/targeting.js": "./src/engine/rules/targeting.js?v=de8a950bb15c",
-        "./src/engine/rules/terrain.js": "./src/engine/rules/terrain.js?v=4935407952a4",
+        "./src/engine/rules/terrain.js": "./src/engine/rules/terrain.js?v=c6cbf836f32a",
         "./src/engine/rules/victory.js": "./src/engine/rules/victory.js?v=e2b5a1499dfb",
         "./src/engine/scenarios/index.js": "./src/engine/scenarios/index.js?v=6475eb55e821",
         "./src/engine/scenarios/presets.js": "./src/engine/scenarios/presets.js?v=15084a9d0829",
-        "./src/engine/state.js": "./src/engine/state.js?v=54af5ee23736",
+        "./src/engine/state.js": "./src/engine/state.js?v=6d17e2110964",
         "./src/protocol/commands.js": "./src/protocol/commands.js?v=dbbefbaa8e2f",
         "./src/protocol/events.js": "./src/protocol/events.js?v=39eb93a2a6af",
         "./src/protocol/role-plugin.js": "./src/protocol/role-plugin.js?v=d8225d8c890b",
@@ -338,9 +346,9 @@
     <link rel="modulepreload" href="./src/client/render/portraits.js?v=37bfcdfaff99" />
     <link rel="modulepreload" href="./src/client/render/primitives.js?v=b7f305802829" />
     <link rel="modulepreload" href="./src/client/render/recolor.js?v=6acbc4cc95c1" />
-    <link rel="modulepreload" href="./src/client/render/scene.js?v=c1c51a5795c9" />
+    <link rel="modulepreload" href="./src/client/render/scene.js?v=a99db38561f0" />
     <link rel="modulepreload" href="./src/client/render/sprites.js?v=631078ea2b7c" />
-    <link rel="modulepreload" href="./src/client/render/terrain.js?v=ca8912d2c8e8" />
+    <link rel="modulepreload" href="./src/client/render/terrain.js?v=b1126cae445a" />
     <link rel="modulepreload" href="./src/client/render/title-backdrop.js?v=27011822488c" />
     <link rel="modulepreload" href="./src/client/render/title-fighters.js?v=f14deccda851" />
     <link rel="modulepreload" href="./src/client/render/viewport.js?v=5ef95048edc1" />
@@ -379,26 +387,26 @@
     <link rel="modulepreload" href="./src/client/roles/shade.js?v=36673499a6c5" />
     <link rel="modulepreload" href="./src/client/roles/shield.js?v=a35c49200fea" />
     <link rel="modulepreload" href="./src/client/roles/split.js?v=191ebb0b5183" />
-    <link rel="modulepreload" href="./src/client/roles/stitch.js?v=86f0cf2014b5" />
-    <link rel="modulepreload" href="./src/client/roles/sweeper.js?v=17eb4e6af847" />
+    <link rel="modulepreload" href="./src/client/roles/stitch.js?v=32e96619eece" />
+    <link rel="modulepreload" href="./src/client/roles/sweeper.js?v=ca9c705937e3" />
     <link rel="modulepreload" href="./src/client/roles/sword.js?v=0f127bf9f94e" />
     <link rel="modulepreload" href="./src/client/roles/tetro.js?v=651d6ad17956" />
     <link rel="modulepreload" href="./src/client/roles/tide.js?v=2af47ffb0537" />
     <link rel="modulepreload" href="./src/client/roles/time.js?v=36bda98f4f83" />
     <link rel="modulepreload" href="./src/client/roles/vampire.js?v=fb34d8363323" />
     <link rel="modulepreload" href="./src/client/roles/wind.js?v=d0abbec04ba6" />
-    <link rel="modulepreload" href="./src/client/runtime/controller.js?v=56348a025bc7" />
+    <link rel="modulepreload" href="./src/client/runtime/controller.js?v=f3fcd6e702ea" />
     <link rel="modulepreload" href="./src/client/runtime/random-roster.js?v=1227b8d7a5b1" />
     <link rel="modulepreload" href="./src/client/ui/ability-radar.js?v=f89b273eb965" />
     <link rel="modulepreload" href="./src/client/ui/controls.js?v=fc4e15ac65a7" />
     <link rel="modulepreload" href="./src/client/ui/hud.js?v=24826719ddde" />
     <link rel="modulepreload" href="./src/client/ui/map-guide.js?v=91c20406d65d" />
-    <link rel="modulepreload" href="./src/client/ui/map-select.js?v=1724b8c62f65" />
+    <link rel="modulepreload" href="./src/client/ui/map-select.js?v=672fa2cfb63f" />
     <link rel="modulepreload" href="./src/client/ui/match-menu.js?v=774bfff6f574" />
     <link rel="modulepreload" href="./src/client/ui/menu-buttons.js?v=ed2259c39228" />
     <link rel="modulepreload" href="./src/client/ui/picker.js?v=2915edd24e08" />
     <link rel="modulepreload" href="./src/client/ui/rules.js?v=ce96606506f7" />
-    <link rel="modulepreload" href="./src/client/ui/settings.js?v=7ad5da4a73b9" />
+    <link rel="modulepreload" href="./src/client/ui/settings.js?v=f3018c9e28ae" />
     <link rel="modulepreload" href="./src/client/ui/title.js?v=6c6b4d09da67" />
     <link rel="modulepreload" href="./src/client/vfx/store.js?v=04ba56d296d0" />
     <link rel="modulepreload" href="./src/config/abilities.js?v=65bad9b2bafc" />
@@ -406,66 +414,67 @@
     <link rel="modulepreload" href="./src/config/catalog.js?v=736bef072592" />
     <link rel="modulepreload" href="./src/config/constants.js?v=b67002705371" />
     <link rel="modulepreload" href="./src/config/items.js?v=48166f6b8b2b" />
-    <link rel="modulepreload" href="./src/config/maps.js?v=28a566175ea7" />
-    <link rel="modulepreload" href="./src/engine/MatchEngine.js?v=43cb5358f31a" />
+    <link rel="modulepreload" href="./src/config/maps.js?v=ff6dea00bbd3" />
+    <link rel="modulepreload" href="./src/engine/MatchEngine.js?v=8c4de4c8e5ff" />
     <link rel="modulepreload" href="./src/engine/context.js?v=9b3f7ddc3951" />
     <link rel="modulepreload" href="./src/engine/pipeline/collisions.js?v=67f16a094089" />
     <link rel="modulepreload" href="./src/engine/pipeline/entities.js?v=6f577fa83a1f" />
-    <link rel="modulepreload" href="./src/engine/pipeline/movement.js?v=d2b9e4502171" />
+    <link rel="modulepreload" href="./src/engine/pipeline/movement.js?v=bee94f300972" />
     <link rel="modulepreload" href="./src/engine/pipeline/step.js?v=1c4c35bfb8ff" />
     <link rel="modulepreload" href="./src/engine/rng.js?v=93bf190a6475" />
-    <link rel="modulepreload" href="./src/engine/roles/amber.js?v=96e6954bb5eb" />
-    <link rel="modulepreload" href="./src/engine/roles/angler.js?v=1c57bd39c554" />
+    <link rel="modulepreload" href="./src/engine/roles/amber.js?v=71ab26e25afc" />
+    <link rel="modulepreload" href="./src/engine/roles/angler.js?v=71500c594170" />
     <link rel="modulepreload" href="./src/engine/roles/bomber.js?v=9b90f47c87de" />
     <link rel="modulepreload" href="./src/engine/roles/brew.js?v=b30d22db24b3" />
-    <link rel="modulepreload" href="./src/engine/roles/bubble.js?v=8a625493315d" />
-    <link rel="modulepreload" href="./src/engine/roles/builder.js?v=7d188f796359" />
+    <link rel="modulepreload" href="./src/engine/roles/bubble.js?v=ea2d597837e3" />
+    <link rel="modulepreload" href="./src/engine/roles/builder.js?v=93da715026ff" />
     <link rel="modulepreload" href="./src/engine/roles/charm.js?v=8975adb6f4ef" />
-    <link rel="modulepreload" href="./src/engine/roles/chest.js?v=6ec33cdec1f8" />
-    <link rel="modulepreload" href="./src/engine/roles/dice.js?v=2c65fa302db8" />
+    <link rel="modulepreload" href="./src/engine/roles/chest.js?v=9b59624f7c35" />
+    <link rel="modulepreload" href="./src/engine/roles/dice.js?v=c5a99773cccc" />
     <link rel="modulepreload" href="./src/engine/roles/ember.js?v=4cc3575963df" />
-    <link rel="modulepreload" href="./src/engine/roles/firework.js?v=457f376216d9" />
+    <link rel="modulepreload" href="./src/engine/roles/firework.js?v=8e573ce5c0a1" />
     <link rel="modulepreload" href="./src/engine/roles/frost.js?v=e8a0a167b32d" />
     <link rel="modulepreload" href="./src/engine/roles/garden.js?v=a7394fc03ebf" />
     <link rel="modulepreload" href="./src/engine/roles/ghost.js?v=840100e6a31a" />
-    <link rel="modulepreload" href="./src/engine/roles/gladiator.js?v=7bcec5125a6b" />
-    <link rel="modulepreload" href="./src/engine/roles/gravity.js?v=6f4b82df7fd2" />
+    <link rel="modulepreload" href="./src/engine/roles/gladiator.js?v=824a2d914bda" />
+    <link rel="modulepreload" href="./src/engine/roles/gravity.js?v=08b534a15014" />
     <link rel="modulepreload" href="./src/engine/roles/hive.js?v=e2f7b9f7f8fc" />
     <link rel="modulepreload" href="./src/engine/roles/hunter.js?v=d8b472f9d8cd" />
     <link rel="modulepreload" href="./src/engine/roles/index.js?v=b122f05e22c9" />
     <link rel="modulepreload" href="./src/engine/roles/lightning.js?v=8371c7562b20" />
-    <link rel="modulepreload" href="./src/engine/roles/lux.js?v=ec50a2ae9727" />
-    <link rel="modulepreload" href="./src/engine/roles/magnet.js?v=2d9ce8cd0d76" />
+    <link rel="modulepreload" href="./src/engine/roles/lux.js?v=4434776b874f" />
+    <link rel="modulepreload" href="./src/engine/roles/magnet.js?v=7a9737832c9e" />
     <link rel="modulepreload" href="./src/engine/roles/mimic.js?v=1ab9cae3399d" />
-    <link rel="modulepreload" href="./src/engine/roles/mirror.js?v=e55618a8515b" />
-    <link rel="modulepreload" href="./src/engine/roles/origami.js?v=9047c379b90c" />
-    <link rel="modulepreload" href="./src/engine/roles/parasite.js?v=27c87cfca5ca" />
-    <link rel="modulepreload" href="./src/engine/roles/plague.js?v=9d9048553353" />
-    <link rel="modulepreload" href="./src/engine/roles/portal.js?v=dae0974f9428" />
+    <link rel="modulepreload" href="./src/engine/roles/mirror.js?v=dda43b06c36a" />
+    <link rel="modulepreload" href="./src/engine/roles/origami.js?v=ff31559af5ca" />
+    <link rel="modulepreload" href="./src/engine/roles/parasite.js?v=6159ae1e3986" />
+    <link rel="modulepreload" href="./src/engine/roles/plague.js?v=75f763cda200" />
+    <link rel="modulepreload" href="./src/engine/roles/portal.js?v=c41295607211" />
     <link rel="modulepreload" href="./src/engine/roles/puppet.js?v=e21076f6ecaa" />
     <link rel="modulepreload" href="./src/engine/roles/rage.js?v=1ccf7854c8ba" />
-    <link rel="modulepreload" href="./src/engine/roles/referee.js?v=d06f5b537cd1" />
-    <link rel="modulepreload" href="./src/engine/roles/rock.js?v=716d31dfe53f" />
+    <link rel="modulepreload" href="./src/engine/roles/referee.js?v=34b5f0561246" />
+    <link rel="modulepreload" href="./src/engine/roles/rock.js?v=a3e2095e8e9c" />
     <link rel="modulepreload" href="./src/engine/roles/shade.js?v=cb609aecb3c6" />
     <link rel="modulepreload" href="./src/engine/roles/shield.js?v=1f3a617c51b0" />
-    <link rel="modulepreload" href="./src/engine/roles/split.js?v=fee8483444ed" />
-    <link rel="modulepreload" href="./src/engine/roles/stitch.js?v=dad2e8abe436" />
-    <link rel="modulepreload" href="./src/engine/roles/sweeper.js?v=502fdbaf137b" />
+    <link rel="modulepreload" href="./src/engine/roles/split.js?v=9ca49dd9fc85" />
+    <link rel="modulepreload" href="./src/engine/roles/stitch.js?v=6f3d67e0764f" />
+    <link rel="modulepreload" href="./src/engine/roles/sweeper.js?v=2667fa522704" />
     <link rel="modulepreload" href="./src/engine/roles/sword.js?v=1152dbba12b7" />
     <link rel="modulepreload" href="./src/engine/roles/tetro.js?v=285f0204721e" />
-    <link rel="modulepreload" href="./src/engine/roles/tide.js?v=1fb73ea2d4d3" />
+    <link rel="modulepreload" href="./src/engine/roles/tide.js?v=7480604c200c" />
     <link rel="modulepreload" href="./src/engine/roles/time.js?v=55f69aacb23f" />
     <link rel="modulepreload" href="./src/engine/roles/vampire.js?v=41adb21ed63d" />
     <link rel="modulepreload" href="./src/engine/roles/wind.js?v=c0643bfbe25c" />
-    <link rel="modulepreload" href="./src/engine/rules/ballistics.js?v=7369566eeb25" />
+    <link rel="modulepreload" href="./src/engine/rules/arena.js?v=9d00c2d7b7b0" />
+    <link rel="modulepreload" href="./src/engine/rules/ballistics.js?v=766024e91df1" />
     <link rel="modulepreload" href="./src/engine/rules/damage.js?v=0cd0bdec2eaa" />
-    <link rel="modulepreload" href="./src/engine/rules/pickups.js?v=7c3c1be39e2f" />
+    <link rel="modulepreload" href="./src/engine/rules/pickups.js?v=8375022ae0be" />
     <link rel="modulepreload" href="./src/engine/rules/targeting.js?v=de8a950bb15c" />
-    <link rel="modulepreload" href="./src/engine/rules/terrain.js?v=4935407952a4" />
+    <link rel="modulepreload" href="./src/engine/rules/terrain.js?v=c6cbf836f32a" />
     <link rel="modulepreload" href="./src/engine/rules/victory.js?v=e2b5a1499dfb" />
     <link rel="modulepreload" href="./src/engine/scenarios/index.js?v=6475eb55e821" />
     <link rel="modulepreload" href="./src/engine/scenarios/presets.js?v=15084a9d0829" />
-    <link rel="modulepreload" href="./src/engine/state.js?v=54af5ee23736" />
+    <link rel="modulepreload" href="./src/engine/state.js?v=6d17e2110964" />
     <link rel="modulepreload" href="./src/protocol/commands.js?v=dbbefbaa8e2f" />
     <link rel="modulepreload" href="./src/protocol/events.js?v=39eb93a2a6af" />
     <link rel="modulepreload" href="./src/protocol/role-plugin.js?v=d8225d8c890b" />

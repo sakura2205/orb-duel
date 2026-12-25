@@ -23,6 +23,11 @@ function createRoot() {
     'map-legend': {},
     'items-note': {},
     'picker-settings': {},
+    'rect-controls': {},
+    'shape-controls': {},
+    'shape-size-name': {},
+    'shape-size-value': {},
+    'shape-size': { value: '800' },
     'items-toggle': { checked: false },
   };
   const click = (key) => elements.maps.onclick({ target: { closest: () => ({ dataset: { map: key } }) } });
@@ -57,6 +62,26 @@ test('空场没有地形图例，随机列出全部地形；每种地形都有�
   assert.deepEqual([...used].sort(), TERRAIN_CATALOG.map((terrain) => terrain.kind).sort());
 });
 
+test('非矩形地图只显示大小滑块，尺寸保持固定比例；随机时两组控件都显示', () => {
+  const { root, elements, click } = createRoot();
+  const settings = new SettingsView({ root });
+  const shown = () => [!elements['rect-controls'].hidden, !elements['shape-controls'].hidden];
+  assert.deepEqual(shown(), [true, false]);
+
+  click('triangle');
+  assert.deepEqual(shown(), [false, true]);
+  elements['shape-size'].value = '1000';
+  elements['shape-size'].oninput();
+  assert.equal(elements['shape-size-value'].value, '1000');
+  assert.deepEqual(settings.getMatchOptions(), { width: 1000, height: 870, mapKey: 'triangle', items: false });
+
+  click('random');
+  assert.deepEqual(shown(), [true, true]);
+  click('ice');
+  assert.deepEqual(shown(), [true, false]);
+  assert.equal(settings.getMatchOptions().height, 520, '矩形尺寸不受影响');
+});
+
 test('对战「?」弹窗说明当前地图与场上角色', () => {
   const elements = Object.fromEntries(
     ['rules', 'role-list', 'rules-map-name', 'rules-map-note', 'rules-map-legend'].map((id) => [id, {}]),
@@ -69,12 +94,12 @@ test('对战「?」弹窗说明当前地图与场上角色', () => {
   assert.equal(elements.rules.open, true);
 });
 
-test('随机地图每局重新抽取，且不会抽到空场', () => {
+test('随机地图每局重新抽取，且不会抽到经典空场', () => {
   const { root } = createRoot();
   let roll = 0;
   const maps = new MapSelect({ root, random: () => roll });
   maps.select('random');
   assert.equal(maps.nextMapKey(), 'pillars');
   roll = 0.999;
-  assert.equal(maps.nextMapKey(), 'chaos');
+  assert.equal(maps.nextMapKey(), 'triangle');
 });

@@ -1,5 +1,6 @@
 import { BALL_RADIUS, DT } from '../../config/constants.js';
 import { SHIELD_MAX } from '../../config/balance.js';
+import { bounceInside } from '../rules/arena.js';
 import { dist, nearestEnemies } from '../rules/targeting.js';
 
 const MATURE_GROWTH = 600;
@@ -157,6 +158,7 @@ export const parasitePlugin = {
         larva.y = clamp(larva.y, 12, height - 12);
         larva.vy = -larva.vy;
       }
+      bounceInside(state.edges, larva, 12);
 
       const victim = enemies.find(
         (e) =>

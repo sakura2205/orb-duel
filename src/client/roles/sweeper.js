@@ -6,6 +6,7 @@ const CLOSED = 0;
 const EXPLODED = 2;
 const DEAL_TICKS = 36;
 const FADE_TICKS = 120;
+const BOARD_ALPHA = 0.38;
 /** 经典扫雷数字配色，按黑底提亮。 */
 const NUMBER_INKS = Object.freeze(['', '#6f9dff', '#5fd36b', '#ff6b6b', '#b48cff', '#ffb05c', '#4fd6d6', '#ffffff', '#c0c4cc']);
 
@@ -18,17 +19,6 @@ function drawMine(ctx, x, y, r, color = '#15171c') {
   }
   circle(ctx, x, y, r, color);
   circle(ctx, x - r * 0.32, y - r * 0.32, r * 0.26, '#ffffffd0');
-}
-
-function drawClosedCell(ctx, x, y, w, h) {
-  ctx.fillStyle = '#8fa3b52b';
-  ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-  ctx.fillStyle = '#dbe7f24d';
-  ctx.fillRect(x + 2, y + 2, w - 4, 3);
-  ctx.fillRect(x + 2, y + 2, 3, h - 4);
-  ctx.fillStyle = '#0000008c';
-  ctx.fillRect(x + 2, y + h - 5, w - 4, 3);
-  ctx.fillRect(x + w - 5, y + 2, 3, h - 4);
 }
 
 export const plugin = Object.freeze({
@@ -63,26 +53,27 @@ export const plugin = Object.freeze({
     if (!board) return;
     const { cols, cellW, cellH, cells, numbers } = board;
     const size = Math.min(cellW, cellH);
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, Math.min(
+    // 雷区只留淡淡的暗记，不遮挡地形：未翻开的格子一个小点，数字与弹坑半透明。
+    const visible = Math.max(0, Math.min(
       1,
       (snapshot.tick - board.born) / DEAL_TICKS,
       (board.endTick - snapshot.tick) / FADE_TICKS,
     ));
+    ctx.save();
+    ctx.globalAlpha = visible * BOARD_ALPHA;
     cells.forEach((cell, index) => {
-      const x = (index % cols) * cellW;
-      const y = Math.floor(index / cols) * cellH;
+      const x = ((index % cols) + 0.5) * cellW;
+      const y = (Math.floor(index / cols) + 0.5) * cellH;
       if (cell === CLOSED) {
-        drawClosedCell(ctx, x, y, cellW, cellH);
+        circle(ctx, x, y, 2, '#dbe7f2');
       } else if (cell === EXPLODED) {
-        ctx.fillStyle = '#ff475755';
-        ctx.fillRect(x + 1, y + 1, cellW - 2, cellH - 2);
-        drawMine(ctx, x + cellW / 2, y + cellH / 2, size * 0.2, '#ff8a6b');
+        drawMine(ctx, x, y, size * 0.14, '#ff8a6b');
       } else if (numbers[index] > 0) {
-        label(ctx, numbers[index], x + cellW / 2, y + cellH / 2, NUMBER_INKS[numbers[index]], Math.round(size * 0.46));
+        label(ctx, numbers[index], x, y, NUMBER_INKS[numbers[index]], Math.round(size * 0.32));
       }
     });
-    // 殉爆引线：即将连锁的地雷闪烁示警。
+    // 殉爆引线：即将连锁的地雷闪烁示警，保持醒目。
+    ctx.globalAlpha = visible;
     for (const fuse of board.fuses) {
       const x = ((fuse.index % cols) + 0.5) * cellW;
       const y = (Math.floor(fuse.index / cols) + 0.5) * cellH;

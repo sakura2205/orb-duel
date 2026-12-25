@@ -10,6 +10,7 @@
 // 实体：entities.walls（kind: 'wall'，可摧毁部署物——建筑师阵亡时引擎统一清理并广播）。
 // 事件：builder_wall_place / builder_wall_shatter / builder_siege_detonate。
 import { BALL_RADIUS } from '../../config/constants.js';
+import { keepInside } from '../rules/arena.js';
 
 const BUILD_COOLDOWN_TICKS = 600;
 const WALL_HP = 3;
@@ -119,6 +120,7 @@ export const builderPlugin = {
         hp: WALL_HP,
         lockIds: {},
       });
+      keepInside(state.edges, wall, WALL_INSET);
       ctx.cast(ball);
       const count = wallCount(ctx, ball.id);
       ctx.emit('builder_wall_place', {

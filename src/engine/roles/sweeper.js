@@ -1,4 +1,5 @@
 import { BALL_RADIUS } from '../../config/constants.js';
+import { isInside } from '../rules/arena.js';
 import { dist, isAlive } from '../rules/targeting.js';
 
 const PERIOD = 360;             // 两局之间的洗牌时间
@@ -56,7 +57,7 @@ export function dealBoard(ctx) {
     cellW: state.width / cols,
     cellH: state.height / rows,
     numbers: new Array(cols * rows).fill(0),
-    cells: new Array(cols * rows).fill(CLOSED),
+    cells: new Array(cols * rows).fill(OPENED),
     fuses: [],
     minesLeft: 0,
     born: tick,
@@ -67,8 +68,14 @@ export function dealBoard(ctx) {
     const index = cellAt(board, ball);
     for (const near of [index, ...neighbors(board, index)]) safe.add(near);
   }
-  const candidates = board.numbers.map((_, index) => index).filter((index) => !safe.has(index));
-  const mineCount = Math.min(candidates.length, Math.round(cols * rows * MINE_DENSITY));
+  // 格心落在场外的格子不埋雷，直接算翻开。
+  const field = board.numbers.map((_, index) => index).filter((index) => {
+    const center = cellCenter(board, index);
+    return isInside(state.edges, center.x, center.y);
+  });
+  for (const index of field) board.cells[index] = CLOSED;
+  const candidates = field.filter((index) => !safe.has(index));
+  const mineCount = Math.min(candidates.length, Math.round(field.length * MINE_DENSITY));
   for (; board.minesLeft < mineCount; board.minesLeft++) {
     const [index] = candidates.splice(ctx.randomInt(candidates.length), 1);
     board.numbers[index] = MINE;

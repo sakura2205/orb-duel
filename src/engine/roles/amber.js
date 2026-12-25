@@ -1,3 +1,4 @@
+import { keepInside } from '../rules/arena.js';
 import { launchAngle } from '../rules/ballistics.js';
 import { dist, nearestEnemies } from '../rules/targeting.js';
 import { advanceBees, BEE_SPEED } from './hive.js';
@@ -26,6 +27,7 @@ function grow(ctx, ball, target) {
       y: Math.max(24, Math.min(ctx.state.height - 24, ball.y + radius * Math.sin(a))),
       born: ctx.tick, item: null, victimId: null,
     };
+    keepInside(ctx.state.edges, crystal, 24);
     if (dist(ball, crystal) > 62 && rs.crystals.every((c) => dist(c, crystal) > 55)) break;
   }
   rs.crystals.push(crystal);
