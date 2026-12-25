@@ -163,6 +163,12 @@ export class FeedbackConsumer {
         case EVENT_TYPES.DRUM_BEAT:
           if (e.action === 'beat') this.impact(2);
           break;
+        case EVENT_TYPES.SNOW_ROLL:
+          if (e.action === 'smash') this.impact(4);
+          break;
+        case EVENT_TYPES.WEATHER_SHIFT:
+          if (e.action === 'bolt') this.impact(1);
+          break;
         case EVENT_TYPES.SHIELD_BREAK:
         case EVENT_TYPES.FROST_SHATTER:
         case EVENT_TYPES.GRAVITY_WELL_COLLAPSE:

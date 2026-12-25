@@ -1,5 +1,5 @@
 // 鼓手：每一拍在几个随机位置震出声波。这一拍打中人，下一拍就更快；打空就乱了拍子从头再来。
-import { isOpenSpot, randomSpot } from '../rules/placement.js';
+import { randomSpot, spotNearEnemy } from '../rules/placement.js';
 import { enemiesOf, isTouching } from '../rules/targeting.js';
 
 const PERIOD = 168;
@@ -22,23 +22,12 @@ function signal(ctx, ball, action, at) {
   ctx.emit('drum_beat', { ballId: ball.id, action, x: at.x, y: at.y });
 }
 
-/** 随机一名敌人附近的落点，方向与远近随机；落到场外或障碍上时返回 null。 */
-function spotNearEnemy(ctx, ball) {
-  const enemies = enemiesOf(ball, ctx.state);
-  if (!enemies.length) return null;
-  const { x, y } = ctx.pickRandom(enemies);
-  const angle = ctx.rng.next() * Math.PI * 2;
-  const offset = ctx.rng.next() * NEAR_SPREAD;
-  const spot = { x: x + Math.cos(angle) * offset, y: y + Math.sin(angle) * offset };
-  return isOpenSpot(ctx.state, spot, SPOT_MARGIN, 0) ? spot : null;
-}
-
 /** 新的一拍：几圈声波的位置与大小各自随机，亮起预警后才扩散。 */
 function strikeBeat(ctx, ball) {
   const waves = [];
   const isLucky = ctx.rng.next() < ball.roleState.luck;
   for (let i = 0; i < WAVES; i++) {
-    const near = isLucky && i === 0 ? spotNearEnemy(ctx, ball) : null;
+    const near = isLucky && i === 0 ? spotNearEnemy(ctx, ball, NEAR_SPREAD, SPOT_MARGIN) : null;
     const spot = near ?? randomSpot(ctx, SPOT_MARGIN, 0);
     if (spot) waves.push({ ...spot, reach: REACH_MIN + ctx.rng.next() * REACH_SPREAD });
   }

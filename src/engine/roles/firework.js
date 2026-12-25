@@ -1,6 +1,7 @@
 import { BALL_RADIUS, DT } from '../../config/constants.js';
 import { bounceInArena } from '../rules/arena.js';
-import { dist, enemiesOf, isTouching } from '../rules/targeting.js';
+import { spotNearEnemy } from '../rules/placement.js';
+import { angleTo, dist, enemiesOf, isTouching } from '../rules/targeting.js';
 
 const TAU = Math.PI * 2;
 const PERIOD = 300;
@@ -10,6 +11,10 @@ const MIN_FLIGHT_TICKS = 42;
 const EXTRA_FLIGHT_TICKS = 90;
 const ROCKET_RADIUS = 10;
 const HUES = 6;
+// 伪随机：一轮里有一枚飞向敌人附近的概率从零起，每空一轮加两成半，打中后重置。
+const LUCK_STEP = 0.25;
+const NEAR_SPREAD = 110;
+const NEAR_FLIGHT_MIN_TICKS = 12;
 
 const SPARK_RADIUS = 6;
 const SPARK_DAMAGE = 5;
@@ -71,6 +76,36 @@ function burstRocket(ctx, ball, rocket) {
   signal(ctx, ball, shape, burst);
 }
 
+/** 发射一枚烟花；给出落点就朝那里飞，否则方向与远近都随机。 */
+function launchRocket(ctx, ball, spot) {
+  const angle = spot ? angleTo(ball, spot) : ctx.rng.next() * TAU;
+  const fuseTicks = spot
+    ? Math.max(NEAR_FLIGHT_MIN_TICKS, Math.round(dist(ball, spot) / (ROCKET_SPEED * DT)))
+    : MIN_FLIGHT_TICKS + ctx.randomInt(EXTRA_FLIGHT_TICKS);
+  ball.roleState.rockets.push({
+    x: ball.x,
+    y: ball.y,
+    vx: Math.cos(angle) * ROCKET_SPEED,
+    vy: Math.sin(angle) * ROCKET_SPEED,
+    fuseTicks,
+    hue: ctx.randomInt(HUES),
+  });
+}
+
+/** 打出一轮；上一轮谁也没打中，这一轮就更容易有一枚飞向敌人附近。 */
+function launchVolley(ctx, ball) {
+  const rs = ball.roleState;
+  rs.luck = rs.hasScored ? 0 : Math.min(1, rs.luck + LUCK_STEP);
+  rs.hasScored = false;
+  const isLucky = ctx.rng.next() < rs.luck;
+  const count = 1 + ctx.randomInt(MAX_ROCKETS);
+  for (let i = 0; i < count; i++) {
+    launchRocket(ctx, ball, isLucky && i === 0 ? spotNearEnemy(ctx, ball, NEAR_SPREAD, ROCKET_RADIUS) : null);
+  }
+  ctx.cast(ball);
+  signal(ctx, ball, 'launch', ball);
+}
+
 function flyRockets(ctx, ball, enemies) {
   const rs = ball.roleState;
   const flying = [];
@@ -114,6 +149,7 @@ function flySparks(ctx, ball, enemies) {
     }
     const key = `${spark.burstId}:${target.id}`;
     rs.sparkHits[key] = (rs.sparkHits[key] ?? 0) + 1;
+    rs.hasScored = true;
     ctx.hit(ball, target, SPARK_DAMAGE, { kind: 'firework_spark', reportHit: true });
     if (!ball.alive) return;
   }
@@ -135,9 +171,10 @@ function checkDuds(ctx, ball) {
       continue;
     }
     signal(ctx, ball, 'dud_blast', dud);
-    ctx.blast(ball, dud, DUD_BLAST_RADIUS, DUD_DAMAGE, {
+    const dealt = ctx.blast(ball, dud, DUD_BLAST_RADIUS, DUD_DAMAGE, {
       kind: 'firework_dud', variant: 'firework_dud', reportHit: true,
     });
+    if (dealt > 0) rs.hasScored = true;
     if (ball.alive && dist(ball, dud) <= DUD_BLAST_RADIUS + BALL_RADIUS) {
       ctx.applyDamage(ball, DUD_SELF_DAMAGE, { source: null, kind: 'firework_dud' });
     }
@@ -151,27 +188,13 @@ export const fireworkPlugin = {
   tickOrder: 61,
   initRoleState: () => ({
     age: 180, rockets: [], spinners: [], sparks: [], duds: [], sparkHits: {}, burstSeq: 0,
+    luck: 0, hasScored: true,
   }),
   onTick(ball, ctx) {
     const rs = ball.roleState;
     const enemies = enemiesOf(ball, ctx.state);
 
-    if (ctx.ready(ball, PERIOD) && enemies.length) {
-      const count = 1 + ctx.randomInt(MAX_ROCKETS);
-      for (let i = 0; i < count; i++) {
-        const angle = ctx.rng.next() * TAU;
-        rs.rockets.push({
-          x: ball.x,
-          y: ball.y,
-          vx: Math.cos(angle) * ROCKET_SPEED,
-          vy: Math.sin(angle) * ROCKET_SPEED,
-          fuseTicks: MIN_FLIGHT_TICKS + ctx.randomInt(EXTRA_FLIGHT_TICKS),
-          hue: ctx.randomInt(HUES),
-        });
-      }
-      ctx.cast(ball);
-      signal(ctx, ball, 'launch', ball);
-    }
+    if (ctx.ready(ball, PERIOD) && enemies.length) launchVolley(ctx, ball);
 
     flyRockets(ctx, ball, enemies);
     spinSpirals(rs, ctx.tick);

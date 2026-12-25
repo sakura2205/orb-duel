@@ -65,6 +65,12 @@ function buildEchoPath(savedPath, fromX, fromY, toX, toY) {
   return path;
 }
 
+/** 分量重的动作，粒子更多。 */
+const HEAVY_ACTIONS = new Set([
+  'burst', 'tear', 'detonate', 'giant_pop', 'red', 'puffer_blast', 'fire', 'mine',
+  'dud_blast', 'black', 'dry', 'feast', 'boom', 'smash',
+]);
+
 export class ClientVfxStore {
   constructor({ seed = 0x5f3759df, visualFlags = DEFAULT_VISUAL_FLAGS } = {}) {
     this._seed = seed;
@@ -1018,7 +1024,9 @@ export class ClientVfxStore {
         case EVENT_TYPES.CUE_SHOT:
         case EVENT_TYPES.PAINT_SPLAT:
         case EVENT_TYPES.CHEF_COOK:
-        case EVENT_TYPES.DRUM_BEAT: {
+        case EVENT_TYPES.DRUM_BEAT:
+        case EVENT_TYPES.SNOW_ROLL:
+        case EVENT_TYPES.WEATHER_SHIFT: {
           const labels = {
             shoot: '缝针', pin: '钉墙', cut: '切割',
             stance: '蓄势', grab: '抓取', throw: '甩出', slam: '砸墙', crash: '撞击',
@@ -1033,10 +1041,12 @@ export class ClientVfxStore {
             warn: '折光', fire: '耀爆',
             drop: '落块', deal: '布雷', mine: '踩雷',
             launch: '升空', dud: '哑弹', dud_blast: '炸膛',
-            cut: '断尾', rack: '摆球', break: '开球', black: '黑八',
+            'snake_body:cut': '断尾', rack: '摆球', break: '开球', black: '黑八',
             splash: '泼彩', full: '将干', dry: '风干',
             feast: '大餐', heal: '鲜汤', shield: '硬壳', spray: '喷火', boom: '炸锅',
             frenzy: '狂热', miss: '乱拍',
+            giant: '滚满', smash: '碾压',
+            rain: '暴雨', gale: '大风', storm: '雷雨', rainbow: '彩虹', tailwind: '顺风',
           };
           const colorByType = {
             [EVENT_TYPES.STITCH_NEEDLE]: '#b87cff',
@@ -1059,6 +1069,8 @@ export class ClientVfxStore {
             [EVENT_TYPES.PAINT_SPLAT]: accentOf('paint'),
             [EVENT_TYPES.CHEF_COOK]: accentOf('chef'),
             [EVENT_TYPES.DRUM_BEAT]: accentOf('drum'),
+            [EVENT_TYPES.SNOW_ROLL]: accentOf('snow'),
+            [EVENT_TYPES.WEATHER_SHIFT]: accentOf('weather'),
           };
           const color = colorByType[e.type] ?? '#ffffff';
           const decreeLabels = { no_wall: '禁撞墙', no_cast: '禁技能', no_touch: '禁碰人' };
@@ -1071,10 +1083,9 @@ export class ClientVfxStore {
                 ? (decreeLabels[e.rule] ?? '吹哨')
                 : e.type === EVENT_TYPES.ANGLER_HOOK && e.action === 'bite'
                   ? '咬钩'
-                  : (labels[e.action] ?? '');
+                  : (labels[`${e.type}:${e.action}`] ?? labels[e.action] ?? '');
           if (text) this.emitText(e, text, color, snapshot);
-          const heavy = e.action === 'burst' || e.action === 'tear' || e.action === 'detonate' || e.action === 'giant_pop' || e.action === 'red' || e.action === 'puffer_blast' || e.action === 'fire' || e.action === 'mine' || e.action === 'dud_blast' || e.action === 'black' || e.action === 'dry' || e.action === 'feast' || e.action === 'boom';
-          this.emitParticles(e.x, e.y, color, heavy ? 18 : 12, 2);
+          this.emitParticles(e.x, e.y, color, HEAVY_ACTIONS.has(e.action) ? 18 : 12, 2);
           break;
         }
 

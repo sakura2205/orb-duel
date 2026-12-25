@@ -64,4 +64,6 @@ export const ROLE_ABILITIES = Object.freeze({
   paint: 'BBAABB',
   chef: 'ABCBC?',
   drum: 'BCCACA',
+  snow: 'AAADAA',
+  weather: 'DAAAAA',
 });

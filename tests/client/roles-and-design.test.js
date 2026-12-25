@@ -26,9 +26,9 @@ import {
   RoleVisualRegistry,
 } from '../../src/client/roles/index.js';
 
-test('所有 47 角色视觉插件均已注册且通过 validateClientRoleVisualPlugin 校验', () => {
+test('所有 49 角色视觉插件均已注册且通过 validateClientRoleVisualPlugin 校验', () => {
   assert.equal(ROLE_VISUAL_PLUGINS.length, ROLE_CATALOG.length);
-  assert.equal(ROLE_VISUAL_PLUGINS.length, 47);
+  assert.equal(ROLE_VISUAL_PLUGINS.length, 49);
 
   for (const meta of ROLE_CATALOG) {
     assert.ok(RoleVisualRegistry.has(meta.key), `missing role plugin: ${meta.key}`);
@@ -271,6 +271,14 @@ test('全部 27 角色 formatTelemetry 与 formatDemoBadge 正确处理正常值
     drum: [
       { kind: 'drum', combo: 0, castTicksRemaining: 168 },
       { kind: 'drum', combo: 5, castTicksRemaining: 0 },
+    ],
+    snow: [
+      { kind: 'snow', size: 0, piles: 0 },
+      { kind: 'snow', size: 10, piles: 14 },
+    ],
+    weather: [
+      { kind: 'weather', weather: 'calm', level: 0, castTicksRemaining: 180 },
+      { kind: 'weather', weather: 'rainbow', level: 5, castTicksRemaining: 0 },
     ],
     ghost: [
       { kind: 'ghost', phaseTicksRemaining: 0, castTicksRemaining: 480 },
