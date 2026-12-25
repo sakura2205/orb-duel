@@ -189,6 +189,11 @@ export class AudioConsumer {
           break;
 
         case EVENT_TYPES.SHIELD_BREAK:
+        case EVENT_TYPES.BALL_ENTERED:
+          this.note(392, 392, 0.09, 0.1, 'square');
+          this.note(587, 587, 0.16, 0.1, 'square', 0.09);
+          break;
+
         case EVENT_TYPES.BALL_ELIMINATED:
           this.note(2400, 90, 0.33, 0.24, 'noise');
           break;

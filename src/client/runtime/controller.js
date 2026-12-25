@@ -37,12 +37,12 @@ import { MatchMenuView } from '../ui/match-menu.js';
 import { PickerView } from '../ui/picker.js';
 import { RulesView } from '../ui/rules.js';
 import { SettingsView } from '../ui/settings.js';
+import { RelaySetupView } from '../ui/relay-setup.js';
 import { TitleView } from '../ui/title.js';
 import { bindAppControls } from '../ui/controls.js';
-import { pickRandomRoles } from './random-roster.js';
+import { drawBrawlSeats, drawRelaySeats, pickRandomRoles } from './random-roster.js';
 
 const DEFAULT_SEATS = Object.freeze([{ roleKey: 'sword' }, { roleKey: 'vampire' }]);
-const RANDOM_BRAWL_SEATS = 4;
 
 function nextBrowserSeed() {
   return (Math.random() * 0x7fffffff) >>> 0 || 1;
@@ -92,8 +92,8 @@ export class GameController {
     this.lastNow = 0;
     this.carry = 0;
     this.lastMode = null;
-    /** 当前对局来自随机乱斗：再来一局会重新抽人。 */
-    this.randomBrawl = false;
+    /** 随机阵容的对局（乱斗、车轮战）记下怎么再抽一局；自选阵容为 null。 */
+    this.redraw = null;
     this.preview = null;
     this.destroyed = false;
 
@@ -143,6 +143,7 @@ export class GameController {
       palette: this.palette,
     });
     this.settings = new SettingsView({ root: this.root });
+    this.relay = new RelaySetupView({ root: this.root, onStart: (options) => this.#startRelay(options) });
     this.maps = new MapRoomView({ root: this.root, inspectMap });
     this.livePortrait = new LivePortrait({
       root: this.root,
@@ -181,6 +182,7 @@ export class GameController {
         continue: () => this.title.close(),
         start: () => this.#openPicker(),
         random: () => this.#startRandomBrawl(),
+        relay: () => this.relay.open(),
         codex: () => this.picker.openCodex(),
         maps: () => this.maps.open(),
         settings: () => this.settings.open(),
@@ -190,6 +192,7 @@ export class GameController {
       root: this.root,
       actions: {
         random: () => this.#startRandomBrawl(),
+        relay: () => this.relay.open(),
         maps: () => this.maps.open(),
         settings: () => this.settings.open(),
         title: () => {
@@ -203,7 +206,7 @@ export class GameController {
       root: this.root,
       onTogglePlay: () => this.togglePlay(),
       onReset: () => this.resetMatch(true),
-      onRematch: () => this.#startRandomBrawl(),
+      onRematch: () => this.redraw?.(),
       onOpenPicker: () => this.#openPicker(),
       onOpenMaps: () => this.maps.open(),
       onOpenSettings: () => this.settings.open(),
@@ -265,7 +268,7 @@ export class GameController {
     const snap = this.getSnapshot();
     if (!snap) return;
     if (snap.mode === 'ended') {
-      if (this.randomBrawl) this.#startRandomBrawl();
+      if (this.redraw) this.redraw();
       else this.resetMatch(true);
     } else if (snap.mode === 'running') {
       this.dispatch(createPauseCommand());
@@ -297,8 +300,8 @@ export class GameController {
     }
     let result;
     if (command.type === COMMAND_TYPES.CONFIGURE && !this.engine?.dispatch && !this.engine?.configure) {
-      const { width, height, seats, mapKey, customMap, items, seed } = command;
-      this.engine = this.createEngine({ width, height, seats, mapKey, customMap, items, seed });
+      const { width, height, seats, relay, mapKey, customMap, items, seed } = command;
+      this.engine = this.createEngine({ width, height, seats, relay, mapKey, customMap, items, seed });
     } else {
       result = this.#sendToEngine(this.engine, command);
     }
@@ -370,6 +373,7 @@ export class GameController {
     this.picker?.destroy?.();
     this.rules?.destroy?.();
     this.settings.destroy();
+    this.relay.destroy();
     this.maps.destroy();
     this.title.destroy();
     this.menu.destroy();
@@ -399,6 +403,7 @@ export class GameController {
           width: command.width,
           height: command.height,
           seats: command.seats,
+          relay: command.relay,
           mapKey: command.mapKey,
           customMap: command.customMap,
           items: command.items,
@@ -457,7 +462,7 @@ export class GameController {
     this.hud.updatePlayButton(mode);
     // 对局结束后主按钮本身就是「再来一局」，不重复显示。
     const rematch = this.root?.getElementById?.('rematch');
-    if (rematch) rematch.hidden = !this.randomBrawl || mode === 'ended';
+    if (rematch) rematch.hidden = !this.redraw || mode === 'ended';
   }
 
   #openPicker() {
@@ -476,14 +481,23 @@ export class GameController {
     return { ...this.maps.getMatchOptions(), ...this.settings.getMatchOptions() };
   }
 
-  /** 随机抽 4 名不重复的角色立刻开打。 */
+  /** 按设置的人数范围随机抽人，立刻开打。 */
   #startRandomBrawl() {
-    const seats = pickRandomRoles(RANDOM_BRAWL_SEATS).map((roleKey) => ({ roleKey }));
-    this.#applyConfig(createConfigureCommand({ ...this.#getMatchOptions(), seats }), true);
+    const seats = drawBrawlSeats(this.settings.getBrawlRange());
+    this.#applyConfig(createConfigureCommand({ ...this.#getMatchOptions(), seats }), () => this.#startRandomBrawl());
   }
 
-  #applyConfig(configureCommand, randomBrawl = false) {
-    this.randomBrawl = randomBrawl;
+  /** 车轮战：每队随机抽人，按顺序轮流上场。 */
+  #startRelay(options) {
+    const seats = drawRelaySeats(options);
+    this.#applyConfig(
+      createConfigureCommand({ ...this.#getMatchOptions(), seats, relay: true }),
+      () => this.#startRelay(options),
+    );
+  }
+
+  #applyConfig(configureCommand, redraw = null) {
+    this.redraw = redraw;
     this.title.close();
     this.menu.close();
     this.dispatch(configureCommand);

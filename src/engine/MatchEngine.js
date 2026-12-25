@@ -1,6 +1,6 @@
 // MatchEngine（阶段 2.1 引擎内核）：确定性对局引擎公开 API。
 // 冻结契约（前端依赖，签名不得改动）：
-// - constructor(options = { width, height, seats, mapKey, customMap, items, seed = 1, rng, roleRegistry })
+// - constructor(options = { width, height, seats, relay, mapKey, customMap, items, seed = 1, rng, roleRegistry })
 // - dispatch(command)：configure/start/pause/resume/reset/loadScenario/step
 // - step(ticks = 1)：120Hz 固定步推进，返回 { snapshot, events }
 // - snapshot()：冻结快照，100% 通过 assertSerializableSnapshot
@@ -20,6 +20,7 @@ import {
 } from '../config/constants.js';
 import { CUSTOM_MAP_KEY, resolveArena, validateCustomMap } from '../config/custom-map.js';
 import { DEFAULT_MAP_KEY, MAP_BY_KEY } from '../config/maps.js';
+import { validateRelaySeats } from '../config/teams.js';
 import { edgesOf } from './rules/arena.js';
 import { inspectArena } from './rules/open-space.js';
 import { COMMAND_TYPES, validateCommand } from '../protocol/commands.js';
@@ -31,6 +32,7 @@ import {
 } from '../protocol/snapshot.js';
 import { createContext } from './context.js';
 import { createMatchState, randomLaunch, spawnBalls } from './state.js';
+import { isOnStage } from './pipeline/relay.js';
 import { stepOnce } from './pipeline/step.js';
 import { createRng, createScriptedRng } from './rng.js';
 import { ROLE_PLUGINS, validateRegistryCompleteness } from './roles/index.js';
@@ -138,7 +140,7 @@ export class MatchEngine {
     const height = options.height ?? DEFAULT_ARENA_HEIGHT;
     const seats = options.seats ?? [{ roleKey: 'sword' }, { roleKey: 'vampire' }];
     this.#assertArena(width, height);
-    this.#assertSeats(seats);
+    this.#assertSeats(seats, options.relay);
     this.#assertMap(options, width, height);
     // 插件注册表：默认全 27 角色；注入 registry 必须覆盖全部 catalog 角色且逐个通过校验
     const registry = options.roleRegistry ?? ROLE_PLUGINS;
@@ -151,6 +153,7 @@ export class MatchEngine {
       width,
       height,
       seats: normalizeSeats(seats),
+      relay: options.relay ?? false,
       ...normalizeMap(options),
       items: options.items ?? false,
       seed: options.seed ?? 1,
@@ -188,10 +191,12 @@ export class MatchEngine {
     }
   }
 
-  #assertSeats(seats) {
-    if (!Array.isArray(seats) || seats.length < MIN_SEATS || seats.length > MAX_SEATS) {
+  #assertSeats(seats, isRelay = false) {
+    if (!Array.isArray(seats) || seats.length < MIN_SEATS || (!isRelay && seats.length > MAX_SEATS)) {
       throw new TypeError(`MatchEngine seats must contain ${MIN_SEATS}..${MAX_SEATS} entries`);
     }
+    const errors = isRelay ? validateRelaySeats(seats) : [];
+    if (errors.length) throw new TypeError(`MatchEngine got invalid relay seats: ${errors.join('; ')}`);
     for (const seat of seats) {
       if (typeof seat?.roleKey !== 'string' || !ROLE_BY_KEY[seat.roleKey]) {
         throw new TypeError(`MatchEngine seats contain unknown roleKey: ${seat?.roleKey}`);
@@ -211,7 +216,7 @@ export class MatchEngine {
       plugins: this.#registry,
     });
     this.#ctx = createContext(state, this.#pendingEvents);
-    spawnBalls(state, this.#config.seats, this.#ctx);
+    spawnBalls(this.#ctx, this.#config.seats, this.#config.relay);
   }
 
   /** 按命令校验并执行对局控制；返回 { snapshot, events }。 */
@@ -223,13 +228,14 @@ export class MatchEngine {
     switch (command.type) {
       case COMMAND_TYPES.CONFIGURE: {
         this.#assertArena(command.width, command.height);
-        this.#assertSeats(command.seats);
+        this.#assertSeats(command.seats, command.relay);
         this.#assertMap(command, command.width, command.height);
         this.#config = {
           ...this.#config,
           width: command.width,
           height: command.height,
           seats: normalizeSeats(command.seats),
+          relay: command.relay ?? false,
           ...normalizeMap(command),
           items: command.items ?? false,
           seed: command.seed ?? this.#config.seed,
@@ -270,6 +276,7 @@ export class MatchEngine {
           width: plan.width,
           height: plan.height,
           seats: plan.seats,
+          relay: false,
           ...normalizeMap({}),
           items: false,
           seed: plan.seed,
@@ -334,7 +341,8 @@ export class MatchEngine {
       mode: state.mode,
       winnerFactionId: state.winnerFactionId,
       winnerBallId: state.winnerBallId,
-      balls: state.balls.map((ball) => buildBallSnapshot(this.#ctx, ball)),
+      balls: state.balls.filter((ball) => isOnStage(ball, state.tick)).map((ball) => buildBallSnapshot(this.#ctx, ball)),
+      reserves: state.reserves.map((seat) => ({ ...seat })),
       entities: buildEntityCollections(this.#ctx),
     });
     const errors = validateSnapshot(snapshot);
@@ -370,6 +378,7 @@ export class MatchEngine {
       nextEid: state.nextEid,
       rngState: structuredClone(state.rng.getState()),
       balls: structuredClone(state.balls),
+      reserves: structuredClone(state.reserves),
       entities: structuredClone(state.entities),
       transfers: structuredClone(state.transfers),
       ...(state.cues ? { cues: structuredClone(state.cues) } : {}),
@@ -408,6 +417,7 @@ export class MatchEngine {
     state.nextBallId = saved.nextBallId;
     state.nextEid = saved.nextEid;
     state.balls = structuredClone(saved.balls);
+    state.reserves = structuredClone(saved.reserves ?? []);
     state.entities = structuredClone(saved.entities);
     state.transfers = structuredClone(saved.transfers ?? []);
     state.rng.setState(structuredClone(saved.rngState));

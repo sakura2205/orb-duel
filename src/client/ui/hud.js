@@ -1,5 +1,7 @@
 import { ROLE_BY_KEY } from '../../config/catalog.js';
+import { TEAM_BY_KEY } from '../../config/teams.js';
 import { ROLE_PALETTE, getSeatPalettes } from '../design/palette.js';
+import { winnerName } from '../design/winner.js';
 import { RoleVisualRegistry } from '../roles/index.js';
 
 const MODE_STATUS_LABELS = Object.freeze({
@@ -58,12 +60,22 @@ function renderStatus(root, el, ball, text) {
   }
 }
 
+/** 血量卡对应的球：各自为战时每颗一张；组队时每队一张，显示最后上场的那颗。 */
+function cardBalls(balls) {
+  const cards = new Map();
+  for (const ball of balls) cards.set(TEAM_BY_KEY[ball.factionId] ? ball.factionId : ball.id, ball);
+  // 按座位排序：旧球移出快照后，队伍的左右次序仍不变。
+  return [...cards.values()].sort((a, b) => a.slotIndex - b.slotIndex);
+}
+
 export class HudView {
   constructor({ root, registry = RoleVisualRegistry, palette = ROLE_PALETTE } = {}) {
     this.root = root ?? globalThis.document ?? null;
     this.registry = registry;
     this.palette = palette;
     this.lastKey = '';
+    /** 当前血量卡上的球 id；换人后重建卡片。 */
+    this.cardKey = null;
     this.lastMode = null;
     this.announcer = null;
     this.ensureAnnouncer();
@@ -134,7 +146,8 @@ export class HudView {
 
   renderRoster(snapshot) {
     if (!snapshot) return;
-    const balls = snapshot.balls ?? [];
+    const balls = cardBalls(snapshot.balls ?? []);
+    this.cardKey = balls.map((ball) => ball.id).join();
     const main = this.root?.querySelector?.('main');
     if (main) {
       main.className = snapshot.height > snapshot.width ? 'vertical' : '';
@@ -177,6 +190,12 @@ export class HudView {
         fighter.dataset.role = ball.roleKey;
         fighter.dataset.slot = String(i);
         fighter.style.setProperty('--c', uiColor);
+        const team = TEAM_BY_KEY[ball.factionId];
+        if (team) {
+          fighter.style.setProperty('--team', team.color);
+          const waiting = snapshot.reserves.filter((seat) => seat.factionId === team.key).length;
+          add(fighter, 'div', 'team').textContent = `${team.name} · 候补 ${waiting}`;
+        }
         const line = add(fighter, 'div', 'line');
         const name = add(line, 'span');
         name.style.color = 'var(--c)';
@@ -194,7 +213,8 @@ export class HudView {
 
   update(snapshot) {
     if (!snapshot) return false;
-    const balls = snapshot.balls ?? [];
+    const balls = cardBalls(snapshot.balls ?? []);
+    if (this.cardKey !== null && this.cardKey !== balls.map((ball) => ball.id).join()) this.renderRoster(snapshot);
     const seconds = Math.floor((snapshot.tick ?? 0) / 120);
     const keyParts = [snapshot.mode, seconds];
     const statuses = new Array(balls.length);
@@ -275,13 +295,8 @@ export class HudView {
     } else if (nextMode === 'paused') {
       this.announce('对战已暂停');
     } else if (nextMode === 'ended') {
-      const winner = (snapshot.balls ?? []).find((b) => b.id === snapshot.winnerBallId);
-      if (winner) {
-        const name = ROLE_BY_KEY[winner.roleKey]?.name ?? winner.roleKey;
-        this.announce(`对战结束，${name}获胜`);
-      } else {
-        this.announce('对战结束，平局');
-      }
+      const name = winnerName(snapshot);
+      this.announce(name ? `对战结束，${name}获胜` : '对战结束，平局');
     }
   }
 }

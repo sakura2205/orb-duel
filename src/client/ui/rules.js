@@ -18,10 +18,10 @@ export class RulesView {
     return this.root?.getElementById?.(id) ?? null;
   }
 
-  /** @param {{ mapKey: string, customMap?: object, balls: readonly { roleKey: string }[] }} snapshot 重复的角色只列一次。 */
-  open({ mapKey, customMap, balls }) {
+  /** @param {{ mapKey: string, customMap?: object, balls: readonly { roleKey: string }[], reserves?: readonly { roleKey: string }[] }} snapshot 重复的角色只列一次，车轮战连候补一起列。 */
+  open({ mapKey, customMap, balls, reserves = [] }) {
     this.#renderMap(mapOf({ mapKey, customMap }));
-    this.#renderRoles([...new Set(balls.map((ball) => ball.roleKey))]);
+    this.#renderRoles([...new Set([...balls, ...reserves].map((ball) => ball.roleKey))]);
     const dialog = this.byId('rules');
     if (!dialog) return;
     if (typeof dialog.showModal === 'function') {

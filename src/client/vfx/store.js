@@ -7,6 +7,7 @@ import {
 } from '../../config/constants.js';
 import { ROLE_BY_KEY } from '../../config/catalog.js';
 import { ITEM_BY_KEY } from '../../config/items.js';
+import { TEAM_BY_KEY } from '../../config/teams.js';
 import { TRAIL_LENGTH } from '../../config/balance.js';
 import { EVENT_TYPES } from '../../protocol/events.js';
 import { getRolePalette } from '../design/palette.js';
@@ -355,6 +356,13 @@ export class ClientVfxStore {
 
         case EVENT_TYPES.TRAIL_RESET: {
           this.trails.delete(e.ballId);
+          break;
+        }
+
+        case EVENT_TYPES.BALL_ENTERED: {
+          const { name, color } = TEAM_BY_KEY[e.factionId] ?? { name: '', color: '#ffffff' };
+          this.emitParticles(e.x, e.y, color, 18, 2);
+          this.emitText(e, `${name}上场`, color, snapshot);
           break;
         }
 

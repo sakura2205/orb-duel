@@ -326,6 +326,7 @@ function buildAll80ProtocolEvents() {
     shield_break: { tick, targetId: 4, sourceId: 1, targetX: 100, targetY: 120, counterDamage: 8, x: 300, y: 120 },
     trail_reset: { tick, ballId: 3, reason: 'portal_warp' },
     ball_eliminated: { tick, ballId: 2, killerId: 1, factionId: 'f1', x: 200, y: 120 },
+    ball_entered: { tick, ballId: 2, factionId: 'red', x: 400, y: 200 },
     match_ended: { tick, winnerFactionId: 'f0', winnerBallId: 1, isDraw: false },
     invulnerable_deflect: { tick, targetId: 22, sourceId: 1, x: 500, y: 300 },
     deployable_destroyed: { tick, eid: 20, entityKind: 'wall', ownerId: 24, destroyerId: 1, x: 740, y: 280 },

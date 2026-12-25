@@ -14,7 +14,7 @@ import { CUSTOM_MAP_KEY } from '../config/custom-map.js';
 import { DEFAULT_MAP_KEY, MAP_BY_KEY } from '../config/maps.js';
 
 /** 快照 schema 版本。结构变更必须递增并同步校验器。 */
-export const SNAPSHOT_SCHEMA_VERSION = 3;
+export const SNAPSHOT_SCHEMA_VERSION = 4;
 
 /** 快照顶层字段白名单（frozen）。 */
 export const SNAPSHOT_TOP_FIELDS = Object.freeze([
@@ -29,6 +29,7 @@ export const SNAPSHOT_TOP_FIELDS = Object.freeze([
   'winnerFactionId',
   'winnerBallId',
   'balls',
+  'reserves',
   'entities',
 ]);
 
@@ -206,6 +207,7 @@ export function createSnapshot({
   winnerFactionId = null,
   winnerBallId = null,
   balls = [],
+  reserves = [],
   entities,
 }) {
   const snapshot = {
@@ -220,6 +222,7 @@ export function createSnapshot({
     winnerFactionId,
     winnerBallId,
     balls,
+    reserves,
     entities:
       entities ??
       Object.fromEntries(ENTITY_COLLECTIONS.map((kind) => [kind, []])),
@@ -387,6 +390,15 @@ export function validateSnapshot(snapshot) {
   } else {
     snapshot.balls.forEach((ball, index) => {
       for (const error of validateBallSnapshot(ball)) errors.push(`balls[${index}]: ${error}`);
+    });
+  }
+  if (!Array.isArray(snapshot.reserves)) {
+    errors.push('snapshot.reserves must be an array');
+  } else {
+    snapshot.reserves.forEach(({ slotIndex, roleKey, factionId }, index) => {
+      if (!Number.isInteger(slotIndex) || !ROLE_BY_KEY[roleKey] || typeof factionId !== 'string') {
+        errors.push(`reserves[${index}] must be { slotIndex, roleKey, factionId }`);
+      }
     });
   }
   const entities = snapshot.entities;
