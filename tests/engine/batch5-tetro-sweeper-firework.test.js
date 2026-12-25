@@ -51,7 +51,7 @@ test('方块师：目标不在下落列内就不会受伤', () => {
   assert.equal(damages(result, 'tetro_block').length, 0);
 });
 
-test('扫雷师：踩雷扣 10，自己被波及扣 5，翻开的格子不再触发', () => {
+test('扫雷师：踩雷扣 10，自己被波及扣 1，翻开的格子不再触发', () => {
   const hit = play('sweeper:1');
   assert.equal(damages(hit, 'sweeper_mine')[0].amount, 10);
   const self = play('sweeper:1', (saved) => {
@@ -61,7 +61,7 @@ test('扫雷师：踩雷扣 10，自己被波及扣 5，翻开的格子不再触
     saved.balls[1].x = 60;
     saved.balls[1].vx = 0;
   }, 7, 60);
-  assert.deepEqual(damages(self, 'sweeper_mine').map((e) => [e.targetId, e.amount]), [[self.snapshot.balls[0].id, 5]]);
+  assert.deepEqual(damages(self, 'sweeper_mine').map((e) => [e.targetId, e.amount]), [[self.snapshot.balls[0].id, 1]]);
 });
 
 test('扫雷师：离爆心够远不受伤；殉爆会连锁相邻地雷', () => {
