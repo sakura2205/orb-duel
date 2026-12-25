@@ -1,8 +1,8 @@
+import { chime, noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { TAU, circle, ring, line, drawFlask } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
 
-const BASE_HZ = 905;
 const BREW_INKS = Object.freeze(['#ff5056', '#53aaff', '#ffda58']);
 const REAGENT_NAMES = Object.freeze(['红药', '蓝药', '金药']);
 
@@ -17,10 +17,20 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.88, offsetX: 160, offsetY: 160 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: BASE_HZ * 1.4, to: BASE_HZ, len: 0.11, vol: 0.075, type: 'sine' }),
-    ]),
-    cast: Object.freeze({ baseHz: BASE_HZ, mult: 0.42, waveform: 'triangle' }),
+    bounce: Object.freeze([tone(1810, 1760, 0.1, 0.05), tone(2715, 2690, 0.07, 0.025)]),
+    skills: Object.freeze({
+      brew_throw: Object.freeze([
+        tone(905, 420, 0.2, 0.08, 'triangle'),
+        tone(240, 480, 0.07, 0.08, 'sine', 0.12),
+        tone(280, 560, 0.07, 0.07, 'sine', 0.2),
+      ]),
+      'brew_mix:detonate': Object.freeze([noise(900, 120, 0.35, 0.24), tone(150, 45, 0.35, 0.2, 'triangle')]),
+      'brew_mix:freeze': Object.freeze([
+        ...chime([1760, 2217, 2637], { step: 0.05, len: 0.25, vol: 0.07 }),
+        noise(4000, 1500, 0.3, 0.08),
+      ]),
+      'brew_mix:extract': Object.freeze([tone(520, 1040, 0.2, 0.1), tone(780, 1560, 0.25, 0.08, 'sine', 0.1)]),
+    }),
   }),
 
   formatTelemetry(telemetry) {

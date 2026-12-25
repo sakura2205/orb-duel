@@ -1,8 +1,7 @@
+import { chime, noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, ring, line, linePt, poly } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
-
-const BASE_HZ = 330;
 
 export const plugin = Object.freeze({
   roleKey: 'puppet',
@@ -10,10 +9,14 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.88, offsetX: 160, offsetY: 160 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: BASE_HZ * 1.4, to: BASE_HZ, len: 0.11, vol: 0.075, type: 'sine' }),
-    ]),
-    cast: Object.freeze({ baseHz: BASE_HZ, mult: 2.3, waveform: 'triangle' }),
+    bounce: Object.freeze([tone(660, 650, 0.12, 0.06, 'triangle')]),
+    skills: Object.freeze({
+      puppet_link: Object.freeze([
+        ...chime([330, 440, 554], { step: 0.07, len: 0.2, vol: 0.09, type: 'triangle' }),
+      ]),
+      puppet_transfer: Object.freeze([tone(880, 870, 0.08, 0.075, 'triangle')]),
+      puppet_snap: Object.freeze([tone(1500, 160, 0.12, 0.1, 'sawtooth'), noise(3000, 700, 0.1, 0.12)]),
+    }),
   }),
 
   formatTelemetry(telemetry) {

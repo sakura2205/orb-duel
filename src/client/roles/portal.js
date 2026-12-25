@@ -1,3 +1,4 @@
+import { tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { TAU, circle, label, poly } from '../render/primitives.js';
 import { drawOrbHp, drawOrbShell } from '../render/orb-base.js';
@@ -15,6 +16,9 @@ export const plugin = Object.freeze({
     bounce: Object.freeze([
       Object.freeze({ from: 440, to: 660, len: 0.19, vol: 0.07, type: 'sine' }),
     ]),
+    skills: Object.freeze({
+      portal_resonate: Object.freeze([tone(996, 1494, 0.16, 0.05)]),
+    }),
   }),
 
   formatTelemetry(telemetry) {

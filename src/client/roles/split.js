@@ -1,8 +1,7 @@
+import { chime, noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, poly, label } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
-
-const BASE_HZ = 660;
 
 export const plugin = Object.freeze({
   roleKey: 'split',
@@ -10,10 +9,22 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.88, offsetX: 160, offsetY: 160 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: BASE_HZ * 1.4, to: BASE_HZ, len: 0.11, vol: 0.075, type: 'sine' }),
-    ]),
-    cast: Object.freeze({ baseHz: BASE_HZ, mult: 0.42, waveform: 'triangle' }),
+    bounce: Object.freeze([tone(520, 780, 0.07, 0.055), tone(780, 1040, 0.07, 0.045, 'sine', 0.05)]),
+    skills: Object.freeze({
+      split_divide: Object.freeze([
+        tone(440, 880, 0.16, 0.1),
+        tone(440, 220, 0.16, 0.1),
+        noise(2400, 900, 0.06, 0.1),
+      ]),
+      split_shoot: Object.freeze([
+        tone(900, 420, 0.08, 0.06, 'square'),
+        tone(760, 360, 0.08, 0.05, 'square', 0.06),
+      ]),
+      split_merge: Object.freeze([tone(330, 660, 0.2, 0.09), tone(990, 660, 0.2, 0.07)]),
+      split_succeed: Object.freeze([
+        ...chime([523, 784, 1046], { step: 0.08, len: 0.22, vol: 0.09, type: 'triangle' }),
+      ]),
+    }),
   }),
 
   formatTelemetry(telemetry) {

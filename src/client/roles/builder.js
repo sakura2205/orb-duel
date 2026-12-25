@@ -1,7 +1,6 @@
+import { noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
-
-const BASE_HZ = 155;
 
 export const plugin = Object.freeze({
   roleKey: 'builder',
@@ -9,10 +8,21 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.88, offsetX: 160, offsetY: 160 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: BASE_HZ * 1.4, to: BASE_HZ, len: 0.11, vol: 0.075, type: 'square' }),
-    ]),
-    cast: Object.freeze({ baseHz: BASE_HZ, mult: 2.3, waveform: 'noise' }),
+    bounce: Object.freeze([tone(217, 155, 0.07, 0.055, 'square'), noise(1400, 500, 0.05, 0.05)]),
+    skills: Object.freeze({
+      builder_wall_place: Object.freeze([
+        noise(2400, 700, 0.06, 0.13),
+        tone(310, 190, 0.07, 0.08, 'square'),
+        noise(2400, 700, 0.06, 0.12, 0.13),
+        tone(310, 190, 0.07, 0.07, 'square', 0.13),
+      ]),
+      builder_wall_shatter: Object.freeze([noise(1300, 180, 0.35, 0.2), tone(155, 70, 0.25, 0.14, 'triangle')]),
+      builder_siege_detonate: Object.freeze([
+        noise(700, 90, 0.4, 0.26),
+        tone(95, 34, 0.5, 0.24),
+        noise(1900, 300, 0.3, 0.14, 0.15),
+      ]),
+    }),
   }),
 
   formatTelemetry(telemetry) {

@@ -1,3 +1,4 @@
+import { noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, ring, poly } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
@@ -24,8 +25,17 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.68, offsetX: 160, offsetY: 162 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 310, to: 210, len: 0.11, vol: 0.075, type: 'sine' })]),
-    cast: Object.freeze({ baseHz: 290, mult: 2.1, waveform: 'triangle' }),
+    bounce: Object.freeze([tone(310, 210, 0.11, 0.065), noise(700, 300, 0.06, 0.04)]),
+    skills: Object.freeze({
+      'parasite_infest:implant': Object.freeze([tone(700, 180, 0.14, 0.1), noise(900, 300, 0.14, 0.1)]),
+      'parasite_infest:grow': Object.freeze([tone(110, 90, 0.1, 0.17), tone(100, 80, 0.12, 0.15, 'sine', 0.17)]),
+      'parasite_infest:burst': Object.freeze([noise(1600, 150, 0.25, 0.22), tone(240, 60, 0.25, 0.14, 'sawtooth')]),
+      'parasite_infest:larva': Object.freeze([
+        tone(1400, 1900, 0.07, 0.05, 'square'),
+        tone(1250, 1750, 0.07, 0.045, 'square', 0.08),
+      ]),
+      'parasite_infest:siphon': Object.freeze([tone(240, 620, 0.22, 0.08), noise(500, 1500, 0.2, 0.06)]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

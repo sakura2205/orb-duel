@@ -1,3 +1,4 @@
+import { chime, noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
 
@@ -29,8 +30,14 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.6, offsetX: 160, offsetY: 170 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 330, to: 495, len: 0.08, vol: 0.07, type: 'square' })]),
-    cast: Object.freeze({ baseHz: 392, mult: 1.5, waveform: 'square' }),
+    bounce: Object.freeze([tone(330, 495, 0.08, 0.05, 'square')]),
+    skills: Object.freeze({
+      'tetro_drop:drop': Object.freeze([
+        ...chime([392, 494, 587], { step: 0.05, len: 0.07, vol: 0.045, type: 'square' }),
+      ]),
+      'tetro_drop:land': Object.freeze([tone(165, 98, 0.09, 0.07, 'square'), noise(600, 200, 0.07, 0.07)]),
+      'skill_hit:tetro_block': Object.freeze([tone(262, 131, 0.1, 0.07, 'square')]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

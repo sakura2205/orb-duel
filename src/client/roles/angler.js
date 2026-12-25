@@ -1,3 +1,4 @@
+import { chime, noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, ring, poly, line } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
@@ -99,8 +100,18 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.72, offsetX: 160, offsetY: 164 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 380, to: 520, len: 0.11, vol: 0.07, type: 'sine' })]),
-    cast: Object.freeze({ baseHz: 420, mult: 1.55, waveform: 'triangle' }),
+    bounce: Object.freeze([tone(380, 520, 0.11, 0.07)]),
+    skills: Object.freeze({
+      'angler_hook:cast': Object.freeze([noise(600, 2400, 0.22, 0.09), tone(900, 500, 0.1, 0.06, 'sine', 0.2)]),
+      'angler_hook:bite': Object.freeze([tone(300, 760, 0.09, 0.12), noise(1800, 900, 0.1, 0.1)]),
+      'angler_hook:boot': Object.freeze([
+        tone(200, 110, 0.16, 0.08, 'square'),
+        tone(150, 90, 0.18, 0.07, 'square', 0.15),
+      ]),
+      'angler_hook:koi': Object.freeze([...chime([784, 988, 1319, 1568], { step: 0.07, len: 0.2, vol: 0.08 })]),
+      'angler_hook:puffer': Object.freeze([tone(260, 640, 0.35, 0.09, 'sawtooth')]),
+      'angler_hook:puffer_blast': Object.freeze([noise(1200, 110, 0.35, 0.26), tone(170, 50, 0.3, 0.2, 'triangle')]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

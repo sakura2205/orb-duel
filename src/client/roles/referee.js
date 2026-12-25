@@ -1,3 +1,4 @@
+import { chime, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, ring, poly, label } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
@@ -27,8 +28,17 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.72, offsetX: 160, offsetY: 164 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 680, to: 920, len: 0.1, vol: 0.07, type: 'sine' })]),
-    cast: Object.freeze({ baseHz: 1180, mult: 1.35, waveform: 'sine' }),
+    bounce: Object.freeze([tone(680, 920, 0.1, 0.07)]),
+    skills: Object.freeze({
+      'referee_whistle:decree': Object.freeze([
+        ...chime([2100, 2350, 2100, 2350], { step: 0.05, len: 0.08, vol: 0.05, type: 'square' }),
+      ]),
+      'referee_whistle:yellow': Object.freeze([tone(2200, 2150, 0.14, 0.05, 'square')]),
+      'referee_whistle:red': Object.freeze([
+        ...chime([2100, 2350, 2100, 2350], { step: 0.05, len: 0.08, vol: 0.05, type: 'square' }),
+        tone(150, 60, 0.3, 0.16, 'triangle'),
+      ]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

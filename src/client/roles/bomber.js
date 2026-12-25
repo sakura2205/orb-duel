@@ -1,3 +1,4 @@
+import { chime, noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, ring, poly, line, label } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
@@ -23,8 +24,19 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.72, offsetX: 160, offsetY: 166 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 220, to: 110, len: 0.12, vol: 0.09, type: 'triangle' })]),
-    cast: Object.freeze({ baseHz: 145, mult: 2.2, waveform: 'noise' }),
+    bounce: Object.freeze([tone(220, 110, 0.12, 0.09, 'triangle')]),
+    skills: Object.freeze({
+      'bomber_bomb:arm': Object.freeze([
+        ...chime([1400, 1400, 1400], { step: 0.12, len: 0.04, vol: 0.06, type: 'square' }),
+        noise(4200, 3000, 0.3, 0.05),
+      ]),
+      'bomber_bomb:pass': Object.freeze([tone(620, 930, 0.08, 0.06, 'square'), noise(5000, 3500, 0.15, 0.05)]),
+      'bomber_bomb:detonate': Object.freeze([
+        noise(1400, 70, 0.4, 0.3),
+        tone(120, 30, 0.5, 0.28),
+        noise(3200, 400, 0.2, 0.16),
+      ]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

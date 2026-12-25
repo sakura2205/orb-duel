@@ -1,3 +1,4 @@
+import { tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { TAU, circle, poly } from '../render/primitives.js';
 import { drawOrbHp, drawOrbShell } from '../render/orb-base.js';
@@ -44,6 +45,12 @@ export const plugin = Object.freeze({
       Object.freeze({ from: 690, to: 710, len: 0.24, vol: 0.08, type: 'sine' }),
       Object.freeze({ from: 1580, to: 1620, len: 0.12, vol: 0.04, type: 'sine' }),
     ]),
+    skills: Object.freeze({
+      magnet_lock: Object.freeze([
+        tone(1240, 1240, 0.05, 0.05, 'square'),
+        tone(1580, 1580, 0.07, 0.05, 'square', 0.07),
+      ]),
+    }),
   }),
 
   formatTelemetry(telemetry) {

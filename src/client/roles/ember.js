@@ -1,8 +1,7 @@
+import { noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, linePt, poly } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
-
-const BASE_HZ = 185;
 
 // 沿实际命中多边形采样，火舌上窜后逐渐熄灭，余烬继续升空。
 function drawFireLoop(ctx, coords, flash) {
@@ -43,10 +42,15 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.88, offsetX: 160, offsetY: 160 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: BASE_HZ * 1.4, to: BASE_HZ, len: 0.11, vol: 0.075, type: 'sine' }),
-    ]),
-    cast: Object.freeze({ baseHz: BASE_HZ, mult: 2.3, waveform: 'noise' }),
+    bounce: Object.freeze([noise(900, 400, 0.1, 0.07), tone(240, 150, 0.11, 0.06)]),
+    skills: Object.freeze({
+      ember_loop_detonate: Object.freeze([
+        noise(500, 3200, 0.35, 0.2),
+        tone(185, 60, 0.4, 0.2, 'triangle'),
+        noise(2600, 300, 0.3, 0.14, 0.12),
+      ]),
+      'skill_hit:ember_burn': Object.freeze([tone(185, 120, 0.1, 0.07, 'triangle'), noise(2800, 1200, 0.12, 0.07)]),
+    }),
   }),
 
   formatTelemetry(telemetry) {

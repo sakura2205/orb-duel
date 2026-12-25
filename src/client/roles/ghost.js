@@ -1,8 +1,7 @@
+import { noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, ring, poly } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
-
-const BASE_HZ = 575;
 
 export const plugin = Object.freeze({
   roleKey: 'ghost',
@@ -10,10 +9,15 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.88, offsetX: 160, offsetY: 160 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: BASE_HZ * 1.4, to: BASE_HZ, len: 0.11, vol: 0.075, type: 'sine' }),
-    ]),
-    cast: Object.freeze({ baseHz: BASE_HZ, mult: 0.42, waveform: 'triangle' }),
+    bounce: Object.freeze([tone(800, 575, 0.2, 0.045), tone(806, 579, 0.2, 0.035)]),
+    skills: Object.freeze({
+      ghost_phase: Object.freeze([tone(420, 840, 0.5, 0.08), tone(427, 852, 0.5, 0.07)]),
+      ghost_wisp: Object.freeze([
+        tone(1150, 480, 0.4, 0.08),
+        tone(1160, 470, 0.4, 0.06),
+        noise(2400, 900, 0.3, 0.05),
+      ]),
+    }),
   }),
 
   formatTelemetry(telemetry) {

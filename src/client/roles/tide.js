@@ -1,8 +1,8 @@
+import { noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, poly } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
 
-const BASE_HZ = 200;
 const CREST_COLORS = Object.freeze(['#b8efff', '#509aff', '#174de4']);
 
 // 三股水带共用连续相位。波峰、高光和甩出的水珠以不同速度沿弧线前进。
@@ -87,10 +87,10 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.88, offsetX: 160, offsetY: 160 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: BASE_HZ * 1.4, to: BASE_HZ, len: 0.11, vol: 0.075, type: 'sine' }),
-    ]),
-    cast: Object.freeze({ baseHz: BASE_HZ, mult: 0.42, waveform: 'noise' }),
+    bounce: Object.freeze([noise(700, 1300, 0.12, 0.05), tone(420, 560, 0.1, 0.05)]),
+    skills: Object.freeze({
+      tide_wave: Object.freeze([noise(300, 1600, 0.25, 0.11), noise(1600, 350, 0.3, 0.09, 0.2)]),
+    }),
   }),
 
   formatTelemetry(telemetry) {

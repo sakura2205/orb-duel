@@ -1,3 +1,4 @@
+import { noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, line, poly } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
@@ -30,8 +31,11 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.6, offsetX: 160, offsetY: 160 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 260, to: 420, len: 0.09, vol: 0.07, type: 'square' })]),
-    cast: Object.freeze({ baseHz: 520, mult: 1.5, waveform: 'square' }),
+    bounce: Object.freeze([tone(260, 420, 0.09, 0.05, 'square')]),
+    skills: Object.freeze({
+      'snake_body:eat': Object.freeze([tone(520, 1040, 0.07, 0.05, 'square')]),
+      'snake_body:cut': Object.freeze([tone(620, 120, 0.25, 0.08, 'square'), noise(2600, 700, 0.12, 0.13)]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

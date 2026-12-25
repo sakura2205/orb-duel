@@ -1,3 +1,4 @@
+import { noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, line, poly } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
@@ -41,8 +42,21 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.6, offsetX: 160, offsetY: 168 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 600, to: 980, len: 0.1, vol: 0.07, type: 'triangle' })]),
-    cast: Object.freeze({ baseHz: 480, mult: 2.4, waveform: 'sawtooth' }),
+    bounce: Object.freeze([tone(600, 980, 0.1, 0.07, 'triangle')]),
+    skills: Object.freeze({
+      'firework_burst:launch': Object.freeze([tone(480, 1900, 0.4, 0.06), noise(1200, 3600, 0.35, 0.05)]),
+      'firework_burst:ring': Object.freeze([noise(2200, 260, 0.3, 0.17), tone(1320, 1300, 0.3, 0.05)]),
+      'firework_burst:cross': Object.freeze([noise(2200, 260, 0.2, 0.15), noise(2800, 400, 0.2, 0.13, 0.1)]),
+      'firework_burst:spiral': Object.freeze([
+        noise(2000, 300, 0.22, 0.14),
+        noise(5200, 3800, 0.04, 0.09, 0.12),
+        noise(4600, 3400, 0.04, 0.08, 0.19),
+        noise(5600, 4000, 0.04, 0.08, 0.25),
+      ]),
+      'firework_burst:dud': Object.freeze([tone(420, 90, 0.3, 0.09, 'triangle')]),
+      'firework_burst:dud_blast': Object.freeze([noise(1500, 90, 0.4, 0.26), tone(130, 38, 0.38, 0.22)]),
+      'skill_hit:firework_spark': Object.freeze([noise(4200, 2600, 0.05, 0.11)]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {
