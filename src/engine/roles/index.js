@@ -54,6 +54,11 @@ import { chefPlugin } from './chef.js';
 import { drumPlugin } from './drum.js';
 import { snowPlugin } from './snow.js';
 import { weatherPlugin } from './weather.js';
+import { trainPlugin } from './train.js';
+import { catPlugin } from './cat.js';
+import { dollPlugin } from './doll.js';
+import { frogPlugin } from './frog.js';
+import { spiderPlugin } from './spider.js';
 import { ghostPlugin } from './ghost.js';
 
 const REGISTRY_ENTRIES = [
@@ -106,6 +111,11 @@ const REGISTRY_ENTRIES = [
   ['drum', drumPlugin],
   ['snow', snowPlugin],
   ['weather', weatherPlugin],
+  ['train', trainPlugin],
+  ['cat', catPlugin],
+  ['doll', dollPlugin],
+  ['frog', frogPlugin],
+  ['spider', spiderPlugin],
 ];
 
 /** 模块级全局阶段表（order 升序；与 pipeline/step.js 的内置管线统一排序）。 */

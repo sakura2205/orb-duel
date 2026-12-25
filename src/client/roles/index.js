@@ -49,6 +49,11 @@ import chef from './chef.js';
 import drum from './drum.js';
 import snow from './snow.js';
 import weather from './weather.js';
+import train from './train.js';
+import cat from './cat.js';
+import doll from './doll.js';
+import frog from './frog.js';
+import spider from './spider.js';
 import ghost from './ghost.js';
 
 const ALL_PLUGINS = [
@@ -101,6 +106,11 @@ const ALL_PLUGINS = [
   drum,
   snow,
   weather,
+  train,
+  cat,
+  doll,
+  frog,
+  spider,
 ];
 
 const byKey = {};

@@ -107,6 +107,11 @@ export const EVENT_TYPES = Object.freeze({
   DRUM_BEAT: 'drum_beat',
   SNOW_ROLL: 'snow_roll',
   WEATHER_SHIFT: 'weather_shift',
+  TRAIN_RUN: 'train_run',
+  CAT_MOOD: 'cat_mood',
+  DOLL_SPLIT: 'doll_split',
+  FROG_LEAP: 'frog_leap',
+  SPIDER_WEB: 'spider_web',
   GHOST_PHASE: 'ghost_phase',
   GHOST_WISP: 'ghost_wisp',
 
@@ -271,6 +276,11 @@ export const EVENT_PAYLOAD_FIELDS = Object.freeze({
   drum_beat: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   snow_roll: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   weather_shift: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  train_run: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  cat_mood: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  doll_split: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  frog_leap: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  spider_web: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   ghost_phase: Object.freeze({ tick: 'number', ballId: 'number', durationTicks: 'number' }),
   ghost_wisp: Object.freeze({ tick: 'number', ballId: 'number', targetId: 'number', damage: 'number' }),
 
@@ -381,6 +391,14 @@ export const DAMAGE_KINDS = Object.freeze([
   'weather_hail',
   'weather_leaf',
   'weather_ram',
+  'train_car',
+  'cat_scratch',
+  'cat_shard',
+  'doll_shell',
+  'doll_mini',
+  'frog_splash',
+  'spider_silk',
+  'spider_net',
   'terrain_lava',
 ]);
 

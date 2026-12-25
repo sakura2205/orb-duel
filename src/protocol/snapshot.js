@@ -182,6 +182,11 @@ export const ROLE_TELEMETRY_FIELDS = Object.freeze({
   drum: Object.freeze({ kind: 'string', combo: 'number', castTicksRemaining: 'number' }),
   snow: Object.freeze({ kind: 'string', size: 'number', piles: 'number' }),
   weather: Object.freeze({ kind: 'string', weather: 'string', level: 'number', castTicksRemaining: 'number' }),
+  train: Object.freeze({ kind: 'string', cars: 'number', castTicksRemaining: 'number' }),
+  cat: Object.freeze({ kind: 'string', mood: 'string' }),
+  doll: Object.freeze({ kind: 'string', layers: 'number', castTicksRemaining: 'number' }),
+  frog: Object.freeze({ kind: 'string', chain: 'number', airTicks: 'number', castTicksRemaining: 'number' }),
+  spider: Object.freeze({ kind: 'string', threads: 'number', nets: 'number' }),
   ghost: Object.freeze({ kind: 'string', phaseTicksRemaining: 'number', castTicksRemaining: 'number' }),
 });
 

@@ -69,6 +69,7 @@ function buildEchoPath(savedPath, fromX, fromY, toX, toY) {
 const HEAVY_ACTIONS = new Set([
   'burst', 'tear', 'detonate', 'giant_pop', 'red', 'puffer_blast', 'fire', 'mine',
   'dud_blast', 'black', 'dry', 'feast', 'boom', 'smash',
+  'crash', 'smash_vase', 'snap',
 ]);
 
 export class ClientVfxStore {
@@ -1026,7 +1027,12 @@ export class ClientVfxStore {
         case EVENT_TYPES.CHEF_COOK:
         case EVENT_TYPES.DRUM_BEAT:
         case EVENT_TYPES.SNOW_ROLL:
-        case EVENT_TYPES.WEATHER_SHIFT: {
+        case EVENT_TYPES.WEATHER_SHIFT:
+        case EVENT_TYPES.TRAIN_RUN:
+        case EVENT_TYPES.CAT_MOOD:
+        case EVENT_TYPES.DOLL_SPLIT:
+        case EVENT_TYPES.FROG_LEAP:
+        case EVENT_TYPES.SPIDER_WEB: {
           const labels = {
             shoot: '缝针', pin: '钉墙', cut: '切割',
             stance: '蓄势', grab: '抓取', throw: '甩出', slam: '砸墙', crash: '撞击',
@@ -1046,6 +1052,11 @@ export class ClientVfxStore {
             feast: '大餐', heal: '鲜汤', shield: '硬壳', spray: '喷火', boom: '炸锅',
             frenzy: '狂热', miss: '乱拍',
             giant: '滚满', smash: '碾压',
+            'train_run:lay': '铺轨', 'train_run:depart': '发车', 'train_run:crash': '撞飞', 'train_run:ride': '搭车',
+            'cat_mood:nap': '睡觉', 'cat_mood:vase': '推瓶', 'cat_mood:frenzy': '炸毛', 'cat_mood:purr': '撸猫', 'cat_mood:grumpy': '挨挠',
+            'doll_split:shed_shell': '脱壳', 'doll_split:dodge': '闪开',
+            'frog_leap:chain': '连跳', 'frog_leap:splash': '',
+            'spider_web:close': '围网', 'spider_web:snap': '收网',
             rain: '暴雨', gale: '大风', storm: '雷雨', rainbow: '彩虹', tailwind: '顺风',
           };
           const colorByType = {
@@ -1071,6 +1082,11 @@ export class ClientVfxStore {
             [EVENT_TYPES.DRUM_BEAT]: accentOf('drum'),
             [EVENT_TYPES.SNOW_ROLL]: accentOf('snow'),
             [EVENT_TYPES.WEATHER_SHIFT]: accentOf('weather'),
+            [EVENT_TYPES.TRAIN_RUN]: accentOf('train'),
+            [EVENT_TYPES.CAT_MOOD]: accentOf('cat'),
+            [EVENT_TYPES.DOLL_SPLIT]: accentOf('doll'),
+            [EVENT_TYPES.FROG_LEAP]: accentOf('frog'),
+            [EVENT_TYPES.SPIDER_WEB]: accentOf('spider'),
           };
           const color = colorByType[e.type] ?? '#ffffff';
           const decreeLabels = { no_wall: '禁撞墙', no_cast: '禁技能', no_touch: '禁碰人' };

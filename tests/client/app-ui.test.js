@@ -490,7 +490,7 @@ test('mountApp 完整端到端流程：惰性肖像、HUD、选角、尺寸对�
     // 4. 打开 #options：惰性生成全部 27 角色肖像 + 启动独立预览引擎
     root.getElementById('settings').onclick();
     assert.equal(root.getElementById('options').open, true);
-    assert.equal(root._getCreatedPortraitCanvases(), 49, 'lazy portraits rendered on #options open');
+    assert.equal(root._getCreatedPortraitCanvases(), 54, 'lazy portraits rendered on #options open');
     assert.ok(scenarioEngineCalls >= 1);
     assert.match(root.getElementById('detail').innerHTML, /阶段一/);
     assert.equal(root.getElementById('demo-tip').textContent, 'sword 提示一');
