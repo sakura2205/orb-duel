@@ -79,13 +79,13 @@ test('裁判：禁止碰人对任意席位生效，每次新接触判一次', ()
   assert.equal(cardsFor(['referee', 'time'], [{ x: 300 }, { x: 700 }]), 0, '没碰人不判罚');
 });
 
-test('垂钓者：随机抛竿漂浮 4.5 秒（540 tick）、咬钩猛拽 13 伤、空军随机钓起河豚/锦鲤/破靴子', () => {
-  // 1. 抛竿落点随机且鱼钩漂浮正好 4.5 秒（540 tick）
+test('垂钓者：随机抛竿漂浮 2.5 秒（300 tick）、咬钩猛拽 13 伤、空军随机钓起河豚/锦鲤/破靴子', () => {
+  // 1. 抛竿落点随机且鱼钩漂浮正好 2.5 秒（300 tick）
   const castEngine = MatchEngine.createScenarioEngine('angler:0', { seed: 101 });
   const castRes = runTicks(castEngine, 40);
   assert.ok(castRes.events.some((e) => e.type === 'angler_hook' && e.action === 'cast'));
   assert.equal(castRes.snapshot.balls[0].telemetry.hookActive, true);
-  assert.ok(castRes.snapshot.balls[0].telemetry.hookTicks > 520, '鱼钩应漂浮 4.5 秒（540 tick）');
+  assert.ok(castRes.snapshot.balls[0].telemetry.hookTicks > 280, '鱼钩应漂浮 2.5 秒（300 tick）');
 
   // 2. 敌人撞上浮漂咬钩：猛拽向垂钓者并受 13 点伤害
   const biteEngine = MatchEngine.createScenarioEngine('angler:1', { seed: 102 });

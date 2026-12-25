@@ -150,7 +150,7 @@ export const plugin = Object.freeze({
   drawEntity(ctx, { ball, snapshot, time = 0 }) {
     const rs = ball.roleState;
     if (rs.hook) {
-      const rem = Math.max(0, Math.min(1, (rs.hook.endTick - snapshot.tick) / 540));
+      const rem = Math.max(0, Math.min(1, (rs.hook.endTick - snapshot.tick) / (rs.hook.endTick - rs.hook.born)));
       drawBobber(ctx, rs.hook.x, rs.hook.y, time, rem);
     }
     for (const puffer of rs.puffers ?? []) {
