@@ -195,6 +195,8 @@ function buildAll27BallsSnapshot(mode = 'running') {
     paint: { kind: 'paint', fillPercent: 60, castTicksRemaining: 120 },
     chef: { kind: 'chef', ingredients: 2, cooking: false },
     drum: { kind: 'drum', combo: 3, castTicksRemaining: 60 },
+    snow: { kind: 'snow', size: 6, piles: 3 },
+    weather: { kind: 'weather', weather: 'storm', level: 3, castTicksRemaining: 240 },
     ghost: { kind: 'ghost', phaseTicksRemaining: 180, castTicksRemaining: 0 },
   };
 
@@ -401,6 +403,8 @@ function buildAll80ProtocolEvents() {
     paint_splat: { tick, ballId: 45, action: 'dry', x: 400, y: 200 },
     chef_cook: { tick, ballId: 46, action: 'feast', x: 400, y: 200 },
     drum_beat: { tick, ballId: 47, action: 'beat', x: 400, y: 200 },
+    snow_roll: { tick, ballId: 48, action: 'smash', x: 400, y: 200 },
+    weather_shift: { tick, ballId: 49, action: 'storm', x: 400, y: 200 },
     ghost_phase: { tick, ballId: 25, durationTicks: 300 },
     ghost_wisp: { tick, ballId: 25, targetId: 1, damage: 13 },
     wind_wall_slam: { tick, ballId: 1, ownerId: 10, x: 28, y: 200, normalX: 1, normalY: 0, damage: 9, isPrimary: true },
@@ -638,7 +642,7 @@ test('PortraitCache 按需惰性渲染全部 27 角色肖像并使用 plugin.por
     assert.match(html, /<img class="art" alt="" src="data:image\/png;base64,/);
     assert.equal(cache.has(meta.key), true);
   }
-  assert.equal(createdCanvases, 47);
+  assert.equal(createdCanvases, 49);
 });
 
 test('label 在 save/restore 回滚 ctx.font 后仍无条件重设字体（防 HP 数字缩成 10px 回归）', () => {

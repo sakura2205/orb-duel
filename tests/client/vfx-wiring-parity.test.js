@@ -179,8 +179,8 @@ test('潮汐师水带起伏，高光和水珠沿弧移动，暂停时保持同�
   }
 });
 
-test('all 47 roles draw upright HP at a nonzero insignia rotation phase', () => {
-  assert.equal(ROLE_CATALOG.length, 47);
+test('all 49 roles draw upright HP at a nonzero insignia rotation phase', () => {
+  assert.equal(ROLE_CATALOG.length, 49);
   for (const { key } of ROLE_CATALOG) {
     const snapshot = MatchEngine.createScenarioEngine(`${key}:0`).snapshot();
     const ball = snapshot.balls[0];
@@ -522,9 +522,9 @@ test('picker demos stage real ghost wisps, vampire mimic healing and guaranteed 
   assert.equal(play('mirror:3').until('mirror_swap').ballId, 1);
 });
 
-test('all 165 previews have deterministic staging and deliver initial events exactly once', () => {
+test('all 171 previews have deterministic staging and deliver initial events exactly once', () => {
   const scenarios = ROLE_CATALOG.flatMap((role) => listScenarios(role.key));
-  assert.equal(scenarios.length, 165);
+  assert.equal(scenarios.length, 171);
   for (const { id } of scenarios) {
     const engine = MatchEngine.createScenarioEngine(id);
     const other = MatchEngine.createScenarioEngine(id, { seed: 42 });

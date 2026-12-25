@@ -47,6 +47,8 @@ import cue from './cue.js';
 import paint from './paint.js';
 import chef from './chef.js';
 import drum from './drum.js';
+import snow from './snow.js';
+import weather from './weather.js';
 import ghost from './ghost.js';
 
 const ALL_PLUGINS = [
@@ -97,6 +99,8 @@ const ALL_PLUGINS = [
   paint,
   chef,
   drum,
+  snow,
+  weather,
 ];
 
 const byKey = {};

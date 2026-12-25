@@ -105,6 +105,8 @@ export const EVENT_TYPES = Object.freeze({
   PAINT_SPLAT: 'paint_splat',
   CHEF_COOK: 'chef_cook',
   DRUM_BEAT: 'drum_beat',
+  SNOW_ROLL: 'snow_roll',
+  WEATHER_SHIFT: 'weather_shift',
   GHOST_PHASE: 'ghost_phase',
   GHOST_WISP: 'ghost_wisp',
 
@@ -267,6 +269,8 @@ export const EVENT_PAYLOAD_FIELDS = Object.freeze({
   paint_splat: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   chef_cook: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   drum_beat: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  snow_roll: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  weather_shift: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   ghost_phase: Object.freeze({ tick: 'number', ballId: 'number', durationTicks: 'number' }),
   ghost_wisp: Object.freeze({ tick: 'number', ballId: 'number', targetId: 'number', damage: 'number' }),
 
@@ -372,6 +376,11 @@ export const DAMAGE_KINDS = Object.freeze([
   'chef_flame',
   'chef_boom',
   'drum_wave',
+  'snow_smash',
+  'weather_bolt',
+  'weather_hail',
+  'weather_leaf',
+  'weather_ram',
   'terrain_lava',
 ]);
 

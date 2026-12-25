@@ -99,6 +99,32 @@ test('烟花师：同一朵最多命中同一敌人 3 次，目标在花外不�
   assert.equal(damages(missed, 'firework_spark').length, 0);
 });
 
+test('烟花师：空一轮运气加两成半，打中后重置；运气满时有一枚飞向敌人附近，但不保证打中', () => {
+  const launch = (seed, state) => {
+    const engine = new MatchEngine({ seed, width: 1000, height: 520, seats: [{ roleKey: 'firework' }, { roleKey: 'sword' }] });
+    engine.dispatch({ type: 'start' });
+    const saved = engine.exportState();
+    Object.assign(saved.balls[0].roleState, { age: 299, ...state });
+    engine.importState(saved);
+    return { engine, balls: engine.step(1).snapshot.balls };
+  };
+  const luckOf = (state) => launch(1, state).balls[0].roleState.luck;
+  assert.equal(luckOf({ luck: 0, hasScored: false }), 0.25);
+  assert.equal(luckOf({ luck: 1, hasScored: false }), 1);
+  assert.equal(luckOf({ luck: 0.75, hasScored: true }), 0);
+
+  let near = 0;
+  let missed = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const { engine, balls: [me, foe] } = launch(seed, { luck: 1, hasScored: false });
+    const [{ vx, vy, fuseTicks, x, y }] = me.roleState.rockets;
+    if (Math.hypot(x + (vx * fuseTicks) / 120 - foe.x, y + (vy * fuseTicks) / 120 - foe.y) <= 130) near += 1;
+    if (!engine.step(280).events.some((e) => e.type === 'skill_hit' && e.kind === 'firework_spark')) missed += 1;
+  }
+  assert.ok(near >= 22, `只有 ${near} 次飞向敌人附近`);
+  assert.ok(missed > 0, '仍然可以躲开');
+});
+
 test('烟花师：哑弹被踩中爆炸扣 14，没人碰就自行消失', () => {
   const stepped = play('firework:2', null, 7, 200);
   assert.deepEqual(damages(stepped, 'firework_dud').map((e) => e.amount), [14]);

@@ -180,6 +180,8 @@ export const ROLE_TELEMETRY_FIELDS = Object.freeze({
   paint: Object.freeze({ kind: 'string', fillPercent: 'number', castTicksRemaining: 'number' }),
   chef: Object.freeze({ kind: 'string', ingredients: 'number', cooking: 'boolean' }),
   drum: Object.freeze({ kind: 'string', combo: 'number', castTicksRemaining: 'number' }),
+  snow: Object.freeze({ kind: 'string', size: 'number', piles: 'number' }),
+  weather: Object.freeze({ kind: 'string', weather: 'string', level: 'number', castTicksRemaining: 'number' }),
   ghost: Object.freeze({ kind: 'string', phaseTicksRemaining: 'number', castTicksRemaining: 'number' }),
 });
 

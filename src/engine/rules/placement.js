@@ -1,5 +1,6 @@
 // 随机落点：在场地里找一块避开边框、障碍、熔岩与传送门的空地。
 import { isInside } from './arena.js';
+import { enemiesOf } from './targeting.js';
 import { isClear } from './terrain.js';
 
 const ATTEMPTS = 12;
@@ -24,6 +25,17 @@ export function randomSpot({ rng, state }, margin, clearance = margin) {
     if (isOpenSpot(state, spot, margin, clearance)) return spot;
   }
   return null;
+}
+
+/** 随机一名敌人附近 spread 以内的落点，方向与远近随机；落到场外或障碍上时返回 null。 */
+export function spotNearEnemy(ctx, ball, spread, margin) {
+  const enemies = enemiesOf(ball, ctx.state);
+  if (!enemies.length) return null;
+  const { x, y } = ctx.pickRandom(enemies);
+  const angle = ctx.rng.next() * Math.PI * 2;
+  const offset = ctx.rng.next() * spread;
+  const spot = { x: x + Math.cos(angle) * offset, y: y + Math.sin(angle) * offset };
+  return isOpenSpot(ctx.state, spot, margin, 0) ? spot : null;
 }
 
 /** 按场地大小换算同时存在的物件数量，大场地不至于太稀疏。 */
