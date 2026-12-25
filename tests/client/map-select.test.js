@@ -1,8 +1,9 @@
 // 设置弹窗：地图选择、随机地图与道具开关进入下一局配置。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAP_CATALOG } from '../../src/config/maps.js';
+import { MAP_BY_KEY, MAP_CATALOG, TERRAIN_CATALOG } from '../../src/config/maps.js';
 import { MapSelect } from '../../src/client/ui/map-select.js';
+import { RulesView } from '../../src/client/ui/rules.js';
 import { SettingsView } from '../../src/client/ui/settings.js';
 
 function createRoot() {
@@ -19,6 +20,7 @@ function createRoot() {
       },
     },
     'map-note': {},
+    'map-legend': {},
     'items-note': {},
     'picker-settings': {},
     'items-toggle': { checked: false },
@@ -38,8 +40,33 @@ test('列出全部地图与随机项，点选后更新说明和选角页按钮',
   assert.deepEqual(settings.getMatchOptions(), { width: 1000, height: 520, mapKey: 'volcano', items: true });
   assert.deepEqual(buttons.filter((b) => b.attrs['aria-pressed'] === 'true').map((b) => b.dataset.map), ['volcano']);
   assert.match(elements['map-note'].textContent, /熔岩/);
+  assert.match(elements['map-legend'].innerHTML, /石柱.*熔岩.*每 0\.5 秒受 3 点伤害/);
+  assert.doesNotMatch(elements['map-legend'].innerHTML, /冰面/);
   assert.equal(elements['picker-settings'].textContent, '地图：熔岩 · 设置');
   assert.match(elements['items-note'].textContent, /护盾.*疾速/);
+});
+
+test('空场没有地形图例，随机列出全部地形；每种地形都有说明', () => {
+  const { root, elements, click } = createRoot();
+  new MapSelect({ root });
+  assert.equal(elements['map-legend'].innerHTML, '');
+  assert.equal(elements['map-note'].textContent, MAP_BY_KEY.classic.description);
+  click('random');
+  for (const { name } of TERRAIN_CATALOG) assert.ok(elements['map-legend'].innerHTML.includes(name));
+  const used = new Set(MAP_CATALOG.flatMap((map) => map.terrain.map((item) => item.kind)));
+  assert.deepEqual([...used].sort(), TERRAIN_CATALOG.map((terrain) => terrain.kind).sort());
+});
+
+test('对战「?」弹窗说明当前地图与场上角色', () => {
+  const elements = Object.fromEntries(
+    ['rules', 'role-list', 'rules-map-name', 'rules-map-note', 'rules-map-legend'].map((id) => [id, {}]),
+  );
+  const rules = new RulesView({ root: { getElementById: (id) => elements[id] ?? null } });
+  rules.open({ mapKey: 'factory', balls: [{ roleKey: 'sword' }, { roleKey: 'sword' }] });
+  assert.equal(elements['rules-map-name'].textContent, '地图：传送带');
+  assert.match(elements['rules-map-legend'].innerHTML, /断墙.*传送带/);
+  assert.equal(elements['role-list'].innerHTML.match(/剑客　/g).length, 1);
+  assert.equal(elements.rules.open, true);
 });
 
 test('随机地图每局重新抽取，且不会抽到空场', () => {

@@ -291,7 +291,7 @@ function createMockRoot(ctxFactory) {
   const options = register.add('dialog', 'options');
   const rules = register.add('dialog', 'rules');
   rules._h2 = createMockElement('h2', '', hook);
-  rules._h2.textContent = '本场角色技能';
+  rules._h2.textContent = '本场说明';
   register.add('div', 'role-list');
   register.add('div', 'seats');
   register.add('div', 'cards');

@@ -9,6 +9,19 @@ export const DEFAULT_MAP_KEY = 'classic';
 /** 断墙的半厚（逻辑像素），不随场地缩放。 */
 const WALL_HALF_THICKNESS = 10;
 
+/** 地形种类的名称与效果说明；数值以 engine/rules/terrain.js 的结算为准。 */
+export const TERRAIN_CATALOG = Object.freeze([
+  { kind: 'pillar', name: '石柱', description: '撞上就弹开，算一次撞墙，能触发撞墙技能。' },
+  { kind: 'wall', name: '断墙', description: '撞上就弹开，算一次撞墙，能触发撞墙技能。' },
+  { kind: 'bumper', name: '弹簧柱', description: '撞上会加速弹飞，方向随机偏转，也算一次撞墙。' },
+  { kind: 'ice', name: '冰面', description: '在上面移动加快 30%。' },
+  { kind: 'swamp', name: '泥潭', description: '在里面移动减慢 40%。' },
+  { kind: 'lava', name: '熔岩', description: '停在里面每 0.5 秒受 3 点伤害，护盾可以抵挡。' },
+  { kind: 'belt', name: '传送带', description: '把上面的球往箭头方向带。' },
+].map(Object.freeze));
+
+export const TERRAIN_NOTE = '技能弹体从地形上方飞过，虚化或潜水中的球不受地形影响。';
+
 export const MAP_CATALOG = Object.freeze([
   {
     key: 'classic',
@@ -19,7 +32,7 @@ export const MAP_CATALOG = Object.freeze([
   {
     key: 'pillars',
     name: '石柱阵',
-    description: '五根石柱挡路，撞上会像撞墙一样弹开。',
+    description: '中央一根大石柱，四角各一根小石柱，撞墙次数大增。',
     terrain: [
       { kind: 'pillar', x: 0.5, y: 0.5, r: 0.085 },
       { kind: 'pillar', x: 0.24, y: 0.29, r: 0.055 },
@@ -31,7 +44,7 @@ export const MAP_CATALOG = Object.freeze([
   {
     key: 'maze',
     name: '断墙',
-    description: '四面断墙围成风车，路线总被打断。',
+    description: '四面断墙围成风车，路线总被打断，直线冲锋很难。',
     terrain: [
       { kind: 'wall', x: 0.3, y: 0.38, axis: 'y', half: 0.14 },
       { kind: 'wall', x: 0.62, y: 0.27, axis: 'x', half: 0.1 },
@@ -42,7 +55,7 @@ export const MAP_CATALOG = Object.freeze([
   {
     key: 'ice',
     name: '冰原',
-    description: '冰面上移动加快 30%，中间立着两根石柱。',
+    description: '左右两大片冰面，中间立着两根石柱，全场节奏更快。',
     terrain: [
       { kind: 'ice', x: 0.24, y: 0.5, r: 0.32 },
       { kind: 'ice', x: 0.76, y: 0.5, r: 0.32 },
@@ -53,7 +66,7 @@ export const MAP_CATALOG = Object.freeze([
   {
     key: 'swamp',
     name: '沼泽',
-    description: '泥潭里移动减慢 40%，容易被堵住。',
+    description: '三片泥潭和一根石柱，陷进泥潭的球更难躲开技能。',
     terrain: [
       { kind: 'swamp', x: 0.22, y: 0.34, r: 0.22 },
       { kind: 'swamp', x: 0.74, y: 0.68, r: 0.25 },
@@ -64,7 +77,7 @@ export const MAP_CATALOG = Object.freeze([
   {
     key: 'volcano',
     name: '熔岩',
-    description: '停在熔岩里每 0.5 秒扣 3 点生命，护盾可以抵挡。',
+    description: '中央一大片熔岩，两角各一小片，停留越久伤得越重。',
     terrain: [
       { kind: 'lava', x: 0.5, y: 0.5, r: 0.17 },
       { kind: 'lava', x: 0.18, y: 0.76, r: 0.12 },
@@ -76,7 +89,7 @@ export const MAP_CATALOG = Object.freeze([
   {
     key: 'pinball',
     name: '弹珠台',
-    description: '撞上弹簧柱会加速弹飞，弹出方向随机偏转。',
+    description: '四根弹簧柱围成菱形，球会被弹来弹去，去向难料。',
     terrain: [
       { kind: 'bumper', x: 0.5, y: 0.26, r: 0.065 },
       { kind: 'bumper', x: 0.5, y: 0.74, r: 0.065 },
@@ -87,7 +100,7 @@ export const MAP_CATALOG = Object.freeze([
   {
     key: 'factory',
     name: '传送带',
-    description: '上下两条传送带方向相反，会把经过的球带走。',
+    description: '上下两条传送带方向相反，中间隔着一道断墙。',
     terrain: [
       { kind: 'belt', x: 0.5, y: 0.2, halfX: 0.38, halfY: 0.11, dir: 1 },
       { kind: 'belt', x: 0.5, y: 0.8, halfX: 0.38, halfY: 0.11, dir: -1 },

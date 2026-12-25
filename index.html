@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="./styles/base.css?v=a78fc2c0f7aa" />
     <link rel="stylesheet" href="./styles/arena.css?v=52921f327f4c" />
     <link rel="stylesheet" href="./styles/picker.css?v=ae6394b13ca3" />
-    <link rel="stylesheet" href="./styles/rules.css?v=490bfa014ba3" />
+    <link rel="stylesheet" href="./styles/rules.css?v=9cdad54d5123" />
     <link rel="stylesheet" href="./styles/settings.css?v=d404b6732099" />
     <link rel="stylesheet" href="./styles/title.css?v=f5e019e21165" />
   </head>
@@ -66,7 +66,7 @@
             </svg>
             <span class="hide">再来一局</span>
           </button>
-          <button id="help" title="本场角色技能" class="icon">?</button>
+          <button id="help" title="本场说明" class="icon">?</button>
         </div>
         <button id="play"></button>
         <label id="speed">
@@ -133,6 +133,7 @@
         <h3>地图</h3>
         <div id="maps" role="group" aria-label="地图"></div>
         <p id="map-note" aria-live="polite"></p>
+        <ul id="map-legend" class="map-legend"></ul>
         <label class="check"><input type="checkbox" id="items-toggle" /> 随机道具</label>
         <p id="items-note"></p>
       </section>
@@ -160,14 +161,21 @@
       <button data-close type="button" class="primary">完成</button>
     </dialog>
     <dialog id="rules">
-      <h2>本场角色技能</h2>
-      <p>
-        <b style="color: white">碰撞</b>
-        　每次相撞，双方各扣 1
-        点生命，穿透护盾。贴在一起只算一次，分开再撞才会重新扣血。
-      </p>
-      <div id="role-list"></div>
-      <p>支持 2～8 球自由混战，最后存活者获胜。空格键可暂停或继续。</p>
+      <h2>本场说明</h2>
+      <div class="rules-body">
+        <p>
+          <b style="color: white">碰撞</b>
+          　每次相撞，双方各扣 1
+          点生命，穿透护盾。贴在一起只算一次，分开再撞才会重新扣血。
+        </p>
+        <section class="rules-map">
+          <h3 id="rules-map-name"></h3>
+          <p id="rules-map-note"></p>
+          <ul id="rules-map-legend" class="map-legend"></ul>
+        </section>
+        <div id="role-list"></div>
+        <p>支持 2～8 球自由混战，最后存活者获胜。空格键可暂停或继续。</p>
+      </div>
       <button class="primary" data-close>知道了</button>
     </dialog>
     <script type="importmap">{
@@ -233,16 +241,17 @@
         "./src/client/roles/time.js": "./src/client/roles/time.js?v=36bda98f4f83",
         "./src/client/roles/vampire.js": "./src/client/roles/vampire.js?v=fb34d8363323",
         "./src/client/roles/wind.js": "./src/client/roles/wind.js?v=d0abbec04ba6",
-        "./src/client/runtime/controller.js": "./src/client/runtime/controller.js?v=f5a2330b086c",
+        "./src/client/runtime/controller.js": "./src/client/runtime/controller.js?v=56348a025bc7",
         "./src/client/runtime/random-roster.js": "./src/client/runtime/random-roster.js?v=1227b8d7a5b1",
         "./src/client/ui/ability-radar.js": "./src/client/ui/ability-radar.js?v=f89b273eb965",
-        "./src/client/ui/controls.js": "./src/client/ui/controls.js?v=08271310fc44",
+        "./src/client/ui/controls.js": "./src/client/ui/controls.js?v=fc4e15ac65a7",
         "./src/client/ui/hud.js": "./src/client/ui/hud.js?v=24826719ddde",
-        "./src/client/ui/map-select.js": "./src/client/ui/map-select.js?v=8d3fede1bfbc",
+        "./src/client/ui/map-guide.js": "./src/client/ui/map-guide.js?v=91c20406d65d",
+        "./src/client/ui/map-select.js": "./src/client/ui/map-select.js?v=1724b8c62f65",
         "./src/client/ui/match-menu.js": "./src/client/ui/match-menu.js?v=774bfff6f574",
         "./src/client/ui/menu-buttons.js": "./src/client/ui/menu-buttons.js?v=ed2259c39228",
         "./src/client/ui/picker.js": "./src/client/ui/picker.js?v=2915edd24e08",
-        "./src/client/ui/rules.js": "./src/client/ui/rules.js?v=6d23b8a28853",
+        "./src/client/ui/rules.js": "./src/client/ui/rules.js?v=ce96606506f7",
         "./src/client/ui/settings.js": "./src/client/ui/settings.js?v=7ad5da4a73b9",
         "./src/client/ui/title.js": "./src/client/ui/title.js?v=6c6b4d09da67",
         "./src/client/vfx/store.js": "./src/client/vfx/store.js?v=04ba56d296d0",
@@ -251,7 +260,7 @@
         "./src/config/catalog.js": "./src/config/catalog.js?v=736bef072592",
         "./src/config/constants.js": "./src/config/constants.js?v=b67002705371",
         "./src/config/items.js": "./src/config/items.js?v=48166f6b8b2b",
-        "./src/config/maps.js": "./src/config/maps.js?v=23f5bd7f85c0",
+        "./src/config/maps.js": "./src/config/maps.js?v=28a566175ea7",
         "./src/engine/MatchEngine.js": "./src/engine/MatchEngine.js?v=43cb5358f31a",
         "./src/engine/context.js": "./src/engine/context.js?v=9b3f7ddc3951",
         "./src/engine/pipeline/collisions.js": "./src/engine/pipeline/collisions.js?v=67f16a094089",
@@ -378,16 +387,17 @@
     <link rel="modulepreload" href="./src/client/roles/time.js?v=36bda98f4f83" />
     <link rel="modulepreload" href="./src/client/roles/vampire.js?v=fb34d8363323" />
     <link rel="modulepreload" href="./src/client/roles/wind.js?v=d0abbec04ba6" />
-    <link rel="modulepreload" href="./src/client/runtime/controller.js?v=f5a2330b086c" />
+    <link rel="modulepreload" href="./src/client/runtime/controller.js?v=56348a025bc7" />
     <link rel="modulepreload" href="./src/client/runtime/random-roster.js?v=1227b8d7a5b1" />
     <link rel="modulepreload" href="./src/client/ui/ability-radar.js?v=f89b273eb965" />
-    <link rel="modulepreload" href="./src/client/ui/controls.js?v=08271310fc44" />
+    <link rel="modulepreload" href="./src/client/ui/controls.js?v=fc4e15ac65a7" />
     <link rel="modulepreload" href="./src/client/ui/hud.js?v=24826719ddde" />
-    <link rel="modulepreload" href="./src/client/ui/map-select.js?v=8d3fede1bfbc" />
+    <link rel="modulepreload" href="./src/client/ui/map-guide.js?v=91c20406d65d" />
+    <link rel="modulepreload" href="./src/client/ui/map-select.js?v=1724b8c62f65" />
     <link rel="modulepreload" href="./src/client/ui/match-menu.js?v=774bfff6f574" />
     <link rel="modulepreload" href="./src/client/ui/menu-buttons.js?v=ed2259c39228" />
     <link rel="modulepreload" href="./src/client/ui/picker.js?v=2915edd24e08" />
-    <link rel="modulepreload" href="./src/client/ui/rules.js?v=6d23b8a28853" />
+    <link rel="modulepreload" href="./src/client/ui/rules.js?v=ce96606506f7" />
     <link rel="modulepreload" href="./src/client/ui/settings.js?v=7ad5da4a73b9" />
     <link rel="modulepreload" href="./src/client/ui/title.js?v=6c6b4d09da67" />
     <link rel="modulepreload" href="./src/client/vfx/store.js?v=04ba56d296d0" />
@@ -396,7 +406,7 @@
     <link rel="modulepreload" href="./src/config/catalog.js?v=736bef072592" />
     <link rel="modulepreload" href="./src/config/constants.js?v=b67002705371" />
     <link rel="modulepreload" href="./src/config/items.js?v=48166f6b8b2b" />
-    <link rel="modulepreload" href="./src/config/maps.js?v=23f5bd7f85c0" />
+    <link rel="modulepreload" href="./src/config/maps.js?v=28a566175ea7" />
     <link rel="modulepreload" href="./src/engine/MatchEngine.js?v=43cb5358f31a" />
     <link rel="modulepreload" href="./src/engine/context.js?v=9b3f7ddc3951" />
     <link rel="modulepreload" href="./src/engine/pipeline/collisions.js?v=67f16a094089" />

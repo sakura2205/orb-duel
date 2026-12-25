@@ -1,7 +1,9 @@
 import { ROLE_BY_KEY } from '../../config/catalog.js';
+import { MAP_BY_KEY } from '../../config/maps.js';
 import { ROLE_PALETTE } from '../design/palette.js';
+import { renderMapGuide } from './map-guide.js';
 
-/** 本场说明：只列出当前场上角色的技能简介，全部角色见角色图鉴。 */
+/** 本场说明：当前地图的地形说明与场上角色的技能简介，全部角色见角色图鉴。 */
 export class RulesView {
   constructor({ root, palette = ROLE_PALETTE } = {}) {
     this.root = root ?? globalThis.document ?? null;
@@ -16,9 +18,10 @@ export class RulesView {
     return this.root?.getElementById?.(id) ?? null;
   }
 
-  /** @param {readonly string[]} roleKeys 场上角色，重复的只列一次。 */
-  open(roleKeys) {
-    this.#renderRoles([...new Set(roleKeys)]);
+  /** @param {{ mapKey: string, balls: readonly { roleKey: string }[] }} snapshot 重复的角色只列一次。 */
+  open({ mapKey, balls }) {
+    this.#renderMap(MAP_BY_KEY[mapKey]);
+    this.#renderRoles([...new Set(balls.map((ball) => ball.roleKey))]);
     const dialog = this.byId('rules');
     if (!dialog) return;
     if (typeof dialog.showModal === 'function') {
@@ -42,6 +45,12 @@ export class RulesView {
     const dialog = this.byId('rules');
     if (dialog) dialog.onclick = null;
     if (this.closeButton) this.closeButton.onclick = null;
+  }
+
+  #renderMap(map) {
+    const name = this.byId('rules-map-name');
+    if (name) name.textContent = `地图：${map.name}`;
+    renderMapGuide({ note: this.byId('rules-map-note'), legend: this.byId('rules-map-legend') }, map);
   }
 
   #renderRoles(roleKeys) {

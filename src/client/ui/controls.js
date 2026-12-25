@@ -62,7 +62,7 @@ export function bindAppControls({
 
   ensureAriaLabel(soundBtn, '音效');
   ensureAriaLabel(fullBtn, '全屏');
-  ensureAriaLabel(helpBtn, '本场角色技能');
+  ensureAriaLabel(helpBtn, '本场说明');
   ensureAriaLabel(menuBtn, '菜单');
   ensureAriaLabel(resetBtn, '重新开始');
   ensureAriaLabel(rematchBtn, '再来一局');
