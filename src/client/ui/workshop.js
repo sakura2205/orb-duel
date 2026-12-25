@@ -9,7 +9,7 @@ import { MapDraft } from './map-draft.js';
 import { drawTerrainIcon } from './map-guide.js';
 
 const FALLBACK_NAME = '未命名地图';
-const HINT = '拖动地形移动位置，拖白点改大小；拖黄点拉动边框的角。';
+const HINT = '拖动地形移动位置，拖白点改大小；拖黄点拉动边框的角。白色小球是对战中的实际大小，可以拖去比一比。';
 const PEN_HINTS = Object.freeze({
   pen: '按住随手画，线条会自动变顺滑。',
   line: '按住拖出一条直线，接近水平或垂直时自动对正。',
@@ -50,6 +50,8 @@ export class WorkshopView {
     /** 已选中、等待点击场地放下的地形种类。 */
     this.tool = null;
     this.drag = null;
+    /** 参考小球的位置；只显示在工坊里，不属于地图。 */
+    this.ball = { x: 0, y: 0 };
     /** 正在手绘的边框与所用的笔；没有在画时为 null。 */
     this.sketch = null;
     this.pen = null;
@@ -71,6 +73,7 @@ export class WorkshopView {
     this.sketch = null;
     this.pen = null;
     this.use = false;
+    this.ball = { x: map.width / 2, y: map.height / 2 };
     const name = this.byId('workshop-name');
     if (name) name.value = map.name;
     this.byId('workshop')?.showModal?.();
@@ -91,10 +94,17 @@ export class WorkshopView {
 
   #refresh(notice = '') {
     this.problem = this.inspectMap(this.draft.map);
+    this.#moveBall(this.ball.x, this.ball.y);
     this.#syncControls();
     this.#showStatus(notice);
     this.view = null;
     this.#draw();
+  }
+
+  /** 参考小球不离开场地的外接矩形，免得改小场地后找不到。 */
+  #moveBall(x, y) {
+    const { width, height } = this.draft.map;
+    this.ball = { x: Math.min(width, Math.max(0, x)), y: Math.min(height, Math.max(0, y)) };
   }
 
   #showStatus(notice = '') {
@@ -177,10 +187,11 @@ export class WorkshopView {
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
     this.view ??= fitView(this.draft.map, clientWidth, clientHeight);
     if (this.sketch) {
-      drawSketch(this.ctx, { map: this.draft.map, sketch: this.sketch }, { view: this.view, ratio });
+      drawSketch(this.ctx, { map: this.draft.map, ball: this.ball, sketch: this.sketch }, { view: this.view, ratio });
       return;
     }
-    drawWorkshop(this.ctx, this.draft, { view: this.view, ratio, problem: this.drag ? null : this.problem });
+    const { map, item } = this.draft;
+    drawWorkshop(this.ctx, { map, item, ball: this.ball }, { view: this.view, ratio, problem: this.drag ? null : this.problem });
   }
 
   #pointOf(event) {
@@ -205,12 +216,12 @@ export class WorkshopView {
       else this.#showStatus(full ? `最多放 ${CUSTOM_TERRAIN_MAX} 块地形。` : '要放在边框里面。');
       return;
     }
-    const hit = hitTest(draft, point, this.view.zoom);
+    const hit = hitTest({ map: draft.map, item: draft.item, ball: this.ball }, point, this.view.zoom);
     if (hit?.type === 'item') draft.selected = hit.index;
     else if (!hit) draft.selected = null;
     if (hit) {
-      const { item } = draft;
-      this.drag = { ...hit, offsetX: item ? item.x - point.x : 0, offsetY: item ? item.y - point.y : 0 };
+      const held = hit.type === 'ball' ? this.ball : draft.item;
+      this.drag = { ...hit, offsetX: held ? held.x - point.x : 0, offsetY: held ? held.y - point.y : 0 };
       this.canvas.setPointerCapture?.(event.pointerId);
     }
     this.#syncControls();
@@ -225,6 +236,7 @@ export class WorkshopView {
     else if (drag.type === 'bend') this.sketch.bendTo(point);
     else if (drag.type === 'corner') draft.moveCorner(drag.index, point.x, point.y);
     else if (drag.type === 'size') draft.setField(drag.field, sizeAt(draft.item, drag.field, point));
+    else if (drag.type === 'ball') this.#moveBall(point.x + drag.offsetX, point.y + drag.offsetY);
     else draft.moveItem(point.x + drag.offsetX, point.y + drag.offsetY);
     if (!this.sketch) this.#syncControls();
     this.#draw();
