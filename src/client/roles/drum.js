@@ -1,3 +1,4 @@
+import { noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, line, ring } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
@@ -23,8 +24,18 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.5, offsetX: 160, offsetY: 168 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 180, to: 90, len: 0.12, vol: 0.08, type: 'sine' })]),
-    cast: Object.freeze({ baseHz: 130, mult: 0.5, waveform: 'triangle' }),
+    bounce: Object.freeze([tone(180, 90, 0.12, 0.08)]),
+    skills: Object.freeze({
+      'drum_beat:beat': Object.freeze([tone(150, 48, 0.28, 0.24), noise(2600, 900, 0.05, 0.09)]),
+      'drum_beat:frenzy': Object.freeze([
+        ...[260, 230, 200, 170].map((hz, i) => tone(hz, hz / 2, 0.12, 0.13, 'triangle', i * 0.08)),
+      ]),
+      'drum_beat:miss': Object.freeze([
+        tone(210, 150, 0.12, 0.08, 'square'),
+        noise(1800, 1200, 0.05, 0.08, 0.1),
+      ]),
+      'skill_hit:drum_wave': Object.freeze([tone(240, 120, 0.1, 0.08, 'triangle')]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

@@ -1,8 +1,7 @@
+import { noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, ring } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
-
-const BASE_HZ = 126;
 
 export const plugin = Object.freeze({
   roleKey: 'plague',
@@ -10,10 +9,19 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.88, offsetX: 160, offsetY: 160 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: BASE_HZ * 1.4, to: BASE_HZ, len: 0.11, vol: 0.075, type: 'sine' }),
-    ]),
-    cast: Object.freeze({ baseHz: BASE_HZ, mult: 2.3, waveform: 'triangle' }),
+    bounce: Object.freeze([tone(180, 110, 0.14, 0.07), tone(250, 360, 0.05, 0.04, 'sine', 0.06)]),
+    skills: Object.freeze({
+      plague_infect: Object.freeze([
+        tone(160, 320, 0.1, 0.1),
+        tone(140, 300, 0.1, 0.1, 'sine', 0.09),
+        tone(190, 420, 0.12, 0.09, 'sine', 0.18),
+      ]),
+      plague_mutate: Object.freeze([
+        tone(126, 52, 0.4, 0.12, 'sawtooth'),
+        tone(133, 55, 0.4, 0.09, 'sawtooth'),
+        noise(700, 260, 0.3, 0.1),
+      ]),
+    }),
   }),
 
   formatTelemetry(telemetry) {

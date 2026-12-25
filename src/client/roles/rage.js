@@ -1,8 +1,7 @@
+import { noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, ring, poly } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
-
-const BASE_HZ = 110;
 
 export const plugin = Object.freeze({
   roleKey: 'rage',
@@ -10,10 +9,19 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.88, offsetX: 160, offsetY: 160 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: BASE_HZ * 1.4, to: BASE_HZ, len: 0.11, vol: 0.075, type: 'sine' }),
-    ]),
-    cast: Object.freeze({ baseHz: BASE_HZ, mult: 2.3, waveform: 'triangle' }),
+    bounce: Object.freeze([tone(140, 85, 0.13, 0.07, 'sawtooth')]),
+    skills: Object.freeze({
+      rage_charge: Object.freeze([
+        tone(110, 253, 0.3, 0.12, 'sawtooth'),
+        tone(116, 266, 0.3, 0.09, 'sawtooth'),
+      ]),
+      rage_slash: Object.freeze([noise(2200, 145, 0.17, 0.16), tone(260, 110, 0.16, 0.12, 'sawtooth')]),
+      rage_undying: Object.freeze([
+        tone(70, 140, 0.7, 0.16, 'sawtooth'),
+        tone(210, 420, 0.7, 0.07, 'square'),
+        noise(400, 1800, 0.4, 0.12),
+      ]),
+    }),
   }),
 
   formatTelemetry(telemetry) {

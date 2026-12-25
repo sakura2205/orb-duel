@@ -1,3 +1,4 @@
+import { noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, ring, poly, line } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
@@ -8,8 +9,21 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.72, offsetX: 160, offsetY: 168 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 260, to: 140, len: 0.12, vol: 0.09, type: 'triangle' })]),
-    cast: Object.freeze({ baseHz: 190, mult: 1.9, waveform: 'noise' }),
+    bounce: Object.freeze([tone(260, 140, 0.12, 0.08, 'triangle'), tone(1240, 1180, 0.12, 0.03)]),
+    skills: Object.freeze({
+      'gladiator_throw:stance': Object.freeze([
+        tone(196, 196, 0.28, 0.08, 'sawtooth'),
+        tone(294, 294, 0.3, 0.07, 'sawtooth', 0.14),
+      ]),
+      'gladiator_throw:grab': Object.freeze([noise(1200, 400, 0.08, 0.14), tone(320, 200, 0.1, 0.08, 'square')]),
+      'gladiator_throw:throw': Object.freeze([noise(500, 2600, 0.25, 0.17)]),
+      'gladiator_throw:slam': Object.freeze([tone(130, 36, 0.32, 0.26), noise(1500, 120, 0.28, 0.22)]),
+      'gladiator_throw:crash': Object.freeze([
+        tone(150, 50, 0.25, 0.2, 'triangle'),
+        noise(2200, 300, 0.2, 0.18),
+        tone(940, 880, 0.3, 0.08, 'triangle'),
+      ]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

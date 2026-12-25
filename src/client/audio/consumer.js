@@ -1,178 +1,18 @@
 // Web Audio 协议事件音频消费者（懒初始化 + 软限幅压缩器 + 复音上限 + 事件节流，严禁反向调用震屏/反馈）。
 import { EVENT_TYPES } from '../../protocol/events.js';
 
-const DEFAULT_AUDIO_PROFILES = Object.freeze({
-  sword: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: 540, to: 556.2, stackStep: 90, stackCap: 8, toRatio: 1.03, len: 0.17, vol: 0.08, type: 'sine' }),
-      Object.freeze({ from: 1296, to: 1242, stackStep: 216, stackCap: 8, toRatio: 2.3 / 2.4, len: 0.1, vol: 0.028, type: 'sine' }),
-    ]),
-  }),
-  vampire: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: 230, to: 94, len: 0.17, vol: 0.15, type: 'triangle' }),
-      Object.freeze({ from: 370, to: 170, len: 0.1, vol: 0.045, type: 'sine' }),
-    ]),
-  }),
-  portal: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: 440, to: 660, len: 0.19, vol: 0.07, type: 'sine' }),
-    ]),
-  }),
-  shield: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: 320, to: 550, len: 0.18, vol: 0.12, type: 'sine' }),
-      Object.freeze({ from: 640, to: 780, len: 0.14, vol: 0.045, type: 'sine' }),
-    ]),
-  }),
-  garden: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: 370, to: 630, len: 0.14, vol: 0.08, type: 'sine' }),
-    ]),
-  }),
-  frost: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: 880, to: 1300, len: 0.2, vol: 0.065, type: 'sine' }),
-      Object.freeze({ from: 1760, to: 1900, len: 0.13, vol: 0.035, type: 'sine' }),
-    ]),
-  }),
-  lightning: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: 360, to: 612, stackStep: 106, toRatio: 1.7, len: 0.14, vol: 0.09, type: 'sine' }),
-      Object.freeze({ from: 2200, to: 460, len: 0.055, vol: 0.08, type: 'noise' }),
-    ]),
-  }),
-  charm: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: 590, to: 880, len: 0.15, vol: 0.07, type: 'sine' }),
-    ]),
-  }),
-  gravity: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: 180, to: 67, len: 0.22, vol: 0.16, type: 'sine' }),
-    ]),
-  }),
-  wind: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: 400, to: 900, stackFromStep: 70, stackToStep: 80, len: 0.14, vol: 0.08, type: 'sine' }),
-      Object.freeze({ from: 1900, to: 850, len: 0.1, vol: 0.08, type: 'noise' }),
-    ]),
-  }),
-  rock: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: 110, to: 68, stackFromStep: 28, len: 0.15, vol: 0.14, type: 'triangle' }),
-      Object.freeze({ from: 900, to: 160, len: 0.1, vol: 0.14, type: 'noise' }),
-    ]),
-  }),
-  magnet: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: 690, to: 710, len: 0.24, vol: 0.08, type: 'sine' }),
-      Object.freeze({ from: 1580, to: 1620, len: 0.12, vol: 0.04, type: 'sine' }),
-    ]),
-  }),
-  time: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: 960, to: 680, len: 0.1, vol: 0.065, type: 'triangle' }),
-    ]),
-  }),
-  ember: Object.freeze({
-    bounce: Object.freeze([{ from: 185 * 1.4, to: 185, len: 0.11, vol: 0.075, type: 'sine' }]),
-    cast: Object.freeze({ baseHz: 185, mult: 2.3, waveform: 'noise' }),
-  }),
-  hive: Object.freeze({
-    bounce: Object.freeze([{ from: 490 * 1.4, to: 490, len: 0.11, vol: 0.075, type: 'sine' }]),
-    cast: Object.freeze({ baseHz: 490, mult: 0.42, waveform: 'triangle' }),
-  }),
-  mirror: Object.freeze({
-    bounce: Object.freeze([{ from: 1100 * 1.4, to: 1100, len: 0.11, vol: 0.075, type: 'sine' }]),
-    cast: Object.freeze({ baseHz: 1100, mult: 2.3, waveform: 'triangle' }),
-  }),
-  dice: Object.freeze({
-    bounce: Object.freeze([{ from: 780 * 1.4, to: 780, len: 0.11, vol: 0.075, type: 'sine' }]),
-    cast: Object.freeze({ baseHz: 780, mult: 0.42, waveform: 'triangle' }),
-  }),
-  plague: Object.freeze({
-    bounce: Object.freeze([{ from: 126 * 1.4, to: 126, len: 0.11, vol: 0.075, type: 'sine' }]),
-    cast: Object.freeze({ baseHz: 126, mult: 2.3, waveform: 'triangle' }),
-  }),
-  tide: Object.freeze({
-    bounce: Object.freeze([{ from: 200 * 1.4, to: 200, len: 0.11, vol: 0.075, type: 'sine' }]),
-    cast: Object.freeze({ baseHz: 200, mult: 0.42, waveform: 'noise' }),
-  }),
-  puppet: Object.freeze({
-    bounce: Object.freeze([{ from: 330 * 1.4, to: 330, len: 0.11, vol: 0.075, type: 'sine' }]),
-    cast: Object.freeze({ baseHz: 330, mult: 2.3, waveform: 'triangle' }),
-  }),
-  split: Object.freeze({
-    bounce: Object.freeze([{ from: 660 * 1.4, to: 660, len: 0.11, vol: 0.075, type: 'sine' }]),
-    cast: Object.freeze({ baseHz: 660, mult: 0.42, waveform: 'triangle' }),
-  }),
-  rage: Object.freeze({
-    bounce: Object.freeze([{ from: 110 * 1.4, to: 110, len: 0.11, vol: 0.075, type: 'sine' }]),
-    cast: Object.freeze({ baseHz: 110, mult: 2.3, waveform: 'triangle' }),
-  }),
-  brew: Object.freeze({
-    bounce: Object.freeze([{ from: 905 * 1.4, to: 905, len: 0.11, vol: 0.075, type: 'sine' }]),
-    cast: Object.freeze({ baseHz: 905, mult: 0.42, waveform: 'triangle' }),
-  }),
-  builder: Object.freeze({
-    bounce: Object.freeze([{ from: 155 * 1.4, to: 155, len: 0.11, vol: 0.075, type: 'square' }]),
-    cast: Object.freeze({ baseHz: 155, mult: 2.3, waveform: 'noise' }),
-  }),
-  ghost: Object.freeze({
-    bounce: Object.freeze([{ from: 575 * 1.4, to: 575, len: 0.11, vol: 0.075, type: 'sine' }]),
-    cast: Object.freeze({ baseHz: 575, mult: 0.42, waveform: 'triangle' }),
-  }),
-});
-
-const EXPANSION_CAST_ROLE_BY_EVENT = Object.freeze({
-  [EVENT_TYPES.EMBER_LOOP_DETONATE]: 'ember',
-  [EVENT_TYPES.HIVE_SPAWN]: 'hive',
-  [EVENT_TYPES.MIRROR_SUMMON]: 'mirror',
-  [EVENT_TYPES.MIRROR_SHATTER]: 'mirror',
-  [EVENT_TYPES.DICE_ROLL]: 'dice',
-  [EVENT_TYPES.PLAGUE_INFECT]: 'plague',
-  [EVENT_TYPES.PLAGUE_MUTATE]: 'plague',
-  [EVENT_TYPES.TIDE_WAVE]: 'tide',
-  [EVENT_TYPES.PUPPET_LINK]: 'puppet',
-  [EVENT_TYPES.PUPPET_SNAP]: 'puppet',
-  [EVENT_TYPES.SPLIT_DIVIDE]: 'split',
-  [EVENT_TYPES.SPLIT_SHOOT]: 'split',
-  [EVENT_TYPES.SPLIT_MERGE]: 'split',
-  [EVENT_TYPES.RAGE_CHARGE]: 'rage',
-  [EVENT_TYPES.BREW_THROW]: 'brew',
-  [EVENT_TYPES.BREW_MIX]: 'brew',
-  [EVENT_TYPES.BUILDER_WALL_PLACE]: 'builder',
-  [EVENT_TYPES.BUILDER_WALL_SHATTER]: 'builder',
-  [EVENT_TYPES.BUILDER_SIEGE_DETONATE]: 'builder',
-  [EVENT_TYPES.HUNTER_HUNT]: 'hunter',
-  [EVENT_TYPES.AMBER_CRYSTAL]: 'amber',
-  [EVENT_TYPES.STITCH_NEEDLE]: 'stitch',
-  [EVENT_TYPES.GLADIATOR_THROW]: 'gladiator',
-  [EVENT_TYPES.PARASITE_INFEST]: 'parasite',
-  [EVENT_TYPES.ORIGAMI_FOLD]: 'origami',
-  [EVENT_TYPES.BOMBER_BOMB]: 'bomber',
-  [EVENT_TYPES.CHEST_TRIGGER]: 'chest',
-  [EVENT_TYPES.BUBBLE_POP]: 'bubble',
-  [EVENT_TYPES.MIMIC_COPY]: 'mimic',
-  [EVENT_TYPES.REFEREE_WHISTLE]: 'referee',
-  [EVENT_TYPES.ANGLER_HOOK]: 'angler',
-  [EVENT_TYPES.SHADE_SHADOW]: 'shade',
-  [EVENT_TYPES.LUX_LASER]: 'lux',
-  [EVENT_TYPES.TETRO_DROP]: 'tetro',
-  [EVENT_TYPES.SWEEPER_MINE]: 'sweeper',
-  [EVENT_TYPES.FIREWORK_BURST]: 'firework',
-  [EVENT_TYPES.SNAKE_BODY]: 'snake',
-  [EVENT_TYPES.CUE_SHOT]: 'cue',
-  [EVENT_TYPES.PAINT_SPLAT]: 'paint',
-  [EVENT_TYPES.CHEF_COOK]: 'chef',
-  [EVENT_TYPES.DRUM_BEAT]: 'drum',
-  [EVENT_TYPES.GHOST_PHASE]: 'ghost',
-  [EVENT_TYPES.GHOST_WISP]: 'ghost',
-});
-
 const SWORD_TRIANGLE_FROM = [940, 420, 1580, 1280];
 const SWORD_TRIANGLE_TO = [680, 190, 1300, 115];
+
+/** 同一事件按动作、命中种类等细分成不同声音。 */
+function variantOf(e) {
+  return e.action ?? e.mixKind ?? e.kind ?? e.entityKind ?? null;
+}
+
+/** 汇总全部角色插件声明的技能音效：事件名或「事件名:细分」→ 一组音。 */
+function collectSkillSounds(registry) {
+  return new Map((registry?.list?.() ?? []).flatMap((plugin) => Object.entries(plugin.audioProfile?.skills ?? {})));
+}
 
 function nowMs() {
   if (typeof globalThis.performance?.now === 'function') return globalThis.performance.now();
@@ -182,6 +22,7 @@ function nowMs() {
 export class AudioConsumer {
   constructor({ registry = null, maxPolyphony = 24, throttleMs = 40 } = {}) {
     this._registry = registry;
+    this._skillSounds = collectSkillSounds(registry);
     this._maxPolyphony = maxPolyphony;
     this._throttleMs = throttleMs;
     this._enabled = true;
@@ -298,57 +139,23 @@ export class AudioConsumer {
     const t = nowMs();
     const prev = this._throttleMap.get(key);
     if (prev !== undefined && t - prev < this._throttleMs) return true;
-    if (this._throttleMap.size > 256) this._throttleMap.clear();
+    if (this._throttleMap.size > 1024) this._throttleMap.clear();
     this._throttleMap.set(key, t);
     return false;
   }
 
-  _getProfile(roleKey) {
-    return this._registry?.getAudioProfile?.(roleKey) ?? DEFAULT_AUDIO_PROFILES[roleKey] ?? null;
-  }
-
   _playBounce(roleKey, stacks = 0) {
-    const profile = this._getProfile(roleKey);
-    if (!profile) return;
-
-    if (typeof profile.bounce === 'function') {
-      profile.bounce((from, to, len, vol, type, delay) => this.note(from, to, len, vol, type, delay), stacks);
-      return;
-    }
-
-    if (Array.isArray(profile.bounce)) {
-      for (const spec of profile.bounce) {
-        const capped = spec.stackCap != null ? Math.min(stacks, spec.stackCap) : stacks;
-        let from = spec.from;
-        let to = spec.to;
-        if (spec.stackStep != null) {
-          from = spec.from + capped * spec.stackStep;
-          to = spec.toRatio != null ? from * spec.toRatio : spec.to + capped * spec.stackStep;
-        } else {
-          const fromStep = spec.stackFromStep ?? spec.stackScaleFrom;
-          const toStep = spec.stackToStep ?? spec.stackScaleTo;
-          if (fromStep != null) from = spec.from + capped * fromStep;
-          if (toStep != null) to = spec.to + capped * toStep;
-        }
-        this.note(from, to, spec.len, spec.vol, spec.type ?? 'sine', spec.delay ?? 0);
-      }
-      return;
-    }
-
-    if (typeof profile.baseHz === 'number') {
-      this.note(profile.baseHz * 1.4, profile.baseHz, 0.11, 0.075, profile.bounceWave ?? 'sine');
+    for (const spec of this._registry?.getAudioProfile?.(roleKey)?.bounce ?? []) {
+      const capped = Math.min(stacks, spec.stackCap ?? stacks);
+      const from = spec.from + capped * (spec.stackScaleFrom ?? 0);
+      const to = spec.to + capped * (spec.stackScaleTo ?? 0);
+      this.note(from, to, spec.len, spec.vol, spec.type, spec.delay);
     }
   }
 
-  _playExpansionCast(roleKey) {
-    const profile = this._getProfile(roleKey);
-    const cast = profile?.cast ?? DEFAULT_AUDIO_PROFILES[roleKey]?.cast;
-    if (!cast) return;
-    const base = cast.baseHz ?? cast.tone ?? 330;
-    const mult = cast.mult ?? cast.castRatio ?? 1;
-    const waveform = cast.waveform ?? cast.castWave ?? 'triangle';
-    this.note(base, base * mult, 0.27, 0.14, waveform);
-    this.note(base * 1.5, base, 0.24, 0.09, 'sine', 0.1);
+  _playSkill(e) {
+    const voices = this._skillSounds.get(`${e.type}:${variantOf(e)}`) ?? this._skillSounds.get(e.type) ?? [];
+    for (const { from, to, len, vol, type, delay } of voices) this.note(from, to, len, vol, type, delay);
   }
 
   consume(events, snapshot) {
@@ -360,7 +167,7 @@ export class AudioConsumer {
       if (e.type === EVENT_TYPES.BREW_THROW && e.mixed) continue;
       // 固定节拍按模拟 tick 触发，批量步进和倍速播放也不能吞掉相邻音符。
       const scheduled = e.type === EVENT_TYPES.DICE_VOLLEY || e.type === EVENT_TYPES.TIME_TICK;
-      const key = e.type === EVENT_TYPES.SKILL_HIT ? e.kind : e.type;
+      const key = `${e.type}:${variantOf(e)}`;
       if (!scheduled && this._shouldThrottle(key, keyBallId)) continue;
 
       switch (e.type) {
@@ -564,12 +371,6 @@ export class AudioConsumer {
           }
           break;
 
-        case EVENT_TYPES.RAGE_SLASH:
-          this._playExpansionCast('rage');
-          this.note(2200, 145, 0.17, 0.16, 'noise');
-          if (e.heal > 0) this.note(310, 830, 0.2, 0.12, 'sine', 0.08);
-          break;
-
         case EVENT_TYPES.SKILL_HIT:
           if (e.kind === 'portal_beam') {
             this.note(1050, 74, 0.32, 0.21, 'triangle');
@@ -579,20 +380,14 @@ export class AudioConsumer {
           } else if (e.kind === 'magnet_return') {
             this.note(1880, 590, 0.19, 0.1, 'triangle');
             this.note(4100, 1200, 0.12, 0.18, 'noise');
-          } else if (e.kind === 'ember_burn') {
-            this._playExpansionCast('ember');
+          } else {
+            this._playSkill(e);
           }
           break;
 
-        case EVENT_TYPES.DEPLOYABLE_DESTROYED:
-          if (e.entityKind === 'bee') this._playExpansionCast('hive');
+        default:
+          this._playSkill(e);
           break;
-
-        default: {
-          const roleKey = EXPANSION_CAST_ROLE_BY_EVENT[e.type];
-          if (roleKey) this._playExpansionCast(roleKey);
-          break;
-        }
       }
     }
   }

@@ -1,3 +1,4 @@
+import { noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, ring, poly } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
@@ -48,8 +49,25 @@ export const plugin = Object.freeze({
   needsTargetAngle: false,
   topPassWhen: (ball) => ball.telemetry?.diveTicks > 0,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 231, to: 154, len: 0.11, vol: 0.07, type: 'sine' })]),
-    cast: Object.freeze({ baseHz: 154, mult: 0.35, waveform: 'noise' }),
+    bounce: Object.freeze([tone(231, 154, 0.11, 0.07), tone(620, 900, 0.05, 0.03, 'sine', 0.06)]),
+    skills: Object.freeze({
+      'hunter_hunt:dive': Object.freeze([
+        noise(1800, 250, 0.4, 0.14),
+        tone(300, 700, 0.06, 0.07, 'sine', 0.12),
+        tone(360, 820, 0.06, 0.06, 'sine', 0.21),
+      ]),
+      'hunter_hunt:bite': Object.freeze([
+        noise(3400, 900, 0.07, 0.2),
+        tone(220, 70, 0.2, 0.2, 'triangle'),
+        noise(2600, 700, 0.07, 0.16, 0.08),
+      ]),
+      'hunter_hunt:execute': Object.freeze([
+        noise(3400, 900, 0.07, 0.22),
+        tone(110, 38, 0.45, 0.2, 'sawtooth'),
+        noise(1600, 200, 0.3, 0.2, 0.07),
+      ]),
+      'hunter_hunt:miss': Object.freeze([noise(900, 300, 0.25, 0.17)]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

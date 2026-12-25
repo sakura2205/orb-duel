@@ -1,3 +1,4 @@
+import { chime, noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, ring, poly, linePt } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
@@ -60,8 +61,18 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.88, offsetX: 160, offsetY: 160 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 1020, to: 680, len: 0.11, vol: 0.07, type: 'sine' })]),
-    cast: Object.freeze({ baseHz: 680, mult: 2.5, waveform: 'sine' }),
+    bounce: Object.freeze([tone(1020, 680, 0.11, 0.06), tone(2040, 1990, 0.08, 0.025)]),
+    skills: Object.freeze({
+      'amber_crystal:grow': Object.freeze([...chime([680, 1020, 1360], { step: 0.06, len: 0.18, vol: 0.07 })]),
+      'amber_crystal:store': Object.freeze([tone(1360, 1700, 0.15, 0.07)]),
+      'amber_crystal:seal': Object.freeze([tone(1700, 560, 0.35, 0.11, 'triangle'), noise(3600, 2200, 0.2, 0.06)]),
+      'amber_crystal:break': Object.freeze([noise(4200, 1200, 0.18, 0.16), tone(1900, 1100, 0.12, 0.08, 'triangle')]),
+      'amber_crystal:resonate': Object.freeze([
+        tone(680, 690, 0.5, 0.1),
+        tone(1020, 1010, 0.5, 0.07),
+        tone(1700, 1690, 0.4, 0.05, 'sine', 0.06),
+      ]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

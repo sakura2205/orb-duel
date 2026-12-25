@@ -264,7 +264,7 @@ docs/             # 架构 / 设计 / 工程文档
 
 1. **元数据**：在 [src/config/catalog.js](src/config/catalog.js) 追加一条 `{ key, name, hp, color, specialty, mirrorTag, description }`。
 2. **引擎插件**：新建 [src/engine/roles/](src/engine/roles/)<key>.js 实现 `EngineRolePlugin`（`initRoleState` / `onTick` / `onWallBounce` / `onBallCollision` / `onBeforeDamage` / `onAfterDamage` / `onEliminated` / `getTelemetry`），注册进 [src/engine/roles/index.js](src/engine/roles/index.js)（经 `validateEngineRolePlugin` 校验），并在 [src/engine/scenarios/presets.js](src/engine/scenarios/presets.js) 补演示场景（`<key>:<index>` 编址）。
-3. **视觉插件**：新建 [src/client/roles/](src/client/roles/)<key>.js 实现 `ClientRoleVisualPlugin`（`formatTelemetry` / `drawBody` 等），注册进 [src/client/roles/index.js](src/client/roles/index.js)（经 `validateClientRoleVisualPlugin` 校验）。
+3. **视觉插件**：新建 [src/client/roles/](src/client/roles/)<key>.js 实现 `ClientRoleVisualPlugin`（`formatTelemetry` / `drawBody` 等，音效写在 `audioProfile`：`bounce` 是撞墙声，`skills` 以「事件名」或「事件名:动作」为键，用 [src/client/audio/voices.js](src/client/audio/voices.js) 的 `tone` / `noise` / `chime` 拼出每个动作的声音），注册进 [src/client/roles/index.js](src/client/roles/index.js)（经 `validateClientRoleVisualPlugin` 校验）。
 
 全程零改动核心管线、HUD、渲染主循环与音频消费者；注册表完整性校验（`validateRegistryCompleteness`）保证目录中每个角色都有配套插件，缺一个就在测试与启动时暴露。选角菜单、HUD 与规则弹窗由目录自动生成。
 

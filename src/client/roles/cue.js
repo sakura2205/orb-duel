@@ -1,3 +1,4 @@
+import { chime, noise, tone } from '../audio/voices.js';
 import { TICK_HZ } from '../../config/constants.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, line, label } from '../render/primitives.js';
@@ -36,8 +37,26 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.5, offsetX: 160, offsetY: 160 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 980, to: 720, len: 0.05, vol: 0.07, type: 'triangle' })]),
-    cast: Object.freeze({ baseHz: 860, mult: 0.6, waveform: 'triangle' }),
+    bounce: Object.freeze([tone(980, 720, 0.05, 0.07, 'triangle')]),
+    skills: Object.freeze({
+      'cue_shot:rack': Object.freeze([
+        ...chime([1500, 1700, 1450, 1620], { step: 0.05, len: 0.03, vol: 0.08, type: 'triangle' }),
+      ]),
+      'cue_shot:break': Object.freeze([
+        tone(2100, 1500, 0.04, 0.15, 'triangle'),
+        noise(4200, 2000, 0.05, 0.15),
+        ...chime([1700, 1450, 1880], { step: 0.05, len: 0.03, vol: 0.08, type: 'triangle', delay: 0.05 }),
+      ]),
+      'cue_shot:pot': Object.freeze([
+        tone(1650, 1300, 0.04, 0.12, 'triangle'),
+        tone(240, 150, 0.1, 0.1, 'sine', 0.04),
+      ]),
+      'cue_shot:black': Object.freeze([
+        tone(1200, 900, 0.05, 0.15, 'triangle'),
+        tone(150, 55, 0.35, 0.22),
+        noise(1400, 300, 0.12, 0.12),
+      ]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

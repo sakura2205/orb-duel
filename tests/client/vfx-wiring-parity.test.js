@@ -387,10 +387,10 @@ test('shield wall pulse, parry, flash, directional bash and counter endpoint', (
 });
 
 test('brew reactions consume a real pool and paint exactly one mix callout with the correct blast', () => {
-  for (const [id, variant, text, color, radius, shake] of [
-    ['brew:0', 'red_blue_explode', '爆燃', '#ff5056', 145, 4],
-    ['brew:1', 'blue_gold_freeze', '冰封', '#53aaff', 133, 4],
-    ['brew:2', 'red_gold_extract', '萃取', '#ffda58', 133, 0],
+  for (const [id, variant, text, color, radius, shake, hz, endHz] of [
+    ['brew:0', 'red_blue_explode', '爆燃', '#ff5056', 145, 4, 900, 120],
+    ['brew:1', 'blue_gold_freeze', '冰封', '#53aaff', 133, 4, 4000, 1500],
+    ['brew:2', 'red_gold_extract', '萃取', '#ffda58', 133, 0, 520, 1040],
   ]) {
     const g = play(id);
     assert.equal(g.snap.entities.potions[0].kind, 'potion');
@@ -401,7 +401,7 @@ test('brew reactions consume a real pool and paint exactly one mix callout with 
     assert.deepEqual([blasts[1].variant, blasts[1].radius, blasts[1].impactPower], [variant, radius, shake]);
     assert.equal(g.shakes.filter((p) => p === 4).length, shake ? 2 : 1);
     assert.equal(g.shakes.filter((p) => p === 2).length, 1);
-    assert.equal(tone(g.notes, 905, 905 * 0.42).length, 1);
+    assert.equal(tone(g.notes, hz, endHz).length, 1);
     g.step(12);
     const frame = g.draw();
     assert.deepEqual(texts(frame).filter((s) => s === text || s === '投药'), [text]);
@@ -424,13 +424,16 @@ test('brew extraction hits beyond its 133px ring but stops at 161px', () => {
 });
 
 test('builder wall shatter and siege emit their own rings and cast audio', () => {
-  for (const [id, variant, radius] of [['builder:1', 'builder_shatter', 128], ['builder:2', 'builder_siege', 165]]) {
+  for (const [id, variant, radius, hz, endHz] of [
+    ['builder:1', 'builder_shatter', 128, 1300, 180],
+    ['builder:2', 'builder_siege', 165, 700, 90],
+  ]) {
     const g = play(id);
     const blast = g.until('area_blast', (e) => e.variant === variant);
     assert.equal(blast.radius, radius);
     assert.equal(blast.impactPower, 4);
     assert.ok(g.vfx.rings.some((r) => r.variant === variant));
-    assert.equal(tone(g.notes, 155, 155 * 2.3).length, id === 'builder:2' ? 2 : 1);
+    assert.equal(tone(g.notes, hz, endHz).length, 1);
   }
 });
 

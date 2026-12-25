@@ -1,8 +1,8 @@
+import { tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, ring, poly, drawDie } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
 
-const BASE_HZ = 780;
 const WHEEL_COLORS = Object.freeze([
   '#ff5872',
   '#ffc548',
@@ -19,9 +19,17 @@ export const plugin = Object.freeze({
   needsTargetAngle: false,
   audioProfile: Object.freeze({
     bounce: Object.freeze([
-      Object.freeze({ from: BASE_HZ * 1.4, to: BASE_HZ, len: 0.11, vol: 0.075, type: 'sine' }),
+      tone(1250, 900, 0.04, 0.05, 'square'),
+      tone(980, 700, 0.04, 0.035, 'square', 0.05),
     ]),
-    cast: Object.freeze({ baseHz: BASE_HZ, mult: 0.42, waveform: 'triangle' }),
+    skills: Object.freeze({
+      dice_roll: Object.freeze([
+        tone(780, 420, 0.06, 0.13, 'triangle'),
+        tone(1040, 560, 0.05, 0.11, 'triangle', 0.07),
+        tone(860, 460, 0.05, 0.1, 'triangle', 0.13),
+        tone(1300, 700, 0.09, 0.1, 'triangle', 0.21),
+      ]),
+    }),
   }),
 
   formatTelemetry(telemetry) {

@@ -1,3 +1,4 @@
+import { noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { ring, poly, line } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
@@ -14,8 +15,15 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.72, offsetX: 160, offsetY: 164 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 760, to: 1120, len: 0.11, vol: 0.07, type: 'sine' })]),
-    cast: Object.freeze({ baseHz: 880, mult: 1.65, waveform: 'sine' }),
+    bounce: Object.freeze([tone(760, 1120, 0.11, 0.06), tone(1520, 2240, 0.08, 0.025)]),
+    skills: Object.freeze({
+      'lux_laser:warn': Object.freeze([tone(660, 1320, 0.3, 0.05), tone(990, 1980, 0.3, 0.035)]),
+      'lux_laser:fire': Object.freeze([
+        tone(2600, 420, 0.3, 0.1, 'sawtooth'),
+        tone(1760, 1740, 0.4, 0.07),
+        noise(6000, 2400, 0.22, 0.1),
+      ]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

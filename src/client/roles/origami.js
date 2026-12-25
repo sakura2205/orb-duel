@@ -1,3 +1,4 @@
+import { noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { ring, poly, line } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
@@ -8,8 +9,13 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.6, offsetX: 160, offsetY: 164 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 760, to: 520, len: 0.1, vol: 0.07, type: 'sine' })]),
-    cast: Object.freeze({ baseHz: 640, mult: 1.65, waveform: 'noise' }),
+    bounce: Object.freeze([noise(3200, 2200, 0.06, 0.08)]),
+    skills: Object.freeze({
+      'origami_fold:crease': Object.freeze([noise(4200, 2600, 0.2, 0.09), noise(2600, 4200, 0.1, 0.06, 0.2)]),
+      'origami_fold:fold': Object.freeze([noise(1800, 4800, 0.12, 0.15), noise(5200, 1600, 0.14, 0.16, 0.1)]),
+      'origami_fold:crush': Object.freeze([noise(2600, 600, 0.16, 0.16), tone(200, 90, 0.14, 0.1, 'triangle')]),
+      'origami_fold:tear': Object.freeze([noise(5600, 900, 0.4, 0.2), noise(4800, 700, 0.35, 0.13, 0.04)]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

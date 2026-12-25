@@ -1,3 +1,4 @@
+import { chime, tone } from '../audio/voices.js';
 import { ROLE_BY_KEY } from '../../config/catalog.js';
 import { ROLE_PALETTE, getRolePalette } from '../design/palette.js';
 import { circle, ring, poly } from '../render/primitives.js';
@@ -97,8 +98,12 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.72, offsetX: 160, offsetY: 166 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 540, to: 820, len: 0.11, vol: 0.075, type: 'triangle' })]),
-    cast: Object.freeze({ baseHz: 460, mult: 1.9, waveform: 'triangle' }),
+    bounce: Object.freeze([tone(540, 820, 0.11, 0.075, 'triangle')]),
+    skills: Object.freeze({
+      'mimic_copy:copy': Object.freeze([
+        ...chime([523, 740, 587, 880], { step: 0.05, len: 0.1, vol: 0.09, type: 'triangle' }),
+      ]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

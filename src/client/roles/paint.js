@@ -1,3 +1,4 @@
+import { noise, tone } from '../audio/voices.js';
 import { TICK_HZ } from '../../config/constants.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, line, poly, TAU } from '../render/primitives.js';
@@ -45,8 +46,17 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.5, offsetX: 160, offsetY: 168 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 380, to: 240, len: 0.1, vol: 0.07, type: 'sine' })]),
-    cast: Object.freeze({ baseHz: 300, mult: 1.8, waveform: 'sine' }),
+    bounce: Object.freeze([tone(380, 240, 0.1, 0.07)]),
+    skills: Object.freeze({
+      'paint_splat:splash': Object.freeze([noise(900, 2600, 0.16, 0.09), tone(300, 540, 0.1, 0.06)]),
+      'paint_splat:splat': Object.freeze([noise(1500, 420, 0.09, 0.07), tone(260, 130, 0.08, 0.06)]),
+      'paint_splat:full': Object.freeze([tone(440, 660, 0.3, 0.06), tone(554, 830, 0.3, 0.05)]),
+      'paint_splat:dry': Object.freeze([
+        noise(5200, 2200, 0.35, 0.12),
+        tone(330, 110, 0.3, 0.12, 'triangle'),
+        noise(3600, 2400, 0.05, 0.1, 0.18),
+      ]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

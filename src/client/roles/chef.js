@@ -1,3 +1,4 @@
+import { chime, noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, line, poly, ring } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
@@ -65,8 +66,26 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.5, offsetX: 160, offsetY: 178 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 700, to: 460, len: 0.09, vol: 0.07, type: 'triangle' })]),
-    cast: Object.freeze({ baseHz: 340, mult: 1.6, waveform: 'triangle' }),
+    bounce: Object.freeze([tone(700, 460, 0.09, 0.07, 'triangle')]),
+    skills: Object.freeze({
+      'chef_cook:pick': Object.freeze([tone(700, 1050, 0.06, 0.07, 'triangle')]),
+      'chef_cook:feast': Object.freeze([
+        ...chime([523, 659, 784, 1046], { step: 0.08, len: 0.2, vol: 0.09, type: 'triangle' }),
+        noise(500, 2800, 0.4, 0.14),
+      ]),
+      'chef_cook:heal': Object.freeze([tone(523, 784, 0.2, 0.09), tone(659, 988, 0.2, 0.07, 'sine', 0.1)]),
+      'chef_cook:shield': Object.freeze([
+        tone(1568, 1560, 0.3, 0.07, 'triangle'),
+        tone(784, 780, 0.3, 0.06, 'triangle'),
+      ]),
+      'chef_cook:spray': Object.freeze([noise(700, 3000, 0.35, 0.16)]),
+      'chef_cook:boom': Object.freeze([
+        noise(1300, 90, 0.4, 0.26),
+        tone(140, 38, 0.4, 0.22),
+        tone(1180, 1120, 0.4, 0.08, 'triangle', 0.05),
+      ]),
+      'skill_hit:chef_flame': Object.freeze([noise(2400, 900, 0.08, 0.12)]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

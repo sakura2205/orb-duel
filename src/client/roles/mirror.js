@@ -1,8 +1,7 @@
+import { chime, noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, ring, poly, label } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
-
-const BASE_HZ = 1100;
 
 export const plugin = Object.freeze({
   roleKey: 'mirror',
@@ -10,10 +9,15 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.88, offsetX: 160, offsetY: 160 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([
-      Object.freeze({ from: BASE_HZ * 1.4, to: BASE_HZ, len: 0.11, vol: 0.075, type: 'sine' }),
-    ]),
-    cast: Object.freeze({ baseHz: BASE_HZ, mult: 2.3, waveform: 'triangle' }),
+    bounce: Object.freeze([tone(1540, 1500, 0.16, 0.05), tone(2310, 2280, 0.1, 0.025)]),
+    skills: Object.freeze({
+      mirror_summon: Object.freeze([...chime([1100, 1650, 2200], { step: 0.05, len: 0.3, vol: 0.07 })]),
+      mirror_swap: Object.freeze([tone(2200, 700, 0.14, 0.09), tone(700, 2200, 0.14, 0.09, 'sine', 0.1)]),
+      mirror_shatter: Object.freeze([
+        noise(5200, 1800, 0.25, 0.18),
+        ...chime([2600, 3100, 2050, 3500], { step: 0.03, len: 0.12, vol: 0.05, type: 'triangle' }),
+      ]),
+    }),
   }),
 
   formatTelemetry(telemetry) {

@@ -1,3 +1,4 @@
+import { chime, noise, tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, ring, poly } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
@@ -46,8 +47,24 @@ export const plugin = Object.freeze({
   portrait: Object.freeze({ scale: 2.72, offsetX: 160, offsetY: 166 }),
   needsTargetAngle: false,
   audioProfile: Object.freeze({
-    bounce: Object.freeze([Object.freeze({ from: 260, to: 180, len: 0.11, vol: 0.08, type: 'square' })]),
-    cast: Object.freeze({ baseHz: 390, mult: 1.5, waveform: 'triangle' }),
+    bounce: Object.freeze([
+      tone(260, 180, 0.11, 0.06, 'square'),
+      tone(1976, 1950, 0.06, 0.02, 'sine', 0.05),
+    ]),
+    skills: Object.freeze({
+      'chest_trigger:spawn': Object.freeze([
+        tone(390, 300, 0.07, 0.06, 'square'),
+        tone(520, 420, 0.07, 0.05, 'square', 0.08),
+      ]),
+      'chest_trigger:treasure': Object.freeze([
+        ...chime([988, 1319, 1568, 2093], { step: 0.07, len: 0.14, vol: 0.05, type: 'square' }),
+      ]),
+      'chest_trigger:bite': Object.freeze([noise(3000, 700, 0.06, 0.18), tone(190, 80, 0.16, 0.14, 'sawtooth')]),
+      'chest_trigger:enrage': Object.freeze([
+        tone(95, 180, 0.4, 0.12, 'sawtooth'),
+        tone(101, 190, 0.4, 0.1, 'sawtooth'),
+      ]),
+    }),
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {

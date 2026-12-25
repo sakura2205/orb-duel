@@ -1,8 +1,7 @@
+import { tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, ring, poly, drawBee } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
-
-const BASE_HZ = 490;
 
 export const plugin = Object.freeze({
   roleKey: 'hive',
@@ -11,9 +10,18 @@ export const plugin = Object.freeze({
   needsTargetAngle: false,
   audioProfile: Object.freeze({
     bounce: Object.freeze([
-      Object.freeze({ from: BASE_HZ * 1.4, to: BASE_HZ, len: 0.11, vol: 0.075, type: 'sine' }),
+      tone(210, 190, 0.1, 0.045, 'sawtooth'),
+      tone(225, 205, 0.1, 0.035, 'sawtooth'),
     ]),
-    cast: Object.freeze({ baseHz: BASE_HZ, mult: 0.42, waveform: 'triangle' }),
+    skills: Object.freeze({
+      hive_spawn: Object.freeze([
+        tone(180, 260, 0.35, 0.07, 'sawtooth'),
+        tone(191, 275, 0.35, 0.06, 'sawtooth'),
+        tone(240, 200, 0.25, 0.05, 'sawtooth', 0.2),
+      ]),
+      hive_sting: Object.freeze([tone(1900, 2600, 0.06, 0.075, 'sawtooth')]),
+      'deployable_destroyed:bee': Object.freeze([tone(300, 90, 0.12, 0.06, 'sawtooth')]),
+    }),
   }),
 
   formatTelemetry(telemetry) {

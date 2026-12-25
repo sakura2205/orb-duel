@@ -1,3 +1,4 @@
+import { chime } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { circle, poly } from '../render/primitives.js';
 import { drawOrbHp, drawOrbShell } from '../render/orb-base.js';
@@ -59,6 +60,11 @@ export const plugin = Object.freeze({
         stackCap: 8,
       }),
     ]),
+    skills: Object.freeze({
+      sword_tier_up: Object.freeze([
+        ...chime([1080, 1440, 1920], { step: 0.06, len: 0.2, vol: 0.07, type: 'triangle' }),
+      ]),
+    }),
   }),
 
   formatTelemetry(telemetry) {

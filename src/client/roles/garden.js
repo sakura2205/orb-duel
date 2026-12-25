@@ -1,3 +1,4 @@
+import { chime, noise } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { TAU, circle, drawLeaf, label, poly } from '../render/primitives.js';
 import { drawOrbHp, drawOrbShell } from '../render/orb-base.js';
@@ -16,6 +17,12 @@ export const plugin = Object.freeze({
     bounce: Object.freeze([
       Object.freeze({ from: 370, to: 630, len: 0.14, vol: 0.08, type: 'sine' }),
     ]),
+    skills: Object.freeze({
+      garden_bloom: Object.freeze([
+        ...chime([784, 988, 1318], { step: 0.07, len: 0.25, vol: 0.08 }),
+        noise(1200, 3000, 0.2, 0.08),
+      ]),
+    }),
   }),
 
   formatTelemetry(telemetry) {

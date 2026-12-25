@@ -1,3 +1,4 @@
+import { tone } from '../audio/voices.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 import { TAU, circle, drawHeart } from '../render/primitives.js';
 import { drawOrbHp, drawOrbShell } from '../render/orb-base.js';
@@ -15,6 +16,9 @@ export const plugin = Object.freeze({
     bounce: Object.freeze([
       Object.freeze({ from: 590, to: 880, len: 0.15, vol: 0.07, type: 'sine' }),
     ]),
+    skills: Object.freeze({
+      charm_trap_trigger: Object.freeze([tone(880, 659, 0.2, 0.08), tone(659, 523, 0.25, 0.08, 'sine', 0.12)]),
+    }),
   }),
 
   formatTelemetry(telemetry) {
