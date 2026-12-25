@@ -38,9 +38,9 @@ test('方块旋转四次复原，且始终保持四格', () => {
   }
 });
 
-test('方块师：砸中扣 10 且每块只砸一次，触底后直接消失，不留障碍', () => {
+test('方块师：砸中扣 8 且每块只砸一次，触底后直接消失，不留障碍', () => {
   const result = play('tetro:1');
-  assert.deepEqual(damages(result, 'tetro_block').map((e) => e.amount), [10]);
+  assert.deepEqual(damages(result, 'tetro_block').map((e) => e.amount), [8]);
   assert.ok(actions(result, 'tetro_drop').includes('land'));
   assert.equal(result.snapshot.balls[0].roleState.crumbles.length, 0);
   assert.equal(result.snapshot.entities.walls.length, 0);
