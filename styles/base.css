@@ -68,6 +68,10 @@ button {
     transform var(--dur-press) var(--ease-out);
 }
 
+button[hidden] {
+  display: none;
+}
+
 button:active {
   transform: scale(0.97);
 }

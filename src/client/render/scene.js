@@ -2,9 +2,10 @@
 import { BALL_RADIUS, TICK_HZ } from '../../config/constants.js';
 import { ROLE_BY_KEY, TRAINING_DUMMY } from '../../config/catalog.js';
 import { TRAIL_LENGTH } from '../../config/balance.js';
-import { ROLE_PALETTE, getRolePalette } from '../design/palette.js';
+import { ROLE_PALETTE, getRolePalette, getSeatPalettes } from '../design/palette.js';
 import { DEFAULT_VISUAL_FLAGS } from '../design/visual-flags.js';
 import { RoleVisualRegistry } from '../roles/index.js';
+import { recolorSprites, withRecolor } from './recolor.js';
 import { SpriteCache } from './sprites.js';
 import {
   TAU,
@@ -51,6 +52,20 @@ function resolveTargetAngle(ball, aliveBalls) {
     }
   }
   return target ? Math.atan2(target.y - ball.y, target.x - ball.x) : (ball.facingAngle ?? 0);
+}
+
+/** 演示木桩：白球上显示剩余生命，下方血条用红色标出已扣掉的部分。 */
+function drawTrainingDummy(ctx, ball) {
+  const r = ball.radius || BALL_RADIUS;
+  circle(ctx, 0, 0, r, TRAINING_DUMMY.color);
+  label(ctx, String(Math.round(ball.hp)), 0, 1, '#111216', 21);
+
+  const width = r * 2;
+  const left = Math.max(0, Math.min(1, ball.hp / ball.maxHp)) * width;
+  ctx.fillStyle = '#ff384d';
+  ctx.fillRect(-r, r + 6, width, 5);
+  ctx.fillStyle = '#63ed91';
+  ctx.fillRect(-r, r + 6, left, 5);
 }
 
 function drawClampedOverheadStack(ctx, ball, snapshot, vfx, time) {
@@ -133,13 +148,16 @@ export class ArenaRenderer {
     const aliveBalls = balls.filter((b) => b.alive && b.hp > 0);
     const ballsById = new Map();
     const roleCounts = new Map();
+    const seatPalettes = getSeatPalettes(balls.map((b) => b.roleKey));
+    const paletteById = new Map(balls.map((b, i) => [b.id, seatPalettes[i]]));
     for (const b of balls) {
       ballsById.set(b.id, b);
       roleCounts.set(b.roleKey, (roleCounts.get(b.roleKey) ?? 0) + 1);
     }
 
     const makeFrame = (ball, extra = {}) => {
-      const rolePalette = this.palette?.[ball.roleKey] ?? getRolePalette(ball.roleKey);
+      const seatPalette = paletteById.get(ball.id);
+      const rolePalette = seatPalette?.recolor ? seatPalette : (this.palette?.[ball.roleKey] ?? seatPalette);
       return {
         ball,
         snapshot,
@@ -148,11 +166,16 @@ export class ArenaRenderer {
         time,
         vfx: vfxStore,
         registry: this.registry,
-        sprites: this.sprites,
+        sprites: recolorSprites(this.sprites, rolePalette?.recolor),
         visualFlags: this.visualFlags,
         duplicateSeat: (roleCounts.get(ball.roleKey) ?? 0) > 1,
         ...extra,
       };
+    };
+    const paint = (plugin, hook, ball, extra) => {
+      if (!plugin?.[hook]) return;
+      const frame = makeFrame(ball, extra);
+      withRecolor(ctx, frame.rolePalette?.recolor, () => plugin[hook](ctx, frame));
     };
 
     // ── L0: 背景清屏与画布内相机震屏（不改 DOM transform）─────────────────
@@ -179,22 +202,16 @@ export class ArenaRenderer {
       }
       // 已投出的落岩在施法者阵亡后仍会落地。
       if ((!ball.alive || ball.hp <= 0) && ball.roleKey !== 'rock') continue;
-      const plugin = this.registry?.get?.(ball.roleKey);
-      if (plugin?.drawUnderlay) {
-        plugin.drawUnderlay(ctx, makeFrame(ball, { layer: 'L1' }));
-      }
+      paint(this.registry?.get?.(ball.roleKey), 'drawUnderlay', ball, { layer: 'L1' });
     }
 
     // ── L2: 24 点球体拖尾、击退速度线（在拖尾之上）、镜像对称虚线 ────────
-    this.#drawTrailsAndMotion(ctx, aliveBalls, snapshot, vfxStore, time);
+    this.#drawTrailsAndMotion(ctx, aliveBalls, paletteById, snapshot, vfxStore, time);
 
     // ── L3a: 实体召唤物与障碍（墙、子球、镜像分身、蜜蜂）────────────────
     for (const ball of aliveBalls) {
       if (!L3A_DEPLOYABLE_ROLES.has(ball.roleKey)) continue;
-      const plugin = this.registry?.get?.(ball.roleKey);
-      if (plugin?.drawEntity) {
-        plugin.drawEntity(ctx, makeFrame(ball, { layer: 'L3a' }));
-      }
+      paint(this.registry?.get?.(ball.roleKey), 'drawEntity', ball, { layer: 'L3a' });
     }
 
     // ── L3b: 27 角色本体（普通球体 → topPassWhen 置顶球体如吸血鬼）────────
@@ -217,9 +234,9 @@ export class ArenaRenderer {
         ctx.save();
         ctx.translate(ball.x, ball.y);
         if (ball.roleKey === TRAINING_DUMMY.key) {
-          circle(ctx, 0, 0, ball.radius || BALL_RADIUS, TRAINING_DUMMY.color);
+          drawTrainingDummy(ctx, ball);
         } else if (plugin?.drawBody) {
-          plugin.drawBody(ctx, makeFrame(ball, { angle, layer: 'L3b' }));
+          paint(plugin, 'drawBody', ball, { angle, layer: 'L3b' });
         } else {
           const rp = getRolePalette(ball.roleKey);
           circle(ctx, 0, 0, ball.radius || BALL_RADIUS, rp.bodyFill);
@@ -237,24 +254,15 @@ export class ArenaRenderer {
         // 收藏演示中的来袭灵火是场景预置物，木桩没有施法或角色外观。
         this.registry?.get?.('ghost')?.drawEntity?.(ctx, makeFrame(ball, { layer: 'L4' }));
       }
-      if (!plugin) continue;
-      const frame = makeFrame(ball, { layer: 'L4' });
-      if (plugin.drawEntity) {
-        plugin.drawEntity(ctx, frame);
-      }
-      if (plugin.drawForeground) {
-        plugin.drawForeground(ctx, frame);
-      }
+      paint(plugin, 'drawEntity', ball, { layer: 'L4' });
+      paint(plugin, 'drawForeground', ball, { layer: 'L4' });
     }
     this.#drawTransientL4Vfx(ctx, vfxStore, ballsById);
 
     // ── L5: 控制状态、战术连线、护盾破盾与头顶防重叠槽位栈 ──────────────
     this.#drawStatusAndTethers(ctx, aliveBalls, balls, ballsById, snapshot, vfxStore, time);
     for (const ball of balls) {
-      const plugin = this.registry?.get?.(ball.roleKey);
-      if (plugin?.drawOverlay) {
-        plugin.drawOverlay(ctx, makeFrame(ball, { layer: 'L5' }));
-      }
+      paint(this.registry?.get?.(ball.roleKey), 'drawOverlay', ball, { layer: 'L5' });
     }
     for (const ball of aliveBalls) {
       drawClampedOverheadStack(ctx, ball, snapshot, vfxStore, time);
@@ -269,13 +277,13 @@ export class ArenaRenderer {
     ctx.restore();
   }
 
-  #drawTrailsAndMotion(ctx, aliveBalls, snapshot, vfxStore, time) {
+  #drawTrailsAndMotion(ctx, aliveBalls, paletteById, snapshot, vfxStore, time) {
     // 24 点球体拖尾
     for (const ball of aliveBalls) {
       const st = ball.status ?? {};
       if (ball.roleKey === TRAINING_DUMMY.key || ball.telemetry?.diveTicks > 0) continue;
       if (st.grappleTargetId != null || st.grappledById != null || st.frozenTicks > 0) continue;
-      const col = this.palette?.[ball.roleKey]?.accent ?? getRolePalette(ball.roleKey).accent;
+      const col = paletteById.get(ball.id).accent;
       const trail = vfxStore?.trails?.get?.(ball.id);
       const r = ball.radius || BALL_RADIUS;
       for (let i = 0; i < TRAIL_LENGTH; i++) {

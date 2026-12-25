@@ -117,15 +117,21 @@
 .bio {
   flex: 1 0 auto;
   display: grid;
-  grid-template-columns: minmax(110px, 0.7fr) minmax(0, 1.5fr) auto;
+  grid-template-columns: minmax(110px, 1fr) minmax(0, 1.5fr) auto;
   align-items: center;
   gap: clamp(12px, 2.4vw, 32px);
   padding: 8px clamp(16px, 3vw, 44px);
 }
 
 .hero .art {
-  max-width: min(100%, 27vh);
+  max-width: min(100%, 36vh);
   margin: 0 auto;
+}
+
+.hero .live {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--t) 34%, transparent), transparent);
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
 .identity {
@@ -304,6 +310,15 @@
   background: var(--bg-arena);
 }
 
+/* Codex: browse roles only, nothing to line up or launch */
+#options.codex :is(#seat-count, #picker-settings, .picker-foot) {
+  display: none;
+}
+
+#options.codex .picker-head h2 {
+  margin-right: auto;
+}
+
 /* Seats: one row that always fits eight */
 .picker-foot {
   display: flex;
@@ -451,7 +466,7 @@
   }
 
   .hero .art {
-    width: 92px;
+    width: 132px;
     margin: 0;
   }
 
@@ -552,7 +567,7 @@
   }
 
   .bio {
-    grid-template-columns: 84px minmax(0, 1fr);
+    grid-template-columns: 108px minmax(0, 1fr);
     align-items: start;
     gap: 10px;
     padding: 10px 12px;

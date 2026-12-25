@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { ROLE_CATALOG } from '../../src/config/catalog.js';
 import { MAX_SEATS, MIN_SEATS } from '../../src/config/constants.js';
 import { pickRandomRoles } from '../../src/client/runtime/random-roster.js';
+import { MatchMenuView } from '../../src/client/ui/match-menu.js';
 import { PickerView } from '../../src/client/ui/picker.js';
 import { TitleView } from '../../src/client/ui/title.js';
 
@@ -33,7 +34,7 @@ test('pickRandomRoles 抽取不重复角色、遵守排除名单，角色不足�
 });
 
 function openPicker() {
-  const { root, elements } = createRoot(['options', 'cards', 'seats', 'seat-count', 'active-seat', 'apply']);
+  const { root, elements } = createRoot(['options', 'menuHeading', 'cards', 'seats', 'seat-count', 'active-seat', 'apply']);
   const applied = [];
   const picker = new PickerView({
     root,
@@ -134,7 +135,45 @@ test('选角席位：最多 8 人、最少 2 人，移除前面的席位不影�
   assert.equal(picker.team.length, MIN_SEATS);
 });
 
-const TITLE_IDS = ['title', 'title-continue', 'title-start', 'title-random', 'title-rules', 'title-settings'];
+test('角色图鉴：只浏览角色，不影响之后选角的阵容', () => {
+  const { picker, elements, click } = openPicker();
+  const toggled = [];
+  elements.options.classList = { toggle: (name, on) => toggled.push([name, on]) };
+  picker.close();
+
+  picker.openCodex();
+  assert.equal(elements.options.open, true);
+  assert.equal(elements.menuHeading.textContent, '角色图鉴');
+  click('cards', { role: 'time' });
+  assert.equal(picker.pickedRole, 'time');
+  assert.deepEqual(picker.team, []);
+  picker.close();
+
+  picker.open({ balls: [{ roleKey: 'frost' }, { roleKey: 'frost' }] });
+  assert.equal(elements.menuHeading.textContent, '选择角色');
+  assert.deepEqual(toggled, [['codex', true], ['codex', false]]);
+  const colors = [...elements.seats.innerHTML.matchAll(/--t:(#\w+)/g)].map((m) => m[1]);
+  assert.equal(new Set(colors).size, 2, '重复角色的席位颜色不同');
+});
+
+test('对战菜单：继续关闭菜单，其余项触发对应动作，方向键循环', () => {
+  const { root, elements } = createRoot(['match-menu', 'menu-resume', 'menu-random', 'menu-settings', 'menu-title']);
+  const calls = [];
+  const menu = new MatchMenuView({
+    root,
+    actions: { random: () => calls.push('random'), settings: () => calls.push('settings'), title: () => calls.push('title') },
+  });
+  menu.open();
+  assert.equal(root.activeElement, elements['menu-resume']);
+  elements['match-menu'].onkeydown({ key: 'ArrowUp', preventDefault() {} });
+  assert.equal(root.activeElement, elements['menu-title']);
+  for (const name of ['random', 'settings', 'title']) elements[`menu-${name}`].onclick();
+  assert.deepEqual(calls, ['random', 'settings', 'title']);
+  elements['menu-resume'].onclick();
+  assert.equal(elements['match-menu'].open, false);
+});
+
+const TITLE_IDS = ['title', 'title-continue', 'title-start', 'title-random', 'title-codex', 'title-settings'];
 
 test('开始页菜单：方向键循环并跳过隐藏项，Esc 不关闭', () => {
   const { root, elements } = createRoot(TITLE_IDS);

@@ -1,7 +1,7 @@
 import { MAX_SEATS, MIN_SEATS } from '../../config/constants.js';
 import { ROLE_BY_KEY, ROLE_BY_LEGACY_ID, ROLE_CATALOG } from '../../config/catalog.js';
 import { createConfigureCommand } from '../../protocol/commands.js';
-import { ROLE_PALETTE } from '../design/palette.js';
+import { ROLE_PALETTE, getSeatPalettes } from '../design/palette.js';
 import { RoleVisualRegistry } from '../roles/index.js';
 import { abilityRadarHtml } from './ability-radar.js';
 
@@ -25,6 +25,7 @@ export class PickerView {
     registry = RoleVisualRegistry,
     palette = ROLE_PALETTE,
     portraits,
+    livePortrait,
     listScenarios,
     onOpenPreview,
     onSelectStage,
@@ -37,6 +38,7 @@ export class PickerView {
     this.registry = registry;
     this.palette = palette;
     this.portraits = portraits ?? null;
+    this.livePortrait = livePortrait ?? null;
     this.listScenarios = listScenarios ?? (() => []);
     this.onOpenPreview = onOpenPreview ?? null;
     this.onSelectStage = onSelectStage ?? null;
@@ -82,15 +84,31 @@ export class PickerView {
     this.cardsRendered = true;
   }
 
+  /** 选角：以当前场上阵容为起点调整席位并开战。 */
   open(snapshot) {
+    const team = snapshot.balls.map((ball) => ball.roleKey);
+    this.#openDialog({ codex: false, team, pickedRole: null, restingRole: team[0] });
+  }
+
+  /** 角色图鉴：同一界面只看角色与技能演示，不显示席位与开战按钮。 */
+  openCodex() {
+    const first = ROLE_CATALOG[0].key;
+    this.#openDialog({ codex: true, team: [], pickedRole: first, restingRole: first });
+  }
+
+  #openDialog({ codex, team, pickedRole, restingRole }) {
     this.ensureCardsRendered();
-    this.team = snapshot.balls.map((ball) => ball.roleKey);
+    this.team = team;
     this.activeSeat = null;
-    this.pickedRole = null;
-    this.restingRole = this.team[0];
+    this.pickedRole = pickedRole;
+    this.pickAdded = false;
+    this.restingRole = restingRole;
     this.refreshSeats();
 
     const dialog = this.byId('options');
+    dialog?.classList?.toggle('codex', codex);
+    const heading = this.byId('menuHeading');
+    if (heading) heading.textContent = codex ? '角色图鉴' : '选择角色';
     this.isOpen = true;
     if (dialog) {
       if (typeof dialog.showModal === 'function') {
@@ -162,6 +180,8 @@ export class PickerView {
     const replayBtn = this.byId('replay');
     if (replayBtn) replayBtn.onclick = () => this.onReplayPreview?.();
 
+    this.livePortrait?.mount(detail.querySelector?.('.hero'), roleKey);
+
     const canvas = this.byId('skill-demo');
     this.onOpenPreview?.(roleKey, canvas, {
       onStage: (stageIndex, auto, tip) => this.updateStageUi(stageIndex, auto, tip),
@@ -211,8 +231,9 @@ export class PickerView {
 
     const seats = this.byId('seats');
     if (seats) {
+      const seatPalettes = getSeatPalettes(this.team);
       seats.innerHTML =
-        this.team.map((roleKey, i) => this.#seatHtml(roleKey, i)).join('') +
+        this.team.map((roleKey, i) => this.#seatHtml(roleKey, i, seatPalettes[i])).join('') +
         (count < MAX_SEATS
           ? `<button type="button" class="seat-add" data-add aria-label="让选中的角色上场"${this.pickedRole ? '' : ' disabled'}>＋</button>`
           : '');
@@ -235,16 +256,16 @@ export class PickerView {
     }
   }
 
-  #seatHtml(roleKey, i) {
-    const { name, color } = ROLE_BY_KEY[roleKey];
+  #seatHtml(roleKey, i, seatPalette) {
+    const { name } = ROLE_BY_KEY[roleKey];
     const removeBtn =
       this.team.length > MIN_SEATS
         ? `<button type="button" class="seat-remove" data-remove="${i}" aria-label="移除 P${i + 1}">×</button>`
         : '';
     return (
-      `<div class="seat" style="--t:${this.palette?.[roleKey]?.uiText ?? color}">` +
+      `<div class="seat" style="--t:${seatPalette.uiText}">` +
       `<button type="button" data-seat="${i}" aria-pressed="${i === this.activeSeat}">` +
-      `<i>P${i + 1}</i>${this.portraits?.getImgHtml?.(roleKey) ?? ''}<span>${name}</span></button>${removeBtn}</div>`
+      `<i>P${i + 1}</i>${this.portraits?.getImgHtml?.(roleKey, seatPalette) ?? ''}<span>${name}</span></button>${removeBtn}</div>`
     );
   }
 
@@ -322,6 +343,7 @@ export class PickerView {
     clearTimeout(this.hoverTimer);
     this.hoverTimer = null;
     this.onClosePreview?.();
+    this.livePortrait?.unmount();
     const detail = this.byId('detail');
     if (detail) detail.innerHTML = '';
     this.shownRoleKey = null;

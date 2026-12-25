@@ -2,6 +2,7 @@ import { ROLE_BY_KEY } from '../../config/catalog.js';
 import { ROLE_PALETTE, getRolePalette } from '../design/palette.js';
 import { circle, ring, poly } from '../render/primitives.js';
 import { drawOrbShell, drawOrbHp } from '../render/orb-base.js';
+import { withRecolor } from '../render/recolor.js';
 
 // 仅对纯白/银/灰等低饱和度角色用 sepia 着色；其余彩色角色（寄生体、炼金术士、爆破手、缝魂师等）
 // 直接使用高饱和 hue-rotate(165deg)，既能让所有召唤物与弹体鲜明变色，又能保留炼金红/蓝/金三色药剂之间的清晰区分。
@@ -70,7 +71,8 @@ function delegateVisual(ctx, frame, hook, { tint = true } = {}) {
   const draw = (target) => info.copiedPlugin[hook](target, info.proxyFrame);
   const layer = useFilter && LAYERED_ROLES.has(info.copiedKey) ? acquireTintLayer(ctx) : null;
   if (layer) {
-    drawTintedLayer(ctx, layer, mimicProjectileFilter(info.copiedKey), draw);
+    const recolored = (target) => withRecolor(target, frame.rolePalette?.recolor, () => draw(target));
+    drawTintedLayer(ctx, layer, mimicProjectileFilter(info.copiedKey), recolored);
     return true;
   }
   ctx.save();

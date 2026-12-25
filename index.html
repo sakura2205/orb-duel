@@ -6,12 +6,12 @@
     <title>小球对决 · ORB DUEL</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%23ffdb39' stroke='%23ffdb39' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3l6 2 17 18-3 3L5 9zM29 3l-6 2-6 7 3 3 7-6zM12 17l-6 6 3 3 6-6z'/%3E%3Cpath stroke-width='3' d='M18 27l9-9M5 18l9 9M4 28l4-4m16 0 4 4'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="./styles/tokens.css?v=8d9b9d432be6" />
-    <link rel="stylesheet" href="./styles/base.css?v=3e30629a1b8d" />
-    <link rel="stylesheet" href="./styles/arena.css?v=fb81d6019a95" />
-    <link rel="stylesheet" href="./styles/picker.css?v=53f16305bc9a" />
+    <link rel="stylesheet" href="./styles/base.css?v=a78fc2c0f7aa" />
+    <link rel="stylesheet" href="./styles/arena.css?v=52921f327f4c" />
+    <link rel="stylesheet" href="./styles/picker.css?v=ae6394b13ca3" />
     <link rel="stylesheet" href="./styles/rules.css?v=490bfa014ba3" />
     <link rel="stylesheet" href="./styles/settings.css?v=9283abe1364f" />
-    <link rel="stylesheet" href="./styles/title.css?v=c794cea0a4da" />
+    <link rel="stylesheet" href="./styles/title.css?v=f5e019e21165" />
   </head>
   <body>
     <main>
@@ -29,8 +29,8 @@
         </div>
         <time id="timer"></time>
         <div class="row">
-          <button id="home" class="icon" title="主菜单">
-            <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 9v11h12V9" /></svg>
+          <button id="menu" class="icon" title="菜单（Esc）">
+            <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
           </button>
           <button id="sound" class="icon" title="音效">
             <svg viewBox="0 0 24 24">
@@ -59,7 +59,14 @@
             <svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7" /></svg>
             <span class="hide">重新开始</span>
           </button>
-          <button id="help" title="角色说明" class="icon">?</button>
+          <button id="rematch" title="再来一局：重新随机 4 名角色" hidden>
+            <svg viewBox="0 0 24 24">
+              <rect x="4" y="4" width="16" height="16" rx="3" />
+              <path stroke-width="3" d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" />
+            </svg>
+            <span class="hide">再来一局</span>
+          </button>
+          <button id="help" title="本场角色技能" class="icon">?</button>
         </div>
         <button id="play"></button>
         <label id="speed">
@@ -75,15 +82,31 @@
       <div class="title-panel">
         <h1 id="title-name">小球对决</h1>
         <p class="title-sub">ORB DUEL</p>
-        <nav class="title-menu" aria-label="主菜单">
+        <nav class="arcade-menu title-menu" aria-label="主菜单">
           <button id="title-continue" type="button" hidden>继续对战</button>
           <button id="title-start" type="button">开始游戏</button>
           <button id="title-random" type="button">随机乱斗</button>
-          <button id="title-rules" type="button">角色说明</button>
+          <button id="title-codex" type="button">角色图鉴</button>
           <button id="title-settings" type="button">设置</button>
         </nav>
         <p class="title-hint">↑ ↓ 选择　回车确定</p>
       </div>
+      <button id="title-music" type="button" aria-label="开始界面音乐" title="音乐">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 18V5l11-2v13" />
+          <circle cx="6.5" cy="18" r="2.5" />
+          <circle cx="17.5" cy="16" r="2.5" />
+        </svg>
+      </button>
+    </dialog>
+    <dialog id="match-menu" aria-labelledby="match-menu-name">
+      <h2 id="match-menu-name">对战暂停</h2>
+      <nav class="arcade-menu" aria-label="对战菜单">
+        <button id="menu-resume" type="button">继续</button>
+        <button id="menu-random" type="button">随机乱斗</button>
+        <button id="menu-settings" type="button">设置</button>
+        <button id="menu-title" type="button">返回主菜单</button>
+      </nav>
     </dialog>
     <dialog id="options" aria-labelledby="menuHeading">
       <div class="picker-head">
@@ -122,6 +145,7 @@
         <p>场地尺寸从下一局开始生效。</p>
       </section>
       <section>
+        <label class="check"><input type="checkbox" checked id="music-toggle" /> 开始界面音乐</label>
         <label class="check"><input type="checkbox" checked id="sound-toggle" /> 音效</label>
         <label class="check"><input type="checkbox" id="full-toggle" /> 全屏</label>
         <label class="check"><input type="checkbox" checked id="motion" /> 命中震屏与设备振动</label>
@@ -129,7 +153,7 @@
       <button data-close type="button" class="primary">完成</button>
     </dialog>
     <dialog id="rules">
-      <h2>角色说明</h2>
+      <h2>本场角色技能</h2>
       <p>
         <b style="color: white">碰撞</b>
         　每次相撞，双方各扣 1
@@ -143,13 +167,16 @@
       "imports": {
         "./src/client/app.js": "./src/client/app.js?v=737b2116d0d1",
         "./src/client/audio/consumer.js": "./src/client/audio/consumer.js?v=41be6ec5b570",
-        "./src/client/design/palette.js": "./src/client/design/palette.js?v=d132772124c8",
+        "./src/client/audio/title-music.js": "./src/client/audio/title-music.js?v=b54a0ae84b50",
+        "./src/client/design/palette.js": "./src/client/design/palette.js?v=a5c9313df337",
         "./src/client/design/visual-flags.js": "./src/client/design/visual-flags.js?v=32f46e851730",
         "./src/client/feedback/consumer.js": "./src/client/feedback/consumer.js?v=d849e0757f0a",
-        "./src/client/render/orb-base.js": "./src/client/render/orb-base.js?v=322e5d70da03",
-        "./src/client/render/portraits.js": "./src/client/render/portraits.js?v=47357587ab65",
+        "./src/client/render/live-portrait.js": "./src/client/render/live-portrait.js?v=4bd0df00583b",
+        "./src/client/render/orb-base.js": "./src/client/render/orb-base.js?v=17f59c2a838a",
+        "./src/client/render/portraits.js": "./src/client/render/portraits.js?v=37bfcdfaff99",
         "./src/client/render/primitives.js": "./src/client/render/primitives.js?v=b7f305802829",
-        "./src/client/render/scene.js": "./src/client/render/scene.js?v=9cf21505efb6",
+        "./src/client/render/recolor.js": "./src/client/render/recolor.js?v=6acbc4cc95c1",
+        "./src/client/render/scene.js": "./src/client/render/scene.js?v=dd758b5fe465",
         "./src/client/render/sprites.js": "./src/client/render/sprites.js?v=631078ea2b7c",
         "./src/client/render/title-backdrop.js": "./src/client/render/title-backdrop.js?v=27011822488c",
         "./src/client/render/title-fighters.js": "./src/client/render/title-fighters.js?v=f14deccda851",
@@ -176,7 +203,7 @@
         "./src/client/roles/lightning.js": "./src/client/roles/lightning.js?v=cb0414e150db",
         "./src/client/roles/lux.js": "./src/client/roles/lux.js?v=3f7da1c3bcaa",
         "./src/client/roles/magnet.js": "./src/client/roles/magnet.js?v=be13252b0615",
-        "./src/client/roles/mimic.js": "./src/client/roles/mimic.js?v=c86b201f436c",
+        "./src/client/roles/mimic.js": "./src/client/roles/mimic.js?v=0bb1a5207095",
         "./src/client/roles/mirror.js": "./src/client/roles/mirror.js?v=e131bb9fda1a",
         "./src/client/roles/origami.js": "./src/client/roles/origami.js?v=0670516fdac0",
         "./src/client/roles/parasite.js": "./src/client/roles/parasite.js?v=70c5aa740994",
@@ -197,15 +224,17 @@
         "./src/client/roles/time.js": "./src/client/roles/time.js?v=36bda98f4f83",
         "./src/client/roles/vampire.js": "./src/client/roles/vampire.js?v=fb34d8363323",
         "./src/client/roles/wind.js": "./src/client/roles/wind.js?v=d0abbec04ba6",
-        "./src/client/runtime/controller.js": "./src/client/runtime/controller.js?v=9310c73d071a",
+        "./src/client/runtime/controller.js": "./src/client/runtime/controller.js?v=fe4a0c4d4f74",
         "./src/client/runtime/random-roster.js": "./src/client/runtime/random-roster.js?v=1227b8d7a5b1",
         "./src/client/ui/ability-radar.js": "./src/client/ui/ability-radar.js?v=f89b273eb965",
-        "./src/client/ui/controls.js": "./src/client/ui/controls.js?v=794a4ef86cec",
-        "./src/client/ui/hud.js": "./src/client/ui/hud.js?v=55808d611003",
-        "./src/client/ui/picker.js": "./src/client/ui/picker.js?v=55fe45153a0c",
-        "./src/client/ui/rules.js": "./src/client/ui/rules.js?v=c972919a214e",
+        "./src/client/ui/controls.js": "./src/client/ui/controls.js?v=09cbee2e3124",
+        "./src/client/ui/hud.js": "./src/client/ui/hud.js?v=24826719ddde",
+        "./src/client/ui/match-menu.js": "./src/client/ui/match-menu.js?v=774bfff6f574",
+        "./src/client/ui/menu-buttons.js": "./src/client/ui/menu-buttons.js?v=ed2259c39228",
+        "./src/client/ui/picker.js": "./src/client/ui/picker.js?v=2fc8b7901e9d",
+        "./src/client/ui/rules.js": "./src/client/ui/rules.js?v=6d23b8a28853",
         "./src/client/ui/settings.js": "./src/client/ui/settings.js?v=e0aac774f8da",
-        "./src/client/ui/title.js": "./src/client/ui/title.js?v=5688130ee114",
+        "./src/client/ui/title.js": "./src/client/ui/title.js?v=6c6b4d09da67",
         "./src/client/vfx/store.js": "./src/client/vfx/store.js?v=42b1ee63f35c",
         "./src/config/abilities.js": "./src/config/abilities.js?v=65bad9b2bafc",
         "./src/config/balance.js": "./src/config/balance.js?v=0adf98ca4181",
@@ -276,13 +305,16 @@
     }</script>
     <link rel="modulepreload" href="./src/client/app.js?v=737b2116d0d1" />
     <link rel="modulepreload" href="./src/client/audio/consumer.js?v=41be6ec5b570" />
-    <link rel="modulepreload" href="./src/client/design/palette.js?v=d132772124c8" />
+    <link rel="modulepreload" href="./src/client/audio/title-music.js?v=b54a0ae84b50" />
+    <link rel="modulepreload" href="./src/client/design/palette.js?v=a5c9313df337" />
     <link rel="modulepreload" href="./src/client/design/visual-flags.js?v=32f46e851730" />
     <link rel="modulepreload" href="./src/client/feedback/consumer.js?v=d849e0757f0a" />
-    <link rel="modulepreload" href="./src/client/render/orb-base.js?v=322e5d70da03" />
-    <link rel="modulepreload" href="./src/client/render/portraits.js?v=47357587ab65" />
+    <link rel="modulepreload" href="./src/client/render/live-portrait.js?v=4bd0df00583b" />
+    <link rel="modulepreload" href="./src/client/render/orb-base.js?v=17f59c2a838a" />
+    <link rel="modulepreload" href="./src/client/render/portraits.js?v=37bfcdfaff99" />
     <link rel="modulepreload" href="./src/client/render/primitives.js?v=b7f305802829" />
-    <link rel="modulepreload" href="./src/client/render/scene.js?v=9cf21505efb6" />
+    <link rel="modulepreload" href="./src/client/render/recolor.js?v=6acbc4cc95c1" />
+    <link rel="modulepreload" href="./src/client/render/scene.js?v=dd758b5fe465" />
     <link rel="modulepreload" href="./src/client/render/sprites.js?v=631078ea2b7c" />
     <link rel="modulepreload" href="./src/client/render/title-backdrop.js?v=27011822488c" />
     <link rel="modulepreload" href="./src/client/render/title-fighters.js?v=f14deccda851" />
@@ -309,7 +341,7 @@
     <link rel="modulepreload" href="./src/client/roles/lightning.js?v=cb0414e150db" />
     <link rel="modulepreload" href="./src/client/roles/lux.js?v=3f7da1c3bcaa" />
     <link rel="modulepreload" href="./src/client/roles/magnet.js?v=be13252b0615" />
-    <link rel="modulepreload" href="./src/client/roles/mimic.js?v=c86b201f436c" />
+    <link rel="modulepreload" href="./src/client/roles/mimic.js?v=0bb1a5207095" />
     <link rel="modulepreload" href="./src/client/roles/mirror.js?v=e131bb9fda1a" />
     <link rel="modulepreload" href="./src/client/roles/origami.js?v=0670516fdac0" />
     <link rel="modulepreload" href="./src/client/roles/parasite.js?v=70c5aa740994" />
@@ -330,15 +362,17 @@
     <link rel="modulepreload" href="./src/client/roles/time.js?v=36bda98f4f83" />
     <link rel="modulepreload" href="./src/client/roles/vampire.js?v=fb34d8363323" />
     <link rel="modulepreload" href="./src/client/roles/wind.js?v=d0abbec04ba6" />
-    <link rel="modulepreload" href="./src/client/runtime/controller.js?v=9310c73d071a" />
+    <link rel="modulepreload" href="./src/client/runtime/controller.js?v=fe4a0c4d4f74" />
     <link rel="modulepreload" href="./src/client/runtime/random-roster.js?v=1227b8d7a5b1" />
     <link rel="modulepreload" href="./src/client/ui/ability-radar.js?v=f89b273eb965" />
-    <link rel="modulepreload" href="./src/client/ui/controls.js?v=794a4ef86cec" />
-    <link rel="modulepreload" href="./src/client/ui/hud.js?v=55808d611003" />
-    <link rel="modulepreload" href="./src/client/ui/picker.js?v=55fe45153a0c" />
-    <link rel="modulepreload" href="./src/client/ui/rules.js?v=c972919a214e" />
+    <link rel="modulepreload" href="./src/client/ui/controls.js?v=09cbee2e3124" />
+    <link rel="modulepreload" href="./src/client/ui/hud.js?v=24826719ddde" />
+    <link rel="modulepreload" href="./src/client/ui/match-menu.js?v=774bfff6f574" />
+    <link rel="modulepreload" href="./src/client/ui/menu-buttons.js?v=ed2259c39228" />
+    <link rel="modulepreload" href="./src/client/ui/picker.js?v=2fc8b7901e9d" />
+    <link rel="modulepreload" href="./src/client/ui/rules.js?v=6d23b8a28853" />
     <link rel="modulepreload" href="./src/client/ui/settings.js?v=e0aac774f8da" />
-    <link rel="modulepreload" href="./src/client/ui/title.js?v=5688130ee114" />
+    <link rel="modulepreload" href="./src/client/ui/title.js?v=6c6b4d09da67" />
     <link rel="modulepreload" href="./src/client/vfx/store.js?v=42b1ee63f35c" />
     <link rel="modulepreload" href="./src/config/abilities.js?v=65bad9b2bafc" />
     <link rel="modulepreload" href="./src/config/balance.js?v=0adf98ca4181" />

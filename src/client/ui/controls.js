@@ -30,12 +30,15 @@ export function bindAppControls({
   onOpenPicker,
   onOpenSettings,
   onOpenRules,
-  onOpenTitle,
+  onOpenMenu,
+  onRematch,
   onRateChange,
   onToggleSound,
+  onToggleMusic,
   onMotionChange,
   initialRate = 1,
   initialSoundEnabled = true,
+  initialMusicEnabled = true,
 } = {}) {
   const byId = (id) => root?.getElementById?.(id) ?? null;
 
@@ -43,9 +46,12 @@ export function bindAppControls({
   const fullBtn = byId('full');
   const fullToggle = byId('full-toggle');
   const helpBtn = byId('help');
-  const homeBtn = byId('home');
+  const menuBtn = byId('menu');
   const soundToggle = byId('sound-toggle');
+  const musicBtn = byId('title-music');
+  const musicToggle = byId('music-toggle');
   const resetBtn = byId('reset');
+  const rematchBtn = byId('rematch');
   const playBtn = byId('play');
   const arenaEl = byId('arena');
   const pickerBtn = byId('settings');
@@ -56,9 +62,10 @@ export function bindAppControls({
 
   ensureAriaLabel(soundBtn, '音效');
   ensureAriaLabel(fullBtn, '全屏');
-  ensureAriaLabel(helpBtn, '角色说明');
-  ensureAriaLabel(homeBtn, '主菜单');
+  ensureAriaLabel(helpBtn, '本场角色技能');
+  ensureAriaLabel(menuBtn, '菜单');
   ensureAriaLabel(resetBtn, '重新开始');
+  ensureAriaLabel(rematchBtn, '再来一局');
 
   for (const svg of root?.querySelectorAll?.('header svg, button svg') ?? []) {
     svg.setAttribute?.('aria-hidden', 'true');
@@ -75,10 +82,14 @@ export function bindAppControls({
     onReset?.();
     resetBtn.blur?.();
   };
+  if (rematchBtn) rematchBtn.onclick = () => {
+    onRematch?.();
+    rematchBtn.blur?.();
+  };
   if (pickerBtn) pickerBtn.onclick = () => onOpenPicker?.();
   if (settingsBtn) settingsBtn.onclick = () => onOpenSettings?.();
   if (helpBtn) helpBtn.onclick = () => onOpenRules?.();
-  if (homeBtn) homeBtn.onclick = () => onOpenTitle?.();
+  if (menuBtn) menuBtn.onclick = () => onOpenMenu?.();
 
   function syncRate(rate) {
     if (rateEl) rateEl.value = String(rate);
@@ -116,6 +127,16 @@ export function bindAppControls({
   }
   if (soundToggle) soundToggle.onchange = toggleSound;
   syncSound(initialSoundEnabled);
+
+  function syncMusic(enabled) {
+    musicBtn?.setAttribute?.('aria-pressed', String(enabled));
+    if (musicToggle) musicToggle.checked = enabled;
+  }
+
+  const toggleMusic = () => syncMusic(Boolean(onToggleMusic?.()));
+  if (musicBtn) musicBtn.onclick = toggleMusic;
+  if (musicToggle) musicToggle.onchange = toggleMusic;
+  syncMusic(initialMusicEnabled);
 
   const canFullscreen =
     root?.fullscreenEnabled !== false &&
@@ -167,8 +188,14 @@ export function bindAppControls({
   }
 
   const onKeyDown = (e) => {
-    if (!e || e.code !== 'Space') return;
+    if (!e || (e.code !== 'Space' && e.key !== 'Escape')) return;
     if (root?.querySelector?.('dialog[open]')) return;
+    if (e.key === 'Escape') {
+      // 拦下默认行为，免得同一次按键又把刚打开的菜单关掉。
+      e.preventDefault?.();
+      if (!e.repeat) onOpenMenu?.();
+      return;
+    }
     if (isInteractiveElement(e.target) || isInteractiveElement(root?.activeElement)) return;
     e.preventDefault?.();
     if (!e.repeat) {
@@ -197,7 +224,10 @@ export function bindAppControls({
     if (pickerBtn) pickerBtn.onclick = null;
     if (settingsBtn) settingsBtn.onclick = null;
     if (helpBtn) helpBtn.onclick = null;
-    if (homeBtn) homeBtn.onclick = null;
+    if (menuBtn) menuBtn.onclick = null;
+    if (rematchBtn) rematchBtn.onclick = null;
+    if (musicBtn) musicBtn.onclick = null;
+    if (musicToggle) musicToggle.onchange = null;
     if (soundToggle) soundToggle.onchange = null;
     if (soundBtn) soundBtn.onclick = null;
     if (fullBtn) fullBtn.onclick = null;

@@ -1,5 +1,5 @@
 import { ROLE_BY_KEY } from '../../config/catalog.js';
-import { ROLE_PALETTE } from '../design/palette.js';
+import { ROLE_PALETTE, getSeatPalettes } from '../design/palette.js';
 import { RoleVisualRegistry } from '../roles/index.js';
 
 const MODE_STATUS_LABELS = Object.freeze({
@@ -148,6 +148,7 @@ export class HudView {
         roleCounts.set(ball.roleKey, (roleCounts.get(ball.roleKey) ?? 0) + 1);
       }
       const seenRole = new Map();
+      const seatPalettes = getSeatPalettes(balls.map((ball) => ball.roleKey));
 
       const add = (parent, tag, className = '', id = '') => {
         const el = this.root.createElement(tag);
@@ -166,7 +167,8 @@ export class HudView {
         const ordinal = (seenRole.get(ball.roleKey) ?? 0) + 1;
         seenRole.set(ball.roleKey, ordinal);
         const displayName = count > 1 ? `${baseName} #${ordinal}` : baseName;
-        const uiColor = this.palette?.[ball.roleKey]?.uiText ?? meta?.color ?? '#ffffff';
+        const uiColor =
+          (ordinal > 1 ? seatPalettes[i] : this.palette?.[ball.roleKey])?.uiText ?? meta?.color ?? '#ffffff';
         const isRight = balls.length === 2 && i === 1;
         const fighterClass = isRight ? 'fighter right' : 'fighter';
         const maxHp = Math.max(0, Math.round(ball.maxHp ?? 0));

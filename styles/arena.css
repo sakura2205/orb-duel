@@ -300,8 +300,19 @@ footer button {
     font-size: 11px;
   }
 
+  /* Up to three icon buttons on the left, the play button takes what remains */
+  footer {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 118px);
+    gap: 6px;
+  }
+
+  footer .row button {
+    width: 40px;
+    padding: 0;
+  }
+
   #play {
-    padding: 0 16px;
+    padding: 0 8px;
     font-size: 16px;
   }
 

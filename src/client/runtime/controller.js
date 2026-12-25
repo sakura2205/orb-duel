@@ -21,14 +21,17 @@ import { createVisualFlags } from '../design/visual-flags.js';
 import { RoleVisualRegistry } from '../roles/index.js';
 import { ClientVfxStore } from '../vfx/store.js';
 import { AudioConsumer } from '../audio/consumer.js';
+import { TitleMusic } from '../audio/title-music.js';
 import { FeedbackConsumer } from '../feedback/consumer.js';
 import { ArenaViewport } from '../render/viewport.js';
 import { SpriteCache } from '../render/sprites.js';
 import { ArenaRenderer } from '../render/scene.js';
+import { LivePortrait } from '../render/live-portrait.js';
 import { PortraitCache } from '../render/portraits.js';
 import { TitleBackdrop } from '../render/title-backdrop.js';
 import { TitleFighters } from '../render/title-fighters.js';
 import { HudView } from '../ui/hud.js';
+import { MatchMenuView } from '../ui/match-menu.js';
 import { PickerView } from '../ui/picker.js';
 import { RulesView } from '../ui/rules.js';
 import { SettingsView } from '../ui/settings.js';
@@ -86,6 +89,8 @@ export class GameController {
     this.lastNow = 0;
     this.carry = 0;
     this.lastMode = null;
+    /** 当前对局来自随机乱斗：再来一局会重新抽人。 */
+    this.randomBrawl = false;
     this.preview = null;
     this.destroyed = false;
 
@@ -101,6 +106,7 @@ export class GameController {
       visualFlags: this.visualFlags,
     });
     this.audio = new AudioConsumer({ registry: this.registry });
+    this.music = new TitleMusic({ root: this.root });
     this.feedback = new FeedbackConsumer({
       vfxStore: this.mainVfx,
       addShake: (power) => this.mainVfx.addShake?.(power),
@@ -134,11 +140,18 @@ export class GameController {
       palette: this.palette,
     });
     this.settings = new SettingsView({ root: this.root });
+    this.livePortrait = new LivePortrait({
+      root: this.root,
+      registry: this.registry,
+      palette: this.palette,
+      sprites: this.sprites,
+    });
     this.picker = new PickerView({
       root: this.root,
       registry: this.registry,
       palette: this.palette,
       portraits: this.portraits,
+      livePortrait: this.livePortrait,
       listScenarios: this.listScenarios,
       onOpenPreview: (roleKey, canvas, callbacks) =>
         this.#openPreview(roleKey, canvas, callbacks),
@@ -164,8 +177,19 @@ export class GameController {
         continue: () => this.title.close(),
         start: () => this.#openPicker(),
         random: () => this.#startRandomBrawl(),
-        rules: () => this.rules.open(),
+        codex: () => this.picker.openCodex(),
         settings: () => this.settings.open(),
+      },
+    });
+    this.menu = new MatchMenuView({
+      root: this.root,
+      actions: {
+        random: () => this.#startRandomBrawl(),
+        settings: () => this.settings.open(),
+        title: () => {
+          this.menu.close();
+          this.#openTitle();
+        },
       },
     });
 
@@ -173,15 +197,18 @@ export class GameController {
       root: this.root,
       onTogglePlay: () => this.togglePlay(),
       onReset: () => this.resetMatch(true),
+      onRematch: () => this.#startRandomBrawl(),
       onOpenPicker: () => this.#openPicker(),
       onOpenSettings: () => this.settings.open(),
-      onOpenRules: () => this.rules.open(),
-      onOpenTitle: () => this.#openTitle(),
+      onOpenRules: () => this.rules.open(this.getSnapshot().balls.map((ball) => ball.roleKey)),
+      onOpenMenu: () => this.menu.open(),
       onRateChange: (rate) => this.setRate(rate),
       onToggleSound: () => this.#toggleSound(),
+      onToggleMusic: () => this.music.toggle(),
       onMotionChange: (enabled) => this.#setMotion(enabled),
       initialRate: this.rate,
       initialSoundEnabled: this.audio.isEnabled?.() ?? true,
+      initialMusicEnabled: this.music.enabled,
     });
   }
 
@@ -231,7 +258,8 @@ export class GameController {
     const snap = this.getSnapshot();
     if (!snap) return;
     if (snap.mode === 'ended') {
-      this.resetMatch(true);
+      if (this.randomBrawl) this.#startRandomBrawl();
+      else this.resetMatch(true);
     } else if (snap.mode === 'running') {
       this.dispatch(createPauseCommand());
     } else if (snap.mode === 'paused') {
@@ -305,8 +333,7 @@ export class GameController {
 
         if (snap) {
           if (snap.mode !== this.lastMode) {
-            this.lastMode = snap.mode;
-            this.hud.updatePlayButton(snap.mode);
+            this.#syncMode(snap.mode);
           }
           this.hud.update(snap);
           const visualDelta =
@@ -319,9 +346,11 @@ export class GameController {
 
     if (optionsOpen) {
       if (this.preview) this.#tickPreview(currentNow);
+      this.livePortrait.tick(currentNow);
     } else {
       this.title.tick(currentNow);
     }
+    this.music.tick(this.title.isOpen);
   }
 
   destroy() {
@@ -335,6 +364,8 @@ export class GameController {
     this.rules?.destroy?.();
     this.settings.destroy();
     this.title.destroy();
+    this.menu.destroy();
+    this.music.destroy();
   }
 
   #scheduleFrame() {
@@ -402,11 +433,18 @@ export class GameController {
       this.hud.renderRoster(snap);
       this.viewport?.fit?.(snap.width, snap.height);
     }
-    this.lastMode = snap.mode;
-    this.hud.updatePlayButton(snap.mode);
+    this.#syncMode(snap.mode);
     this.hud.update(snap);
     this.mainVfx?.recordSnapshot?.(snap);
     this.mainRenderer?.draw?.(snap, this.mainVfx, { motionEnabled: this.motionEnabled });
+  }
+
+  #syncMode(mode) {
+    this.lastMode = mode;
+    this.hud.updatePlayButton(mode);
+    // 对局结束后主按钮本身就是「再来一局」，不重复显示。
+    const rematch = this.root?.getElementById?.('rematch');
+    if (rematch) rematch.hidden = !this.randomBrawl || mode === 'ended';
   }
 
   #openPicker() {
@@ -420,13 +458,16 @@ export class GameController {
     this.title.open({ canContinue: mode === 'running' || mode === 'paused' });
   }
 
+  /** 随机抽 4 名不重复的角色立刻开打。 */
   #startRandomBrawl() {
     const seats = pickRandomRoles(RANDOM_BRAWL_SEATS).map((roleKey) => ({ roleKey }));
-    this.#applyConfig(createConfigureCommand({ ...this.settings.getArenaSize(), seats }));
+    this.#applyConfig(createConfigureCommand({ ...this.settings.getArenaSize(), seats }), true);
   }
 
-  #applyConfig(configureCommand) {
+  #applyConfig(configureCommand, randomBrawl = false) {
+    this.randomBrawl = randomBrawl;
     this.title.close();
+    this.menu.close();
     this.dispatch(configureCommand);
     this.dispatch(createStartCommand());
   }

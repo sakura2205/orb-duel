@@ -1,13 +1,13 @@
-import { ROLE_CATALOG } from '../../config/catalog.js';
+import { ROLE_BY_KEY } from '../../config/catalog.js';
 import { ROLE_PALETTE } from '../design/palette.js';
 
+/** 本场说明：只列出当前场上角色的技能简介，全部角色见角色图鉴。 */
 export class RulesView {
   constructor({ root, palette = ROLE_PALETTE } = {}) {
     this.root = root ?? globalThis.document ?? null;
     this.palette = palette;
     this.closeButton = null;
 
-    this.#populateRoleList();
     this.#enhanceHeader();
     this.#bindEvents();
   }
@@ -16,7 +16,9 @@ export class RulesView {
     return this.root?.getElementById?.(id) ?? null;
   }
 
-  open() {
+  /** @param {readonly string[]} roleKeys 场上角色，重复的只列一次。 */
+  open(roleKeys) {
+    this.#renderRoles([...new Set(roleKeys)]);
     const dialog = this.byId('rules');
     if (!dialog) return;
     if (typeof dialog.showModal === 'function') {
@@ -42,12 +44,14 @@ export class RulesView {
     if (this.closeButton) this.closeButton.onclick = null;
   }
 
-  #populateRoleList() {
+  #renderRoles(roleKeys) {
     const list = this.byId('role-list');
     if (!list) return;
-    list.innerHTML = ROLE_CATALOG.map((role) => {
-      const color = this.palette?.[role.key]?.uiText ?? role.color;
-      return `<p><b style="color:${color}">${role.name}</b>　${role.hp} 血。${role.description}</p>`;
+    list.innerHTML = roleKeys.map((roleKey) => {
+      const role = ROLE_BY_KEY[roleKey];
+      const [skill, , trigger] = role.specialty;
+      const color = this.palette?.[roleKey]?.uiText ?? role.color;
+      return `<p><b style="color:${color}">${role.name}　${skill} · ${trigger}</b><br>${role.hp} 血。${role.description}</p>`;
     }).join('');
   }
 
