@@ -1,6 +1,6 @@
 import { BALL_RADIUS, DT } from '../../config/constants.js';
-import { bounceInside } from '../rules/arena.js';
-import { dist, enemiesOf, isAlive } from '../rules/targeting.js';
+import { bounceInArena } from '../rules/arena.js';
+import { dist, enemiesOf, isTouching } from '../rules/targeting.js';
 
 const TAU = Math.PI * 2;
 const PERIOD = 300;
@@ -69,22 +69,6 @@ function burstRocket(ctx, ball, rocket) {
   };
   BURSTS[shape](rs, burst, ctx.tick);
   signal(ctx, ball, shape, burst);
-}
-
-function bounceInArena(body, margin, { width, height, edges }) {
-  if (body.x < margin || body.x > width - margin) {
-    body.x = Math.min(width - margin, Math.max(margin, body.x));
-    body.vx = -body.vx;
-  }
-  if (body.y < margin || body.y > height - margin) {
-    body.y = Math.min(height - margin, Math.max(margin, body.y));
-    body.vy = -body.vy;
-  }
-  bounceInside(edges, body, margin);
-}
-
-function isTouching(body, radius, target, tick) {
-  return isAlive(target) && !(target.phaseUntil > tick) && dist(body, target) <= BALL_RADIUS + radius;
 }
 
 function flyRockets(ctx, ball, enemies) {

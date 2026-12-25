@@ -100,6 +100,11 @@ export const EVENT_TYPES = Object.freeze({
   TETRO_DROP: 'tetro_drop',
   SWEEPER_MINE: 'sweeper_mine',
   FIREWORK_BURST: 'firework_burst',
+  SNAKE_BODY: 'snake_body',
+  CUE_SHOT: 'cue_shot',
+  PAINT_SPLAT: 'paint_splat',
+  CHEF_COOK: 'chef_cook',
+  DRUM_BEAT: 'drum_beat',
   GHOST_PHASE: 'ghost_phase',
   GHOST_WISP: 'ghost_wisp',
 
@@ -257,6 +262,11 @@ export const EVENT_PAYLOAD_FIELDS = Object.freeze({
   tetro_drop: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   sweeper_mine: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   firework_burst: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  snake_body: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  cue_shot: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  paint_splat: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  chef_cook: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
+  drum_beat: Object.freeze({ tick: 'number', ballId: 'number', action: 'string', x: 'number', y: 'number' }),
   ghost_phase: Object.freeze({ tick: 'number', ballId: 'number', durationTicks: 'number' }),
   ghost_wisp: Object.freeze({ tick: 'number', ballId: 'number', targetId: 'number', damage: 'number' }),
 
@@ -355,6 +365,13 @@ export const DAMAGE_KINDS = Object.freeze([
   'sweeper_mine',
   'firework_spark',
   'firework_dud',
+  'snake_body',
+  'cue_ball',
+  'paint_splat',
+  'paint_dry',
+  'chef_flame',
+  'chef_boom',
+  'drum_wave',
   'terrain_lava',
 ]);
 

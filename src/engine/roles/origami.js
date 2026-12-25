@@ -169,7 +169,7 @@ function executeFold(ctx, ball, crease, enemies) {
     if (ers.heart && mirrorProjectile(ers.heart, crease, state)) {
       rs.flashes.push({ kind: 'crush', x: ers.heart.x, y: ers.heart.y, tick });
     }
-    for (const list of [ers.needles, ers.larvae, ers.rockets, ers.sparks]) {
+    for (const list of [ers.needles, ers.larvae, ers.rockets, ers.sparks, ers.shots, ers.globs, ers.flames]) {
       if (!Array.isArray(list)) continue;
       for (const proj of list) {
         if (mirrorProjectile(proj, crease, state)) {

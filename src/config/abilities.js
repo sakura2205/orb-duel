@@ -59,4 +59,9 @@ export const ROLE_ABILITIES = Object.freeze({
   tetro: 'BCCACA',
   sweeper: 'ADBACA',
   firework: 'BCCAC?',
+  snake: 'BBBBC∞',
+  cue: 'ACCACA',
+  paint: 'BBAABB',
+  chef: 'ABCBC?',
+  drum: 'BCCACA',
 });

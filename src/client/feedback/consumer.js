@@ -146,6 +146,23 @@ export class FeedbackConsumer {
           if (e.action === 'dud_blast') this.impact(5);
           else if (e.action !== 'launch') this.impact(2);
           break;
+        case EVENT_TYPES.SNAKE_BODY:
+          if (e.action === 'cut') this.impact(3);
+          break;
+        case EVENT_TYPES.CUE_SHOT:
+          if (e.action === 'black') this.impact(5);
+          else if (e.action !== 'rack') this.impact(2);
+          break;
+        case EVENT_TYPES.PAINT_SPLAT:
+          if (e.action === 'dry') this.impact(4);
+          break;
+        case EVENT_TYPES.CHEF_COOK:
+          if (e.action === 'boom') this.impact(5);
+          else if (e.action === 'feast') this.impact(4);
+          break;
+        case EVENT_TYPES.DRUM_BEAT:
+          if (e.action === 'beat') this.impact(2);
+          break;
         case EVENT_TYPES.SHIELD_BREAK:
         case EVENT_TYPES.FROST_SHATTER:
         case EVENT_TYPES.GRAVITY_WELL_COLLAPSE:

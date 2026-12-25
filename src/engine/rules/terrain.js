@@ -124,20 +124,26 @@ function kick(ctx, ball, { normalX, normalY }) {
   ball.vy = Math.sin(angle) * speed;
 }
 
-/** 障碍碰撞：推出重叠并反弹。算作一次撞墙时返回墙法线，否则返回 null。 */
-export function bounceOffSolids(ctx, ball) {
+/** 半径为 radius 的物体与障碍碰撞：推出重叠并反弹。返回最后一次反弹的接触面，没有则返回 null。 */
+export function bounceBodyOffSolids(ctx, body, radius) {
   let hit = null;
   for (const item of ctx.state.terrain) {
     if (!SOLID_KINDS.has(item.kind)) continue;
-    const contact = surface(item, ball.x, ball.y);
-    if (contact.gap >= BALL_RADIUS) continue;
-    ball.x += contact.normalX * (BALL_RADIUS - contact.gap);
-    ball.y += contact.normalY * (BALL_RADIUS - contact.gap);
-    if (ball.vx * contact.normalX + ball.vy * contact.normalY >= 0) continue;
-    if (item.kind === 'bumper') kick(ctx, ball, contact);
-    else reflect(ball, contact);
+    const contact = surface(item, body.x, body.y);
+    if (contact.gap >= radius) continue;
+    body.x += contact.normalX * (radius - contact.gap);
+    body.y += contact.normalY * (radius - contact.gap);
+    if (body.vx * contact.normalX + body.vy * contact.normalY >= 0) continue;
+    if (item.kind === 'bumper') kick(ctx, body, contact);
+    else reflect(body, contact);
     hit = contact;
   }
+  return hit;
+}
+
+/** 球撞上障碍；算作一次撞墙时返回墙法线，否则返回 null。 */
+export function bounceOffSolids(ctx, ball) {
+  const hit = bounceBodyOffSolids(ctx, ball, BALL_RADIUS);
   if (!hit || ball.solidLockUntil > ctx.tick) return null;
   ball.solidLockUntil = ctx.tick + BOUNCE_LOCK_TICKS;
   return { normalX: hit.normalX, normalY: hit.normalY };

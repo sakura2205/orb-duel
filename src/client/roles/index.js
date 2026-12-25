@@ -42,6 +42,11 @@ import lux from './lux.js';
 import tetro from './tetro.js';
 import sweeper from './sweeper.js';
 import firework from './firework.js';
+import snake from './snake.js';
+import cue from './cue.js';
+import paint from './paint.js';
+import chef from './chef.js';
+import drum from './drum.js';
 import ghost from './ghost.js';
 
 const ALL_PLUGINS = [
@@ -87,6 +92,11 @@ const ALL_PLUGINS = [
   tetro,
   sweeper,
   firework,
+  snake,
+  cue,
+  paint,
+  chef,
+  drum,
 ];
 
 const byKey = {};
