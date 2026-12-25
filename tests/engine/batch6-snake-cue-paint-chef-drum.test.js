@@ -35,6 +35,20 @@ test('贪吃蛇：吃一颗豆子长一节', () => {
   assert.equal(stateOf(result).length, 9);
 });
 
+test('贪吃蛇：身长没有上限，每一节都会沿走过的路线拖出来', () => {
+  const engine = scenario('snake:0', ([me]) => {
+    me.roleState.length = 60;
+    me.roleState.beans = Array.from({ length: 10 }, () => ({ x: me.x, y: me.y, color: 0 }));
+  });
+  assert.equal(actions(engine.step(1), 'snake_body').filter((action) => action === 'eat').length, 10);
+  let longest = 0;
+  for (let i = 0; i < 1800 && longest < 70; i++) {
+    const { roleState } = engine.step(1).snapshot.balls[0];
+    longest = Math.max(longest, roleState.body.length);
+  }
+  assert.ok(longest >= 70, `身体只拖出 ${longest} 节`);
+});
+
 test('贪吃蛇：身体越长撞得越疼，断掉的几节全部变成豆子', () => {
   const engine = scenario('snake:1');
   const before = engine.snapshot().balls[0].roleState.length;
@@ -85,6 +99,34 @@ test('台球手：每堆六颗、号码不重复，且一定有黑 8', () => {
     assert.equal(new Set(numbers).size, 6);
     assert.ok(numbers.includes(8));
   }
+});
+
+test('台球手：彩球摆在前进方向的正前方，前方是墙就等有空地再摆', () => {
+  const racks = [];
+  for (let seed = 1; seed <= 12; seed++) {
+    const engine = duel('cue', seed);
+    for (let tick = 0; tick < 900; tick++) {
+      const result = engine.step(1);
+      const rack = result.events.find((e) => e.type === 'cue_shot' && e.action === 'rack');
+      if (!rack) continue;
+      const [me] = result.snapshot.balls;
+      const [dx, dy] = [rack.x - me.x, rack.y - me.y];
+      const distance = Math.hypot(dx, dy);
+      assert.ok((dx * me.vx + dy * me.vy) / (distance * Math.hypot(me.vx, me.vy)) > 0.999, `seed ${seed}`);
+      racks.push(distance);
+    }
+  }
+  assert.ok(racks.length > 12);
+  assert.ok(Math.min(...racks) >= 99 && Math.max(...racks) <= 171);
+  assert.ok(new Set(racks.map(Math.round)).size > 5, '远近随机');
+
+  const facingWall = scenario('cue:0', ([me]) => {
+    Object.assign(me, { x: 540, y: 110, vx: 60, vy: 0 });
+    me.roleState.age = 449;
+  });
+  const early = facingWall.step(10);
+  assert.ok(!actions(early, 'cue_shot').includes('rack'));
+  assert.ok(actions(facingWall.step(200), 'cue_shot').includes('rack'), '反弹回来后补摆');
 });
 
 test('涂鸦师：敌人踩颜料减速并留下脚印，自己踩上去加速', () => {

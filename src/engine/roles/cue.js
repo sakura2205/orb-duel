@@ -1,7 +1,7 @@
-// 台球手：在随机位置摆出一堆彩球，自己当母球撞散它们；滚动的彩球按号码伤人，伤不到自己。
+// 台球手：在自己前进方向的前方摆出一堆彩球，自己当母球撞散它们；滚动的彩球按号码伤人，伤不到自己。
 import { DT } from '../../config/constants.js';
 import { bounceInArena } from '../rules/arena.js';
-import { randomSpot } from '../rules/placement.js';
+import { isOpenSpot } from '../rules/placement.js';
 import { dist, isEnemy, isTouching } from '../rules/targeting.js';
 import { bounceBodyOffSolids } from '../rules/terrain.js';
 
@@ -10,7 +10,9 @@ const BALL_LIMIT = 18;
 const LIFE_TICKS = 1500;
 const RADIUS = 13;
 const RACK_GAP = 2 * RADIUS + 1;
-const RACK_MARGIN = 62;
+const RACK_MARGIN = 50;
+const RACK_AHEAD_MIN = 100;     // 离球心的距离，每次随机
+const RACK_AHEAD_SPREAD = 70;
 const RACK_ROWS = 3;            // 1 + 2 + 3 共六颗
 const BLACK = 8;
 
@@ -22,19 +24,17 @@ const CUE_POWER = 3;            // 台球手撞球的力道
 const NUDGE_POWER = 1.6;        // 其他球碰到彩球的力道
 const RESTITUTION = 0.96;
 
-const TAU = Math.PI * 2;
 const speedOf = ({ vx, vy }) => Math.hypot(vx, vy);
 
 function signal(ctx, ball, action, at) {
   ctx.emit('cue_shot', { ballId: ball.id, action, x: at.x, y: at.y });
 }
 
-/** 黑 8 与五颗随机号码打乱后摆成三角形，朝向随机。 */
-function rackUp(ctx, center) {
+/** 黑 8 与五颗随机号码打乱后摆成三角形，尖角朝着台球手。 */
+function rackUp(ctx, center, angle) {
   const pool = [1, 2, 3, 4, 5, 6, 7];
   const numbers = [BLACK];
   while (numbers.length < 6) numbers.push(...pool.splice(ctx.randomInt(pool.length), 1));
-  const angle = ctx.rng.next() * TAU;
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   const balls = [];
@@ -54,6 +54,19 @@ function rackUp(ctx, center) {
     }
   }
   return balls;
+}
+
+/** 在前进方向上摆球；前方没有空地时返回 false，留到下一刻再试。 */
+function placeRack(ctx, ball) {
+  const rs = ball.roleState;
+  const heading = Math.atan2(ball.vy, ball.vx);
+  const ahead = RACK_AHEAD_MIN + ctx.rng.next() * RACK_AHEAD_SPREAD;
+  const spot = { x: ball.x + Math.cos(heading) * ahead, y: ball.y + Math.sin(heading) * ahead };
+  if (!isOpenSpot(ctx.state, spot, RACK_MARGIN)) return false;
+  rs.shots = [...rs.shots, ...rackUp(ctx, spot, heading)].slice(-BALL_LIMIT);
+  ctx.cast(ball);
+  signal(ctx, ball, 'rack', spot);
+  return true;
 }
 
 /** 两颗彩球弹性碰撞：分开重叠并交换法线方向的速度。 */
@@ -132,14 +145,7 @@ export const cuePlugin = {
   initRoleState: () => ({ age: 330, shots: [], quietUntil: 0 }),
   onTick(ball, ctx) {
     const rs = ball.roleState;
-    if (ctx.ready(ball, PERIOD)) {
-      const spot = randomSpot(ctx, RACK_MARGIN);
-      if (spot) {
-        rs.shots = [...rs.shots, ...rackUp(ctx, spot)].slice(-BALL_LIMIT);
-        ctx.cast(ball);
-        signal(ctx, ball, 'rack', spot);
-      }
-    }
+    if (ctx.ready(ball, PERIOD) && !placeRack(ctx, ball)) rs.age = PERIOD;
     for (const shot of rs.shots) roll(ctx, shot);
     rs.shots.forEach((a, i) => rs.shots.slice(i + 1).forEach((b) => collide(a, b)));
     const rolling = [];
