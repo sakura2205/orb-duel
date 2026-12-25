@@ -1,5 +1,5 @@
 // 动态立绘：角色画成贴图后铺在网格上，用 WebGL 逐顶点变形，做出呼吸、转头、摇摆与点击反应。
-import { circle, line } from './primitives.js';
+import { circle, line, poly } from './primitives.js';
 import { drawPortrait, PORTRAIT_SIZE } from './portraits.js';
 
 const TEXTURE_SIZE = 640;
@@ -8,14 +8,13 @@ const FIGURE_SCALE = 0.84;
 const GRID = 24;
 const GAZE_HOLD_SECONDS = 2.5;
 const BLINK_SECONDS = 0.16;
-const JOY_SECONDS = 0.9;
+const PROVOKED_SECONDS = 0.9;
 
 const VERTEX_SHADER = `
 attribute vec2 a_pos;
 uniform float u_breath;
 uniform float u_sway;
 uniform float u_squash;
-uniform float u_hop;
 uniform vec2 u_look;
 uniform vec2 u_lag;
 varying vec2 v_uv;
@@ -31,7 +30,7 @@ void main() {
   p.x += (u_sway + u_lag.x * 0.03) * height * height;
   p.y += u_breath * 0.022 * height;
   p.x *= 1.0 - u_breath * 0.008 + u_squash * 0.12;
-  p.y = (p.y + 0.6) * (1.0 - u_squash * 0.16) - 0.6 + u_hop;
+  p.y = (p.y + 0.6) * (1.0 - u_squash * 0.16) - 0.6;
   gl_Position = vec4(p, 0.0, 1.0);
 }`;
 
@@ -41,7 +40,7 @@ uniform sampler2D u_texture;
 varying vec2 v_uv;
 void main() { gl_FragColor = texture2D(u_texture, v_uv); }`;
 
-const UNIFORMS = ['breath', 'sway', 'squash', 'hop', 'look', 'lag'];
+const UNIFORMS = ['breath', 'sway', 'squash', 'look', 'lag'];
 
 function gridVertices() {
   const at = (i) => (i / GRID) * 2 - 1;
@@ -90,41 +89,26 @@ function createMesh(canvas) {
   return { gl, locations };
 }
 
-/** 眼睛与嘴。画在生命数字的位置，颜色沿用数字颜色；坐标系为球体局部坐标。 */
-function drawFace(ctx, ink, { lookX, lookY, openness, joy }) {
-  const x = lookX * 3.5;
-  const y = lookY * 2.5 - 1;
+/** 斜切的眼睛与紧抿的嘴。画在生命数字的位置，颜色沿用数字颜色；坐标系为球体局部坐标。 */
+function drawFace(ctx, ink, { lookX, lookY, openness, provoked }) {
+  const pupil = ink === '#ffffff' ? '#111216' : '#ffffff';
   ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
+  ctx.translate(lookX * 3.5, lookY * 2.5);
   for (const side of [-1, 1]) {
-    const eyeX = x + side * 7.5;
-    if (joy > 0) {
-      line(ctx, eyeX - 3.4, y + 1.6, eyeX, y - 2.6, ink, 2.4);
-      line(ctx, eyeX, y - 2.6, eyeX + 3.4, y + 1.6, ink, 2.4);
-      continue;
-    }
     ctx.save();
-    ctx.translate(eyeX, y);
-    ctx.scale(1, Math.max(0.12, openness));
-    ctx.fillStyle = ink;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 3.3, 5.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    circle(ctx, 1.1 + lookX * 0.8, -1.8, 1.25, ink === '#ffffff' ? '#111216' : '#ffffff');
+    ctx.translate(side * 7.5, -2);
+    ctx.scale(side, Math.max(0.12, openness));
+    // 内眼角压低、外眼角挑起；被点击时怒睁。
+    poly(ctx, ink, -5, 0, 5.5, provoked ? -6.5 : -4.2, 4.5, 1.8, -2.5, 2.8);
+    circle(ctx, 0.6 + side * lookX * 1.6, -0.4, 1.3, pupil);
     ctx.restore();
   }
-  ctx.strokeStyle = ink;
-  ctx.fillStyle = ink;
-  ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  if (joy > 0) {
-    ctx.arc(x, y + 6.5, 4, 0, Math.PI);
-    ctx.closePath();
-    ctx.fill();
+  if (provoked) {
+    poly(ctx, ink, -6, 5.5, 6, 5.5, 4.5, 10.5, -4.5, 10.5);
+    line(ctx, -5, 8, 5, 8, pupil, 1);
+    for (const x of [-2.5, 0, 2.5]) line(ctx, x, 5.5, x, 10.5, pupil, 1);
   } else {
-    ctx.arc(x, y + 6.5, 2.8, 0.2 * Math.PI, 0.8 * Math.PI);
-    ctx.stroke();
+    line(ctx, -3.5, 7.8, 3.5, 7.8, ink, 1.8);
   }
   ctx.restore();
 }
@@ -162,7 +146,7 @@ export class LivePortrait {
     this.pointer = null;
     this.pointerAge = Infinity;
     this.nextBlink = 1.5;
-    this.joy = 0;
+    this.provoked = 0;
     this.onPointerMove = (e) => this.#trackPointer(e);
   }
 
@@ -190,7 +174,7 @@ export class LivePortrait {
     this.lastNow = now;
     this.time += dt;
     this.pointerAge += dt;
-    this.joy = Math.max(0, this.joy - dt);
+    this.provoked = Math.max(0, this.provoked - dt);
     if (this.time > this.nextBlink + BLINK_SECONDS) this.nextBlink = this.time + 1.4 + Math.random() * 3.2;
 
     const [targetX, targetY] = this.#gazeTarget();
@@ -216,7 +200,7 @@ export class LivePortrait {
     this.mesh = createMesh(this.canvas);
     if (!this.mesh) return false;
     this.figure = createCanvas().getContext('2d');
-    this.canvas.onclick = () => this.#cheer();
+    this.canvas.onclick = () => this.#provoke();
     this.lookX = new Spring(60, 13);
     this.lookY = new Spring(60, 13);
     this.lagX = new Spring(45, 5);
@@ -225,9 +209,9 @@ export class LivePortrait {
     return true;
   }
 
-  #cheer() {
+  #provoke() {
     if (this.still) return;
-    this.joy = JOY_SECONDS;
+    this.provoked = PROVOKED_SECONDS;
     this.squash.velocity = 14;
   }
 
@@ -268,7 +252,7 @@ export class LivePortrait {
       palette: this.palette,
       sprites: this.sprites,
       time: t,
-      drawFace: (target, ink) => drawFace(target, ink, { lookX, lookY, openness, joy: this.joy }),
+      drawFace: (target, ink) => drawFace(target, ink, { lookX, lookY, openness, provoked: this.provoked > 0 }),
     });
 
     gl.viewport(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
@@ -278,7 +262,6 @@ export class LivePortrait {
     gl.uniform1f(locations.breath, Math.sin(t * 2.1));
     gl.uniform1f(locations.sway, Math.sin(t * 1.3) * 0.03);
     gl.uniform1f(locations.squash, this.squash.value);
-    gl.uniform1f(locations.hop, Math.sin((1 - this.joy / JOY_SECONDS) * Math.PI * 2) ** 2 * 0.09 * Math.sign(this.joy));
     gl.uniform2f(locations.look, lookX, -lookY);
     gl.uniform2f(locations.lag, this.lagX.value, -this.lagY.value);
     gl.drawArrays(gl.TRIANGLES, 0, GRID * GRID * 6);
