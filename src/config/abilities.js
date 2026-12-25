@@ -1,4 +1,4 @@
-// 角色六边形能力面板：评级逐字取自《小球对决-39角色六边形面板》总表。
+// 角色六边形能力面板：前 39 名评级逐字取自《小球对决-39角色六边形面板》总表，其后为自拟。
 // 只用于展示，不参与任何战斗结算；新增角色时必须补一行。
 
 /** 六个维度，顺序与下方评级字符串一致。 */
@@ -56,4 +56,7 @@ export const ROLE_ABILITIES = Object.freeze({
   angler: 'BBBBC?',
   shade: 'BCBBBB',
   lux: 'ACDACA',
+  tetro: 'BCCACA',
+  sweeper: 'ADBACA',
+  firework: 'BCCAC?',
 });

@@ -136,6 +136,16 @@ export class FeedbackConsumer {
         case EVENT_TYPES.LUX_LASER:
           if (e.action === 'fire') this.impact(5);
           break;
+        case EVENT_TYPES.TETRO_DROP:
+          if (e.action === 'land') this.impact(2);
+          break;
+        case EVENT_TYPES.SWEEPER_MINE:
+          if (e.action === 'mine') this.impact(5);
+          break;
+        case EVENT_TYPES.FIREWORK_BURST:
+          if (e.action === 'dud_blast') this.impact(5);
+          else if (e.action !== 'launch') this.impact(2);
+          break;
         case EVENT_TYPES.SHIELD_BREAK:
         case EVENT_TYPES.FROST_SHATTER:
         case EVENT_TYPES.GRAVITY_WELL_COLLAPSE:

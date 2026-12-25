@@ -24,9 +24,9 @@ import {
   RoleVisualRegistry,
 } from '../../src/client/roles/index.js';
 
-test('所有 39 角色视觉插件均已注册且通过 validateClientRoleVisualPlugin 校验', () => {
+test('所有 42 角色视觉插件均已注册且通过 validateClientRoleVisualPlugin 校验', () => {
   assert.equal(ROLE_VISUAL_PLUGINS.length, ROLE_CATALOG.length);
-  assert.equal(ROLE_VISUAL_PLUGINS.length, 39);
+  assert.equal(ROLE_VISUAL_PLUGINS.length, 42);
 
   for (const meta of ROLE_CATALOG) {
     assert.ok(RoleVisualRegistry.has(meta.key), `missing role plugin: ${meta.key}`);
@@ -237,6 +237,18 @@ test('全部 27 角色 formatTelemetry 与 formatDemoBadge 正确处理正常值
     lux: [
       { kind: 'lux', warningTicks: 0, bounces: 4, castTicksRemaining: 360 },
       { kind: 'lux', warningTicks: 30, bounces: 4, castTicksRemaining: 30 },
+    ],
+    tetro: [
+      { kind: 'tetro', pieces: 0, castTicksRemaining: 240 },
+      { kind: 'tetro', pieces: 3, castTicksRemaining: 300 },
+    ],
+    sweeper: [
+      { kind: 'sweeper', minesLeft: 0, boardTicks: 0, castTicksRemaining: 120 },
+      { kind: 'sweeper', minesLeft: 18, boardTicks: 600, castTicksRemaining: 0 },
+    ],
+    firework: [
+      { kind: 'firework', rockets: 0, duds: 0, castTicksRemaining: 240 },
+      { kind: 'firework', rockets: 2, duds: 1, castTicksRemaining: 200 },
     ],
     ghost: [
       { kind: 'ghost', phaseTicksRemaining: 0, castTicksRemaining: 480 },

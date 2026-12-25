@@ -44,6 +44,9 @@ import { refereePlugin } from './referee.js';
 import { anglerPlugin } from './angler.js';
 import { shadePlugin } from './shade.js';
 import { luxPlugin } from './lux.js';
+import { tetroPlugin } from './tetro.js';
+import { sweeperPlugin } from './sweeper.js';
+import { fireworkPlugin } from './firework.js';
 import { ghostPlugin } from './ghost.js';
 
 const REGISTRY_ENTRIES = [
@@ -86,6 +89,9 @@ const REGISTRY_ENTRIES = [
   ['angler', anglerPlugin],
   ['shade', shadePlugin],
   ['lux', luxPlugin],
+  ['tetro', tetroPlugin],
+  ['sweeper', sweeperPlugin],
+  ['firework', fireworkPlugin],
 ];
 
 /** 模块级全局阶段表（order 升序；与 pipeline/step.js 的内置管线统一排序）。 */
