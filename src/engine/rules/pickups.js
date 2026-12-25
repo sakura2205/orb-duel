@@ -10,12 +10,10 @@ import {
   ITEM_LIMIT,
   ITEM_RADIUS,
 } from '../../config/items.js';
+import { randomSpot } from './placement.js';
 import { dist } from './targeting.js';
-import { isInside } from './arena.js';
-import { isClear } from './terrain.js';
 
 const EDGE_MARGIN = 40;
-const PLACE_ATTEMPTS = 12;
 
 const EFFECTS = {
   heal: (ctx, ball, item) => ctx.heal(ball, item.amount, 'item_heal'),
@@ -28,14 +26,8 @@ const EFFECTS = {
 };
 
 function spawn(ctx) {
-  const { rng, state } = ctx;
-  for (let i = 0; i < PLACE_ATTEMPTS; i++) {
-    const x = EDGE_MARGIN + rng.next() * (state.width - 2 * EDGE_MARGIN);
-    const y = EDGE_MARGIN + rng.next() * (state.height - 2 * EDGE_MARGIN);
-    if (!isClear(state.terrain, x, y, ITEM_RADIUS) || !isInside(state.edges, x, y, EDGE_MARGIN)) continue;
-    ctx.spawnEntity('pickups', { kind: ctx.pickRandom(ITEM_CATALOG).key, x, y }, ITEM_LIFE_TICKS);
-    return;
-  }
+  const spot = randomSpot(ctx, EDGE_MARGIN, ITEM_RADIUS);
+  if (spot) ctx.spawnEntity('pickups', { kind: ctx.pickRandom(ITEM_CATALOG).key, ...spot }, ITEM_LIFE_TICKS);
 }
 
 function collect(ctx, pickup) {

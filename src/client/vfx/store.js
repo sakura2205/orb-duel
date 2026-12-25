@@ -1013,7 +1013,12 @@ export class ClientVfxStore {
         case EVENT_TYPES.LUX_LASER:
         case EVENT_TYPES.TETRO_DROP:
         case EVENT_TYPES.SWEEPER_MINE:
-        case EVENT_TYPES.FIREWORK_BURST: {
+        case EVENT_TYPES.FIREWORK_BURST:
+        case EVENT_TYPES.SNAKE_BODY:
+        case EVENT_TYPES.CUE_SHOT:
+        case EVENT_TYPES.PAINT_SPLAT:
+        case EVENT_TYPES.CHEF_COOK:
+        case EVENT_TYPES.DRUM_BEAT: {
           const labels = {
             shoot: '缝针', pin: '钉墙', cut: '切割',
             stance: '蓄势', grab: '抓取', throw: '甩出', slam: '砸墙', crash: '撞击',
@@ -1028,6 +1033,10 @@ export class ClientVfxStore {
             warn: '折光', fire: '耀爆',
             drop: '落块', deal: '布雷', mine: '踩雷',
             launch: '升空', dud: '哑弹', dud_blast: '炸膛',
+            cut: '断尾', rack: '摆球', break: '开球', black: '黑八',
+            splash: '泼彩', full: '将干', dry: '风干',
+            feast: '大餐', heal: '鲜汤', shield: '硬壳', spray: '喷火', boom: '炸锅',
+            frenzy: '狂热', miss: '乱拍',
           };
           const colorByType = {
             [EVENT_TYPES.STITCH_NEEDLE]: '#b87cff',
@@ -1045,6 +1054,11 @@ export class ClientVfxStore {
             [EVENT_TYPES.TETRO_DROP]: accentOf('tetro'),
             [EVENT_TYPES.SWEEPER_MINE]: e.action === 'mine' ? '#ff6b4a' : '#dbe7f2',
             [EVENT_TYPES.FIREWORK_BURST]: e.action === 'dud_blast' ? '#ff9b3d' : accentOf('firework'),
+            [EVENT_TYPES.SNAKE_BODY]: accentOf('snake'),
+            [EVENT_TYPES.CUE_SHOT]: accentOf('cue'),
+            [EVENT_TYPES.PAINT_SPLAT]: accentOf('paint'),
+            [EVENT_TYPES.CHEF_COOK]: accentOf('chef'),
+            [EVENT_TYPES.DRUM_BEAT]: accentOf('drum'),
           };
           const color = colorByType[e.type] ?? '#ffffff';
           const decreeLabels = { no_wall: '禁撞墙', no_cast: '禁技能', no_touch: '禁碰人' };
@@ -1059,7 +1073,7 @@ export class ClientVfxStore {
                   ? '咬钩'
                   : (labels[e.action] ?? '');
           if (text) this.emitText(e, text, color, snapshot);
-          const heavy = e.action === 'burst' || e.action === 'tear' || e.action === 'detonate' || e.action === 'giant_pop' || e.action === 'red' || e.action === 'puffer_blast' || e.action === 'fire' || e.action === 'mine' || e.action === 'dud_blast';
+          const heavy = e.action === 'burst' || e.action === 'tear' || e.action === 'detonate' || e.action === 'giant_pop' || e.action === 'red' || e.action === 'puffer_blast' || e.action === 'fire' || e.action === 'mine' || e.action === 'dud_blast' || e.action === 'black' || e.action === 'dry' || e.action === 'feast' || e.action === 'boom';
           this.emitParticles(e.x, e.y, color, heavy ? 18 : 12, 2);
           break;
         }

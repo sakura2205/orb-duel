@@ -47,6 +47,11 @@ import { luxPlugin } from './lux.js';
 import { tetroPlugin } from './tetro.js';
 import { sweeperPlugin } from './sweeper.js';
 import { fireworkPlugin } from './firework.js';
+import { snakePlugin } from './snake.js';
+import { cuePlugin } from './cue.js';
+import { paintPlugin } from './paint.js';
+import { chefPlugin } from './chef.js';
+import { drumPlugin } from './drum.js';
 import { ghostPlugin } from './ghost.js';
 
 const REGISTRY_ENTRIES = [
@@ -92,6 +97,11 @@ const REGISTRY_ENTRIES = [
   ['tetro', tetroPlugin],
   ['sweeper', sweeperPlugin],
   ['firework', fireworkPlugin],
+  ['snake', snakePlugin],
+  ['cue', cuePlugin],
+  ['paint', paintPlugin],
+  ['chef', chefPlugin],
+  ['drum', drumPlugin],
 ];
 
 /** 模块级全局阶段表（order 升序；与 pipeline/step.js 的内置管线统一排序）。 */

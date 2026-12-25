@@ -1,7 +1,7 @@
 // 目标选择与敌我判定规则（阶段 2.1 引擎内核）。
 // 全引擎的敌我判断统一走 isEnemy（比较 factionId）；FFA 下每球独立阵营，
 // 与基线「非我即敌」行为完全等价，同时为未来团队模式预留扩容位。
-import { BASE_SPEED } from '../../config/constants.js';
+import { BALL_RADIUS, BASE_SPEED } from '../../config/constants.js';
 
 /** 敌我判定：两球阵营不同即为敌人。 */
 export function isEnemy(a, b) {
@@ -21,6 +21,11 @@ export function isAlive(ball) {
 /** 两点距离。 */
 export function dist(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+/** 半径为 radius 的弹体或物件是否碰到这颗球；虚化与潜水中的球碰不到。 */
+export function isTouching(body, radius, target, tick) {
+  return isAlive(target) && !(target.phaseUntil > tick) && dist(body, target) <= BALL_RADIUS + radius;
 }
 
 /** a 指向 b 的角度。 */

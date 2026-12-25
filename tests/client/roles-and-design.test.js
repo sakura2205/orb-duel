@@ -26,9 +26,9 @@ import {
   RoleVisualRegistry,
 } from '../../src/client/roles/index.js';
 
-test('所有 42 角色视觉插件均已注册且通过 validateClientRoleVisualPlugin 校验', () => {
+test('所有 47 角色视觉插件均已注册且通过 validateClientRoleVisualPlugin 校验', () => {
   assert.equal(ROLE_VISUAL_PLUGINS.length, ROLE_CATALOG.length);
-  assert.equal(ROLE_VISUAL_PLUGINS.length, 42);
+  assert.equal(ROLE_VISUAL_PLUGINS.length, 47);
 
   for (const meta of ROLE_CATALOG) {
     assert.ok(RoleVisualRegistry.has(meta.key), `missing role plugin: ${meta.key}`);
@@ -251,6 +251,26 @@ test('全部 27 角色 formatTelemetry 与 formatDemoBadge 正确处理正常值
     firework: [
       { kind: 'firework', rockets: 0, duds: 0, castTicksRemaining: 240 },
       { kind: 'firework', rockets: 2, duds: 1, castTicksRemaining: 200 },
+    ],
+    snake: [
+      { kind: 'snake', length: 0, beans: 0 },
+      { kind: 'snake', length: 18, beans: 14 },
+    ],
+    cue: [
+      { kind: 'cue', shots: 0, castTicksRemaining: 450 },
+      { kind: 'cue', shots: 18, castTicksRemaining: 0 },
+    ],
+    paint: [
+      { kind: 'paint', fillPercent: 0, castTicksRemaining: 240 },
+      { kind: 'paint', fillPercent: 100, castTicksRemaining: 0 },
+    ],
+    chef: [
+      { kind: 'chef', ingredients: 0, cooking: false },
+      { kind: 'chef', ingredients: 3, cooking: true },
+    ],
+    drum: [
+      { kind: 'drum', combo: 0, castTicksRemaining: 168 },
+      { kind: 'drum', combo: 5, castTicksRemaining: 0 },
     ],
     ghost: [
       { kind: 'ghost', phaseTicksRemaining: 0, castTicksRemaining: 480 },

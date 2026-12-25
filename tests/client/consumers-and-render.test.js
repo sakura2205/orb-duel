@@ -190,6 +190,11 @@ function buildAll27BallsSnapshot(mode = 'running') {
     tetro: { kind: 'tetro', pieces: 3, castTicksRemaining: 200 },
     sweeper: { kind: 'sweeper', minesLeft: 18, boardTicks: 600, castTicksRemaining: 0 },
     firework: { kind: 'firework', rockets: 2, duds: 1, castTicksRemaining: 200 },
+    snake: { kind: 'snake', length: 9, beans: 7 },
+    cue: { kind: 'cue', shots: 6, castTicksRemaining: 200 },
+    paint: { kind: 'paint', fillPercent: 60, castTicksRemaining: 120 },
+    chef: { kind: 'chef', ingredients: 2, cooking: false },
+    drum: { kind: 'drum', combo: 3, castTicksRemaining: 60 },
     ghost: { kind: 'ghost', phaseTicksRemaining: 180, castTicksRemaining: 0 },
   };
 
@@ -391,6 +396,11 @@ function buildAll80ProtocolEvents() {
     tetro_drop: { tick, ballId: 40, action: 'land', x: 500, y: 180 },
     sweeper_mine: { tick, ballId: 41, action: 'mine', x: 520, y: 160 },
     firework_burst: { tick, ballId: 42, action: 'ring', x: 540, y: 140 },
+    snake_body: { tick, ballId: 43, action: 'cut', x: 400, y: 200 },
+    cue_shot: { tick, ballId: 44, action: 'black', x: 400, y: 200 },
+    paint_splat: { tick, ballId: 45, action: 'dry', x: 400, y: 200 },
+    chef_cook: { tick, ballId: 46, action: 'feast', x: 400, y: 200 },
+    drum_beat: { tick, ballId: 47, action: 'beat', x: 400, y: 200 },
     ghost_phase: { tick, ballId: 25, durationTicks: 300 },
     ghost_wisp: { tick, ballId: 25, targetId: 1, damage: 13 },
     wind_wall_slam: { tick, ballId: 1, ownerId: 10, x: 28, y: 200, normalX: 1, normalY: 0, damage: 9, isPrimary: true },
@@ -628,7 +638,7 @@ test('PortraitCache 按需惰性渲染全部 27 角色肖像并使用 plugin.por
     assert.match(html, /<img class="art" alt="" src="data:image\/png;base64,/);
     assert.equal(cache.has(meta.key), true);
   }
-  assert.equal(createdCanvases, 42);
+  assert.equal(createdCanvases, 47);
 });
 
 test('label 在 save/restore 回滚 ctx.font 后仍无条件重设字体（防 HP 数字缩成 10px 回归）', () => {

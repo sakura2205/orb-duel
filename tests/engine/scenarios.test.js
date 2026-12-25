@@ -20,7 +20,7 @@ function checkEvents(events, label) {
   }
 }
 
-test('listScenarios：42 角色全覆盖、字段白名单、共 150 场景', () => {
+test('listScenarios：47 角色全覆盖、字段白名单、共 165 场景', () => {
   let total = 0;
   for (const meta of ROLE_CATALOG) {
     const list = listScenarios(meta.key);
@@ -34,8 +34,8 @@ test('listScenarios：42 角色全覆盖、字段白名单、共 150 场景', ()
     list.forEach((scenario, i) => assert.equal(scenario.index, i));
     total += list.length;
   }
-  assert.equal(total, 150);
-  assert.equal(SCENARIOS.length, 150);
+  assert.equal(total, 165);
+  assert.equal(SCENARIOS.length, 165);
   assert.throws(() => listScenarios('nope'), TypeError);
 });
 

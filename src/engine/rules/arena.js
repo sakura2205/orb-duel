@@ -113,6 +113,19 @@ export function bounceInside(edges, body, margin) {
   return contact;
 }
 
+/** 弹体撞到外接矩形或场地边框时推回场内并反弹。 */
+export function bounceInArena(body, margin, { width, height, edges }) {
+  if (body.x < margin || body.x > width - margin) {
+    body.x = Math.min(width - margin, Math.max(margin, body.x));
+    body.vx = -body.vx;
+  }
+  if (body.y < margin || body.y > height - margin) {
+    body.y = Math.min(height - margin, Math.max(margin, body.y));
+    body.vy = -body.vy;
+  }
+  bounceInside(edges, body, margin);
+}
+
 /** 穿出场地的点沿来路退到对侧的边上重新进场，速度必然朝内；未越界返回 false。 */
 export function wrapAcross(edges, body) {
   if (!keepInside(edges, body, 0)) return false;

@@ -162,6 +162,11 @@ const EXPANSION_CAST_ROLE_BY_EVENT = Object.freeze({
   [EVENT_TYPES.TETRO_DROP]: 'tetro',
   [EVENT_TYPES.SWEEPER_MINE]: 'sweeper',
   [EVENT_TYPES.FIREWORK_BURST]: 'firework',
+  [EVENT_TYPES.SNAKE_BODY]: 'snake',
+  [EVENT_TYPES.CUE_SHOT]: 'cue',
+  [EVENT_TYPES.PAINT_SPLAT]: 'paint',
+  [EVENT_TYPES.CHEF_COOK]: 'chef',
+  [EVENT_TYPES.DRUM_BEAT]: 'drum',
   [EVENT_TYPES.GHOST_PHASE]: 'ghost',
   [EVENT_TYPES.GHOST_WISP]: 'ghost',
 });
