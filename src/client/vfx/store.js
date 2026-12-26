@@ -17,6 +17,9 @@ import { PORTAL_COLOR } from '../render/terrain.js';
 
 export const MAX_PARTICLES = 240;
 
+const CLASH_SECONDS = 0.28;
+const BUMP_SECONDS = 0.3;
+
 const DICE_GLYPHS = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 const BREW_INKS = ['#ff5056', '#53aaff', '#ffda58'];
 const DEPLOYABLE_COLORS = Object.freeze({
@@ -100,6 +103,9 @@ export class ClientVfxStore {
     this.diceRolls = new Map();
     this.trails = new Map();
     this.hitFlashes = new Map();
+    /** 相撞的冲击波，以及每颗球最近一次被撞的方向。 */
+    this.clashes = [];
+    this.bumps = new Map();
     this.shieldBreakBeams = [];
     this.mirrorAfterimages = [];
     this.deflectSparks = [];
@@ -130,6 +136,8 @@ export class ClientVfxStore {
     this.diceRolls.clear();
     this.trails.clear();
     this.hitFlashes.clear();
+    this.clashes.length = 0;
+    this.bumps.clear();
     this.shieldBreakBeams.length = 0;
     this.mirrorAfterimages.length = 0;
     this.deflectSparks.length = 0;
@@ -239,6 +247,7 @@ export class ClientVfxStore {
 
         case EVENT_TYPES.COLLISION_CHIP: {
           this.emitParticles(e.x, e.y, '#ffffff', 5, 0);
+          this.#recordClash(e, ballById);
           // 体碰的实际扣血已由每个目标的 damage 事件给出。无敌时只有偏转。
           break;
         }
@@ -1226,6 +1235,15 @@ export class ClientVfxStore {
     }
   }
 
+  #recordClash({ aId, bId, x, y }, ballById) {
+    const a = ballById.get(aId);
+    const b = ballById.get(bId);
+    if (!a || !b) return;
+    const angle = Math.atan2(b.y - a.y, b.x - a.x);
+    this.clashes.push({ x, y, angle, t: 0, duration: CLASH_SECONDS });
+    for (const id of [aId, bId]) this.bumps.set(id, { angle, t: 0, duration: BUMP_SECONDS });
+  }
+
   tick(delta) {
     if (!(delta > 0)) return;
     this.viewTime += delta;
@@ -1270,6 +1288,12 @@ export class ClientVfxStore {
     advanceList(this.shieldBreakBeams);
     advanceList(this.mirrorAfterimages);
     advanceList(this.deflectSparks);
+    advanceList(this.clashes);
+
+    for (const [id, bump] of this.bumps) {
+      bump.t += delta;
+      if (bump.t >= bump.duration) this.bumps.delete(id);
+    }
 
     for (const [id, rem] of this.hitFlashes.entries()) {
       const next = rem - delta;
@@ -1311,6 +1335,10 @@ export class ClientVfxStore {
   getHitFlash(ballId) {
     const rem = this.hitFlashes.get(ballId) ?? 0;
     return rem > 0 ? Math.min(1, rem / 0.06) : 0;
+  }
+
+  getBump(ballId) {
+    return this.bumps.get(ballId) ?? null;
   }
 
   getShieldState(ballId) {

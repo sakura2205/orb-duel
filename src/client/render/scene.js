@@ -12,6 +12,7 @@ import { RoleVisualRegistry } from '../roles/index.js';
 import { recolorSprites, withRecolor } from './recolor.js';
 import { ITEM_COLORS, drawPickup } from './pickups.js';
 import { drawLavaBombs, drawLavaGround } from './lava.js';
+import { drawClash, squashBody } from './clash.js';
 import { SpriteCache } from './sprites.js';
 import { clipToOutline, drawOutline, drawTerrain } from './terrain.js';
 import {
@@ -263,6 +264,7 @@ export class ArenaRenderer {
           : (ball.facingAngle ?? 0);
         ctx.save();
         ctx.translate(ball.x, ball.y - liftAirborne(ctx, ball));
+        if (motionEnabled) squashBody(ctx, vfxStore?.getBump?.(ball.id));
         if (ball.roleKey === TRAINING_DUMMY.key) {
           drawTrainingDummy(ctx, ball);
         } else if (plugin?.drawBody) {
@@ -379,6 +381,8 @@ export class ArenaRenderer {
 
   #drawTransientL4Vfx(ctx, vfxStore, ballsById) {
     if (!vfxStore) return;
+
+    for (const clash of vfxStore.clashes ?? []) drawClash(ctx, clash);
 
     // 区域爆炸扩散环（area_blast）
     if (Array.isArray(vfxStore.rings) && vfxStore.rings.length > 0) {

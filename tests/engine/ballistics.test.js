@@ -22,7 +22,7 @@ test('发射后移动目标，冰晶、工蜂、磁刃、金币、飞胞、灵�
     ['frost:1', 40, 'shards', 'lance'], ['hive:0', 42, 'missiles', 'bee'],
     ['magnet:0', 48, 'missiles', 'disc'], ['dice:7', 102, 'shards', 'crown'],
     ['split:0', 42, 'shards', 'cell'], ['ghost:2', 110, 'shards', 'wisp'],
-    ['amber:1', 135, 'shards', 'wisp'], ['brew:3', 40, 'missiles', 'bottle'],
+    ['amber:1', 175, 'shards', 'wisp'], ['brew:3', 40, 'missiles', 'bottle'],
   ]) {
     const make = () => MatchEngine.createScenarioEngine(id, { seed: 1 });
     const a = make();

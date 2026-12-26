@@ -221,8 +221,8 @@ test('全部 27 角色 formatTelemetry 与 formatDemoBadge 正确处理正常值
       { kind: 'bubble', bubbles: 3, giants: 1, castTicksRemaining: 0 },
     ],
     mimic: [
-      { kind: 'mimic', copiedKey: null, copyTicksRemaining: 0, castTicksRemaining: 360 },
-      { kind: 'mimic', copiedKey: 'sword', copyTicksRemaining: 420, castTicksRemaining: 120 },
+      { kind: 'mimic', copiedKey: null, copied: null, copyTicksRemaining: 0, castTicksRemaining: 360 },
+      { kind: 'mimic', copiedKey: 'sword', copied: { kind: 'sword', stacks: 3, attack: 13, tier: 0 }, copyTicksRemaining: 420, castTicksRemaining: 120 },
     ],
     referee: [
       { kind: 'referee', rule: null, ruleTicksRemaining: 0, yellowCount: 0, castTicksRemaining: 180 },

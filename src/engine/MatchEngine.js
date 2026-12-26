@@ -353,6 +353,7 @@ export class MatchEngine {
       winnerBallId: state.winnerBallId,
       balls: state.balls.filter((ball) => isOnStage(ball, state.tick)).map((ball) => buildBallSnapshot(this.#ctx, ball)),
       reserves: state.reserves.map((seat) => ({ ...seat })),
+      lineup: state.lineup.map((seat) => ({ ...seat })),
       entities: buildEntityCollections(this.#ctx),
     });
     const errors = validateSnapshot(snapshot);
@@ -389,6 +390,7 @@ export class MatchEngine {
       rngState: structuredClone(state.rng.getState()),
       balls: structuredClone(state.balls),
       reserves: structuredClone(state.reserves),
+      lineup: structuredClone(state.lineup),
       entities: structuredClone(state.entities),
       transfers: structuredClone(state.transfers),
       ...(state.cues ? { cues: structuredClone(state.cues) } : {}),
@@ -428,6 +430,7 @@ export class MatchEngine {
     state.nextEid = saved.nextEid;
     state.balls = structuredClone(saved.balls);
     state.reserves = structuredClone(saved.reserves ?? []);
+    state.lineup = structuredClone(saved.lineup ?? []);
     state.entities = structuredClone(saved.entities);
     state.transfers = structuredClone(saved.transfers ?? []);
     state.rng.setState(structuredClone(saved.rngState));

@@ -196,6 +196,8 @@ export function createMatchState({
     balls: [],
     // 车轮战候补：按上场顺序排列的 { roleKey, factionId, slotIndex }，其他玩法恒为空
     reserves: [],
+    // 车轮战全部参战者，按上场顺序排列，开战后不变；其他玩法恒为空
+    lineup: [],
     entities: createEntityCollections(),
     // 傀儡延迟传伤队列（步末统一结算，防递归）
     transfers: [],
@@ -224,6 +226,7 @@ export function spawnBalls(ctx, seats, isRelay = false) {
     || entrants.findIndex((other) => other.factionId === factionId) === slotIndex;
   const starters = entrants.filter(isStarter);
   state.reserves = entrants.filter((entrant) => !isStarter(entrant));
+  state.lineup = isRelay ? entrants : [];
   const positions = spawnPoints(starters.length, state.width, state.height, state.rng, state.terrain, state.edges);
   starters.forEach((entrant, i) => spawnBall(ctx, entrant, positions[i]));
 }

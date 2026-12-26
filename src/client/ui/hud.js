@@ -4,6 +4,7 @@ import { TEAM_BY_KEY } from '../../config/teams.js';
 import { ROLE_PALETTE, getSeatPalettes } from '../design/palette.js';
 import { winnerName } from '../design/winner.js';
 import { RoleVisualRegistry } from '../roles/index.js';
+import { listBuffs } from './ball-status.js';
 
 const MODE_STATUS_LABELS = Object.freeze({
   ready: '准备就绪',
@@ -32,34 +33,50 @@ const VALUE_PATTERNS = {
 };
 const COOLDOWNS = new Set(['frost', 'lightning', 'charm', 'gravity', 'wind', 'rock', 'magnet', 'time']);
 
+/** 模仿者变身后，技能状态按被模仿的角色显示。 */
+function skillOf({ roleKey, telemetry }) {
+  return telemetry?.copied ? { roleKey: telemetry.copiedKey, telemetry: telemetry.copied } : { roleKey, telemetry };
+}
+
 function renderStatus(root, el, ball, text) {
-  const st = ball.status ?? {};
-  let color;
-  if (ball.alive && ball.hp > 0) {
-    if (st.sparkTicks > 0) color = '#ffe435';
-    else if (st.frozenTicks > 0) color = '#8ceaff';
-    else if (st.charmedTicks > 0) color = '#ff9acb';
-    else if (st.pushTicks > 0) color = '#35f6e4';
-  }
-  const pattern = COOLDOWNS.has(ball.roleKey)
+  const { roleKey } = skillOf(ball);
+  const pattern = COOLDOWNS.has(roleKey)
     ? / (\d+(?:\.\d+)? 秒|就绪|慢充|暂停)$/
-    : VALUE_PATTERNS[ball.roleKey];
+    : VALUE_PATTERNS[roleKey];
   const match = pattern?.exec(text);
-  if (!color && !match) {
+  if (!match) {
     el.textContent = text;
     return;
   }
   const strong = root.createElement('b');
-  if (color) {
-    strong.textContent = text;
-    strong.style.color = color;
-    el.replaceChildren(strong);
-  } else {
-    strong.textContent = match[1];
-    const end = match.index + match[0].length;
-    el.replaceChildren(text.slice(0, end - match[1].length), strong, text.slice(end));
-  }
+  strong.textContent = match[1];
+  const end = match.index + match[0].length;
+  el.replaceChildren(text.slice(0, end - match[1].length), strong, text.slice(end));
 }
+
+function renderBuffs(root, el, buffs) {
+  el.replaceChildren(...buffs.map(({ text, color }) => {
+    const chip = root.createElement('span');
+    chip.textContent = text;
+    chip.style.color = color;
+    return chip;
+  }));
+}
+
+/** 车轮战一队的全部队员：已倒下、场上与候补。 */
+function listMates({ lineup, reserves }, { factionId, alive }) {
+  const mates = lineup.filter((seat) => seat.factionId === factionId);
+  const current = mates.length - reserves.filter((seat) => seat.factionId === factionId).length - 1;
+  return mates.map(({ roleKey }, i) => {
+    if (i > current) return { roleKey, state: 'waiting' };
+    return { roleKey, state: i === current && alive ? 'fighting' : 'out' };
+  });
+}
+
+const MATE_STATES = Object.freeze({ out: '已倒下', fighting: '场上', waiting: '候补' });
+
+/** 换人或倒下时需要重建血量卡。 */
+const cardKeyOf = (balls) => balls.map(({ id, alive }) => `${id}:${alive}`).join();
 
 /** 血量卡对应的球：各自为战时每颗一张；组队时每队一张，显示最后上场的那颗；BOSS 占最前一张，随从不列。 */
 function cardBalls(balls) {
@@ -74,12 +91,13 @@ function cardBalls(balls) {
 }
 
 export class HudView {
-  constructor({ root, registry = RoleVisualRegistry, palette = ROLE_PALETTE } = {}) {
+  constructor({ root, registry = RoleVisualRegistry, palette = ROLE_PALETTE, portraits = null } = {}) {
     this.root = root ?? globalThis.document ?? null;
     this.registry = registry;
     this.palette = palette;
+    this.portraits = portraits;
     this.lastKey = '';
-    /** 当前血量卡上的球 id；换人后重建卡片。 */
+    /** 当前血量卡上的球及其生死；变化后重建卡片。 */
     this.cardKey = null;
     this.lastMode = null;
     this.announcer = null;
@@ -121,38 +139,14 @@ export class HudView {
   formatStatus(ball) {
     if (!ball) return '';
     if (!ball.alive || ball.hp <= 0) return '已淘汰';
-    const status = ball.status ?? {};
-    if (status.sparkTicks > 0) {
-      return `⚡ 带电 ${(status.sparkTicks / 120).toFixed(1)} 秒`;
-    }
-    if (status.frozenTicks > 0) {
-      return `冰冻 ${(Math.ceil(status.frozenTicks / 12) / 10).toFixed(1)} 秒`;
-    }
-    if (status.charmedTicks > 0) {
-      return `魅惑 ${(Math.ceil(status.charmedTicks / 12) / 10).toFixed(1)} 秒`;
-    }
-    if (status.pushTicks > 0) {
-      return '击退中';
-    }
-    if (status.stasisTicks > 0) {
-      return '药剂冰封';
-    }
-    if (typeof this.registry?.formatTelemetry === 'function') {
-      const base = this.registry.formatTelemetry(ball.roleKey, ball.telemetry) ?? '';
-      if (ball.roleKey === 'mimic' && ball.telemetry?.copiedKey === 'sword' && ball.roleState?.subState) {
-        const stacks = ball.roleState.subState.stacks ?? 0;
-        const swordText = this.registry.formatTelemetry('sword', { stacks });
-        return swordText ? `${base} · ${swordText}` : base;
-      }
-      return base;
-    }
-    return '';
+    const { roleKey, telemetry } = skillOf(ball);
+    return this.registry?.formatTelemetry?.(roleKey, telemetry) ?? '';
   }
 
   renderRoster(snapshot) {
     if (!snapshot) return;
     const balls = cardBalls(snapshot.balls ?? []);
-    this.cardKey = balls.map((ball) => ball.id).join();
+    this.cardKey = cardKeyOf(balls);
     const main = this.root?.querySelector?.('main');
     if (main) {
       main.className = snapshot.height > snapshot.width ? 'vertical' : '';
@@ -202,6 +196,7 @@ export class HudView {
           fighter.style.setProperty('--team', team.color);
           const waiting = snapshot.reserves.filter((seat) => seat.factionId === team.key).length;
           add(fighter, 'div', 'team').textContent = `${team.name} · 候补 ${waiting}`;
+          add(fighter, 'div', 'mates').innerHTML = listMates(snapshot, ball).map((mate) => this.#mateHtml(mate)).join('');
         }
         const line = add(fighter, 'div', 'line');
         const name = add(line, 'span');
@@ -211,6 +206,7 @@ export class HudView {
         add(hp, 'span', '', `h${i}`);
         add(hp, 'em').textContent = ` / ${maxHp}`;
         add(add(fighter, 'div', 'bar'), 'div', '', `b${i}`);
+        add(fighter, 'div', 'buffs', `u${i}`);
         add(fighter, 'div', 'stat', `s${i}`);
       }
     }
@@ -221,20 +217,20 @@ export class HudView {
   update(snapshot) {
     if (!snapshot) return false;
     const balls = cardBalls(snapshot.balls ?? []);
-    if (this.cardKey !== null && this.cardKey !== balls.map((ball) => ball.id).join()) this.renderRoster(snapshot);
+    if (this.cardKey !== null && this.cardKey !== cardKeyOf(balls)) this.renderRoster(snapshot);
     const seconds = Math.floor((snapshot.tick ?? 0) / 120);
     const keyParts = [snapshot.mode, seconds];
     const statuses = new Array(balls.length);
+    const buffs = balls.map(listBuffs);
 
     for (let i = 0; i < balls.length; i += 1) {
       const ball = balls[i];
       const hp = Math.max(0, Math.round(ball.hp ?? 0));
       const maxHp = Math.max(0, Math.round(ball.maxHp ?? 0));
-      const shield = Math.max(0, Math.round(ball.shield ?? 0));
       const alive = ball.alive && ball.hp > 0 ? 1 : 0;
       const statusText = this.formatStatus(ball);
       statuses[i] = statusText;
-      keyParts.push(hp, maxHp, shield, alive, statusText);
+      keyParts.push(hp, maxHp, alive, statusText, ...buffs[i].map(({ text }) => text));
     }
 
     const key = keyParts.join('|');
@@ -263,12 +259,21 @@ export class HudView {
       const barEl = this.byId(`b${i}`);
       if (barEl?.style) barEl.style.width = `${pct}%`;
 
+      const buffsEl = this.byId(`u${i}`);
+      if (buffsEl) renderBuffs(this.root, buffsEl, buffs[i]);
+
       const statEl = this.byId(`s${i}`);
       if (statEl) renderStatus(this.root, statEl, ball, statuses[i]);
     }
 
     this.#handleModeAnnouncement(snapshot);
     return true;
+  }
+
+  #mateHtml({ roleKey, state }) {
+    const { name } = ROLE_BY_KEY[roleKey];
+    const portrait = this.portraits?.getImgHtml(roleKey) ?? '';
+    return `<span class="mate ${state}" title="${name}（${MATE_STATES[state]}）">${portrait}<i>${name}</i></span>`;
   }
 
   updatePlayButton(mode) {

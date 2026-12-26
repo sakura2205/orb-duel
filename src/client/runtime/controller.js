@@ -140,6 +140,7 @@ export class GameController {
       root: this.root,
       registry: this.registry,
       palette: this.palette,
+      portraits: this.portraits,
     });
     this.rules = new RulesView({
       root: this.root,
@@ -519,9 +520,8 @@ export class GameController {
 
   /** 车轮战：每队随机抽人，转轮揭晓后按顺序轮流上场。 */
   #startRelay(options) {
-    const seats = drawRelaySeats(options);
     this.audio.unlock();
-    this.relayDraw.play(seats, () => this.#applyConfig(
+    this.relayDraw.play(() => drawRelaySeats(options), (seats) => this.#applyConfig(
       createConfigureCommand({ ...this.#getMatchOptions(), seats, relay: true }),
       () => this.#startRelay(options),
     ));

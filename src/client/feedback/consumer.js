@@ -73,6 +73,10 @@ export class FeedbackConsumer {
       if (!e || typeof e.type !== 'string') continue;
 
       switch (e.type) {
+        case EVENT_TYPES.COLLISION_CHIP:
+          this.impact(2);
+          break;
+
         case EVENT_TYPES.VAMPIRE_DRAIN:
           this.impact(e.isInitial ? 4 : 1.9);
           break;

@@ -14,42 +14,107 @@ const DROP_LOOK = Object.freeze({
   bolt: Object.freeze({ radius: 52, color: '#ffe66d' }),
   hail: Object.freeze({ radius: 24, color: '#bfe6ff' }),
 });
+/** 到这一级画面最猛烈，名称前加上「极端」。 */
+const EXTREME_LEVEL = 5;
 const RAIN_LINES = 46;
 const WIND_LINES = 16;
+const JET_REACH = 110;
+const JET_COLOR = '#8df3e0';
 
 /** 把递增的数折回 [0, size)，让雨丝和风线循环穿过全场。 */
 const wrap = (value, size) => ((value % size) + size) % size;
 
-function drawRain(ctx, { width, height }, time) {
-  ctx.globalAlpha = 0.16;
-  for (let i = 0; i < RAIN_LINES; i++) {
-    const y = wrap(i * 83 + time * (620 + (i % 5) * 40), height + 40) - 20;
-    const x = wrap(i * 137 - y * 0.2, width);
-    line(ctx, x, y, x - 4, y + 20, '#9fd0ff', 1.6);
+/** 天气的猛烈程度，0（刚开始）～1（极端）。 */
+const furyOf = (level = 0) => Math.min(1, level / EXTREME_LEVEL);
+
+function drawRain(ctx, { width, height }, time, fury) {
+  ctx.globalAlpha = 0.16 + 0.34 * fury;
+  const slant = 4 + 14 * fury;
+  const length = 20 + 16 * fury;
+  for (let i = 0; i < RAIN_LINES * (1 + 1.6 * fury); i++) {
+    const y = wrap(i * 83 + time * (620 + (i % 5) * 40) * (1 + 0.5 * fury), height + 40) - 20;
+    const x = wrap(i * 137 - (y * slant) / length, width);
+    line(ctx, x, y, x - slant, y + length, '#9fd0ff', 1.6 + 1.2 * fury);
   }
 }
 
-/** 顺着风向滑过的长线，看得出风往哪边吹。 */
-function drawWind(ctx, { width, height }, wind, time, color) {
+/** 乌云压场：越极端越暗。 */
+function drawGloom(ctx, { width, height }, fury) {
+  ctx.globalAlpha = 0.08 + 0.2 * fury;
+  ctx.fillStyle = '#27346b';
+  ctx.fillRect(0, 0, width, height);
+}
+
+/** 顺着风向滑过的长线，看得出风往哪边吹；越极端越密、越快，还会打卷。 */
+function drawWind(ctx, { width, height }, wind, time, { color, fury }) {
   const span = Math.hypot(width, height);
+  const lines = Math.round(WIND_LINES * (1 + 1.2 * fury));
   ctx.save();
   ctx.translate(width / 2, height / 2);
   ctx.rotate(wind);
-  ctx.globalAlpha = 0.14;
-  for (let i = 0; i < WIND_LINES; i++) {
-    const x = wrap(i * 211 + time * (420 + (i % 4) * 60), span) - span / 2;
-    const y = ((i + 0.5) / WIND_LINES - 0.5) * span;
-    line(ctx, x, y, x + 60 + (i % 3) * 24, y, color, 2);
+  ctx.globalAlpha = 0.18 + 0.32 * fury;
+  for (let i = 0; i < lines; i++) {
+    const x = wrap(i * 211 + time * (420 + (i % 4) * 60) * (1 + 0.8 * fury), span) - span / 2;
+    const y = ((i + 0.5) / lines - 0.5) * span;
+    const length = (60 + (i % 3) * 24) * (1 + 0.6 * fury);
+    line(ctx, x, y, x + length, y, color, 2 + 1.5 * fury);
+    if (i % 3 === 0) drawCurl(ctx, x + length, y, 8 + 6 * fury);
   }
   ctx.restore();
 }
 
-function drawRainbow(ctx, { width, height }) {
-  ctx.globalAlpha = 0.1;
+/** 风线末端的小卷。 */
+function drawCurl(ctx, x, y, r) {
+  ctx.beginPath();
+  ctx.arc(x, y - r, r, Math.PI / 2, -Math.PI * 0.75, true);
+  ctx.stroke();
+}
+
+/** 顺风时身后拖出的一串残影，越极端越长。 */
+function drawAfterimages(ctx, trail, radius, fury) {
+  const count = 3 + Math.round(3 * fury);
+  for (let i = count; i > 0; i--) {
+    const spot = trail[i * 3];
+    if (!spot) continue;
+    ctx.globalAlpha = (0.2 + 0.2 * fury) * (1 - i / (count + 1));
+    circle(ctx, spot[0], spot[1], radius * (1 - i * 0.07), JET_COLOR);
+  }
+}
+
+/** 顺风推着自己跑：气流从身后汇聚过来，绕过球身，在前方顶出一道弧。 */
+function drawJet(ctx, { x, y, vx, vy, radius }, time, fury) {
+  const reach = JET_REACH * (1 + 0.9 * fury);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.atan2(vy, vx));
+  for (let i = -3; i <= 3; i++) {
+    const flow = wrap(time * 3.2 + i * 0.37, 1);
+    ctx.globalAlpha = (0.55 + 0.4 * fury) * Math.sin(Math.PI * flow);
+    ctx.beginPath();
+    ctx.moveTo(-radius - reach * (1.2 - flow), i * 15);
+    ctx.quadraticCurveTo(-radius - (reach * (1 - flow)) / 2, i * 13 + Math.sin(time * 9 + i) * 8, -radius * 0.4 + 40 * flow, i * 11);
+    ctx.lineWidth = 4 + 3 * fury;
+    ctx.strokeStyle = i % 2 ? '#ffffff' : JET_COLOR;
+    ctx.stroke();
+  }
+  for (let i = 0; i < 2 + Math.round(2 * fury); i++) {
+    ctx.globalAlpha = (0.5 + 0.3 * fury) / (i + 1);
+    ctx.beginPath();
+    ctx.arc(-i * 13, 0, radius + 9 + Math.sin(time * 14 + i) * 2, -0.9, 0.9);
+    ctx.lineWidth = 4 - i * 0.7;
+    ctx.strokeStyle = '#dff7ff';
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawRainbow(ctx, { width, height }, time, fury) {
+  const band = 11 + 9 * fury;
+  ctx.globalAlpha = 0.1 + 0.14 * fury + 0.03 * Math.sin(time * 3);
   RAINBOW.forEach((color, i) => {
     ctx.beginPath();
-    ctx.arc(width / 2, height * 1.02, Math.min(width / 2, height) * 0.9 - i * 11, Math.PI, TAU);
-    ctx.lineWidth = 11;
+    ctx.arc(width / 2, height * 1.02, Math.min(width / 2, height) * 0.9 - i * band, Math.PI, TAU);
+    ctx.lineWidth = band;
     ctx.strokeStyle = color;
     ctx.stroke();
   });
@@ -127,7 +192,8 @@ export const plugin = Object.freeze({
   }),
   formatDemoBadge() { return '技能演示'; },
   formatTelemetry(t) {
-    return (NAMES[t?.weather] ?? NAMES.calm) + ' ' + (t?.level ?? 0) + ' 级 · 变天 '
+    const extreme = (t?.level ?? 0) >= EXTREME_LEVEL ? '极端' : '';
+    return extreme + (NAMES[t?.weather] ?? NAMES.calm) + ' ' + (t?.level ?? 0) + ' 级 · 变天 '
       + Math.ceil((t?.castTicksRemaining ?? 0) / TICK_HZ) + ' 秒';
   },
   drawBody(ctx, frame) {
@@ -135,15 +201,21 @@ export const plugin = Object.freeze({
     drawCloud(ctx, frame.ball.roleState?.weather ?? 'calm', frame.time ?? 0);
     drawOrbHp(ctx, frame);
   },
-  /** 全场效果只铺淡淡一层，地形和小球都要看得清。 */
-  drawUnderlay(ctx, { ball, snapshot, time = 0 }) {
-    const { weather, wind = 0, drops = [] } = ball.roleState;
+  /** 全场效果铺在地面层，再极端也要看得清地形和小球。 */
+  drawUnderlay(ctx, { ball, snapshot, vfx, time = 0 }) {
+    const { weather, level, wind = 0, drops = [] } = ball.roleState;
+    const fury = furyOf(level);
     ctx.save();
     ctx.lineCap = 'round';
-    if (weather === 'rain' || weather === 'storm') drawRain(ctx, snapshot, time);
-    else if (weather === 'gale') drawWind(ctx, snapshot, wind, time, '#d6f3ff');
-    else if (weather === 'rainbow') drawRainbow(ctx, snapshot);
-    else if (weather === 'tailwind') drawWind(ctx, snapshot, wind, time, ROLE_PALETTE.weather.accent);
+    if (weather === 'storm') drawGloom(ctx, snapshot, fury);
+    if (weather === 'rain' || weather === 'storm') drawRain(ctx, snapshot, time, fury);
+    else if (weather === 'gale') drawWind(ctx, snapshot, wind, time, { color: '#d6f3ff', fury });
+    else if (weather === 'rainbow') drawRainbow(ctx, snapshot, time, fury);
+    else if (weather === 'tailwind') {
+      drawWind(ctx, snapshot, wind, time, { color: JET_COLOR, fury });
+      drawAfterimages(ctx, vfx?.trails?.get(ball.id) ?? [], ball.radius, fury);
+      drawJet(ctx, ball, time, fury);
+    }
     for (const drop of drops) drawWarning(ctx, drop, snapshot.tick);
     ctx.restore();
   },
