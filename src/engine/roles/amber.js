@@ -1,4 +1,5 @@
-import { keepInside } from '../rules/arena.js';
+import { DT } from '../../config/constants.js';
+import { bounceInArena, keepInside } from '../rules/arena.js';
 import { launchAngle } from '../rules/ballistics.js';
 import { dist, nearestEnemies } from '../rules/targeting.js';
 import { advanceBees, BEE_SPEED } from './hive.js';
@@ -9,6 +10,10 @@ const LIMIT = 3;
 const HOLD = 144;
 const SPACING = 36;
 const CRYSTAL_DAMAGE = 8;
+const CRYSTAL_MARGIN = 24;
+const DRIFT_SPEED = 110;
+/** 每 tick 随机偏转的最大弧度，让结晶慢悠悠地拐弯。 */
+const DRIFT_WANDER = 0.08;
 
 function signal(ctx, ball, action, at) {
   ctx.emit('amber_crystal', { ballId: ball.id, action, x: at.x, y: at.y });
@@ -23,19 +28,31 @@ function grow(ctx, ball, target) {
   for (let i = 0; i < 12; i++) {
     const a = angle + i * Math.PI / 6;
     crystal = {
-      x: Math.max(24, Math.min(ctx.state.width - 24, ball.x + radius * Math.cos(a))),
-      y: Math.max(24, Math.min(ctx.state.height - 24, ball.y + radius * Math.sin(a))),
+      x: Math.max(CRYSTAL_MARGIN, Math.min(ctx.state.width - CRYSTAL_MARGIN, ball.x + radius * Math.cos(a))),
+      y: Math.max(CRYSTAL_MARGIN, Math.min(ctx.state.height - CRYSTAL_MARGIN, ball.y + radius * Math.sin(a))),
       born: ctx.tick, item: null, victimId: null,
     };
-    keepInside(ctx.state.edges, crystal, 24);
+    keepInside(ctx.state.edges, crystal, CRYSTAL_MARGIN);
     if (dist(ball, crystal) > 62 && rs.crystals.every((c) => dist(c, crystal) > 55)) break;
   }
+  const heading = ctx.rng.next() * Math.PI * 2;
+  Object.assign(crystal, { vx: DRIFT_SPEED * Math.cos(heading), vy: DRIFT_SPEED * Math.sin(heading) });
   rs.crystals.push(crystal);
   signal(ctx, ball, 'grow', crystal);
   if (rs.crystals.length === LIMIT) {
     rs.nextBurst = ctx.tick + SPACING;
     signal(ctx, ball, 'resonate', ball);
   }
+}
+
+/** 结晶不追任何人：朝随机方向飘，边飘边拐弯，碰到场边弹回。 */
+function drift(ctx, c) {
+  const turn = (ctx.rng.next() - 0.5) * 2 * DRIFT_WANDER;
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  [c.vx, c.vy] = [c.vx * cos - c.vy * sin, c.vx * sin + c.vy * cos];
+  c.x += c.vx * DT;
+  c.y += c.vy * DT;
+  bounceInArena(c, CRYSTAL_MARGIN, ctx.state);
 }
 
 function collect(ctx, ball, c) {
@@ -119,15 +136,7 @@ export const amberPlugin = {
         rs.nextBurst += SPACING;
         continue;
       }
-      if (rs.nextBurst == null && ctx.tick - c.born > 90) {
-        const goal = c.item ? ball : enemies[0];
-        if (goal) {
-          const speed = c.item ? 1.65 : 0.9;
-          const angle = Math.atan2(goal.y - c.y, goal.x - c.x);
-          c.x += speed * Math.cos(angle);
-          c.y += speed * Math.sin(angle);
-        }
-      }
+      if (rs.nextBurst == null) drift(ctx, c);
       if (!c.item) collect(ctx, ball, c);
       if (!c.item) {
         const victim = enemies.find((t) => t.alive && t.phaseUntil <= ctx.tick

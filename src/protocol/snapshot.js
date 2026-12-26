@@ -15,7 +15,7 @@ import { CUSTOM_MAP_KEY } from '../config/custom-map.js';
 import { DEFAULT_MAP_KEY, MAP_BY_KEY } from '../config/maps.js';
 
 /** 快照 schema 版本。结构变更必须递增并同步校验器。 */
-export const SNAPSHOT_SCHEMA_VERSION = 5;
+export const SNAPSHOT_SCHEMA_VERSION = 6;
 
 /** 快照顶层字段白名单（frozen）。 */
 export const SNAPSHOT_TOP_FIELDS = Object.freeze([
@@ -31,6 +31,7 @@ export const SNAPSHOT_TOP_FIELDS = Object.freeze([
   'winnerBallId',
   'balls',
   'reserves',
+  'lineup',
   'entities',
 ]);
 
@@ -171,7 +172,7 @@ export const ROLE_TELEMETRY_FIELDS = Object.freeze({
   bomber: Object.freeze({ kind: 'string', bombTicks: 'number', carrierId: ['number', 'null'], castTicksRemaining: 'number' }),
   chest: Object.freeze({ kind: 'string', chests: 'number', enraged: 'number', castTicksRemaining: 'number' }),
   bubble: Object.freeze({ kind: 'string', bubbles: 'number', giants: 'number', castTicksRemaining: 'number' }),
-  mimic: Object.freeze({ kind: 'string', copiedKey: ['string', 'null'], copyTicksRemaining: 'number', castTicksRemaining: 'number' }),
+  mimic: Object.freeze({ kind: 'string', copiedKey: ['string', 'null'], copied: ['object', 'null'], copyTicksRemaining: 'number', castTicksRemaining: 'number' }),
   referee: Object.freeze({ kind: 'string', rule: ['string', 'null'], ruleTicksRemaining: 'number', yellowCount: 'number', castTicksRemaining: 'number' }),
   angler: Object.freeze({ kind: 'string', hookActive: 'boolean', hookTicks: 'number', castTicksRemaining: 'number' }),
   shade: Object.freeze({ kind: 'string', stretchedCount: 'number', backstabs: 'number', castTicksRemaining: 'number' }),
@@ -221,6 +222,7 @@ export function createSnapshot({
   winnerBallId = null,
   balls = [],
   reserves = [],
+  lineup = [],
   entities,
 }) {
   const snapshot = {
@@ -236,6 +238,7 @@ export function createSnapshot({
     winnerBallId,
     balls,
     reserves,
+    lineup,
     entities:
       entities ??
       Object.fromEntries(ENTITY_COLLECTIONS.map((kind) => [kind, []])),
@@ -345,6 +348,8 @@ export function validateBallTelemetry(ball) {
   }
   const unknownKeys = Object.keys(telemetry).filter((key) => !(key in spec));
   for (const key of unknownKeys) errors.push(`unknown telemetry field "${key}" for "${ball.roleKey}"`);
+  // 模仿者借来的技能读数，按被模仿角色的契约校验。
+  if (telemetry.copied) errors.push(...validateBallTelemetry({ roleKey: telemetry.copiedKey, telemetry: telemetry.copied }));
   return errors;
 }
 
@@ -353,8 +358,19 @@ const FIELD_TYPE_CHECKS = {
   string: (value) => typeof value === 'string',
   boolean: (value) => typeof value === 'boolean',
   array: (value) => Array.isArray(value),
+  object: (value) => value !== null && typeof value === 'object' && !Array.isArray(value),
   null: (value) => value === null,
 };
+
+/** 校验车轮战的候补与参战名单。 */
+function validateSeats(field, seats) {
+  if (!Array.isArray(seats)) return [`snapshot.${field} must be an array`];
+  return seats.flatMap(({ slotIndex, roleKey, factionId }, index) => (
+    Number.isInteger(slotIndex) && ROLE_BY_KEY[roleKey] && typeof factionId === 'string'
+      ? []
+      : [`${field}[${index}] must be { slotIndex, roleKey, factionId }`]
+  ));
+}
 
 /**
  * 校验快照的整体可序列化契约。
@@ -405,15 +421,7 @@ export function validateSnapshot(snapshot) {
       for (const error of validateBallSnapshot(ball)) errors.push(`balls[${index}]: ${error}`);
     });
   }
-  if (!Array.isArray(snapshot.reserves)) {
-    errors.push('snapshot.reserves must be an array');
-  } else {
-    snapshot.reserves.forEach(({ slotIndex, roleKey, factionId }, index) => {
-      if (!Number.isInteger(slotIndex) || !ROLE_BY_KEY[roleKey] || typeof factionId !== 'string') {
-        errors.push(`reserves[${index}] must be { slotIndex, roleKey, factionId }`);
-      }
-    });
-  }
+  errors.push(...validateSeats('reserves', snapshot.reserves), ...validateSeats('lineup', snapshot.lineup));
   const entities = snapshot.entities;
   if (entities == null || typeof entities !== 'object' || Array.isArray(entities)) {
     errors.push('snapshot.entities must be a plain object');

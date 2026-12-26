@@ -13,6 +13,11 @@ import { processContactSpread } from '../roles/plague.js';
 import { mimicFirstStrike } from '../roles/mimic.js';
 import { isAlly } from '../rules/targeting.js';
 
+/** 两球相撞的通知，供画面与音效反馈；队友相撞不扣血，damage 为 0。 */
+function reportBump(ctx, a, b, damage) {
+  ctx.emit('collision_chip', { aId: a.id, bId: b.id, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, damage });
+}
+
 /**
  * 首次接触结算：同一对球每轮重叠只结算一次（touchIds 标记，分离后清除）。
  * 返回 false 表示有一方在触摸链中阵亡（跳过后续钳制分支）。
@@ -38,15 +43,7 @@ function resolveTouch(ctx, a, b) {
   for (const x of [a, b]) {
     if (x.alive) ctx.applyPiercingDamage(x, COLLISION_CHIP_DAMAGE);
   }
-  if (a.alive && b.alive) {
-    ctx.emit('collision_chip', {
-      aId: a.id,
-      bId: b.id,
-      x: (a.x + b.x) / 2,
-      y: (a.y + b.y) / 2,
-      damage: COLLISION_CHIP_DAMAGE,
-    });
-  }
+  if (a.alive && b.alive) reportBump(ctx, a, b, COLLISION_CHIP_DAMAGE);
   // ③ 接触结算：瘟疫第三方传播（等价基线 onContact 前半）+ 狂战爪击钩子（后）
   if (a.alive && b.alive) processContactSpread(ctx, a, b);
   for (const [x, y] of [[a, b], [b, a]]) {
@@ -144,6 +141,7 @@ export function resolveCollisions(ctx) {
         if (!(a.lockUntil[b.id] > tick) && !isHeld(a) && !isHeld(b)) {
           pushApart(a, b, dx, dy, d);
           ctx.separateBalls(a, b);
+          reportBump(ctx, a, b, 0);
         }
         continue;
       }

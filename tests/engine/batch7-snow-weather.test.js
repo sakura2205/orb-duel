@@ -118,7 +118,8 @@ test('天气师：暴雨减速、大风吹偏、彩虹回血、顺风加速', ()
     const engine = edit(weatherDuel(weather, 1, { x: 900, y: 460 }), ([me]) => Object.assign(me, { x: 100, y: 100, vx: 320, vy: 0 }));
     return engine.step(60).snapshot.balls[0].x - 100;
   };
-  assert.ok(travelled('tailwind') / travelled('storm') > 1.4);
+  const boost = travelled('tailwind') / travelled('storm');
+  assert.ok(Math.abs(boost - 2.04) < 0.03, `2 级顺风 ${boost} 倍速`);
 });
 
 test('天气师：落雷先预警再落下，位置随机，走开就打不到', () => {

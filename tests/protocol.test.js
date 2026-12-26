@@ -648,7 +648,7 @@ const sampleTelemetry = Object.freeze({
   bomber: { kind: 'bomber', bombTicks: 240, carrierId: 2, castTicksRemaining: 0 },
   chest: { kind: 'chest', chests: 2, enraged: 1, castTicksRemaining: 300 },
   bubble: { kind: 'bubble', bubbles: 2, giants: 1, castTicksRemaining: 240 },
-  mimic: { kind: 'mimic', copiedKey: 'sword', copyTicksRemaining: 360, castTicksRemaining: 120 },
+  mimic: { kind: 'mimic', copiedKey: 'sword', copied: { kind: 'sword', stacks: 3, attack: 13, tier: 0 }, copyTicksRemaining: 360, castTicksRemaining: 120 },
   referee: { kind: 'referee', rule: 'no_wall', ruleTicksRemaining: 300, yellowCount: 1, castTicksRemaining: 300 },
   angler: { kind: 'angler', hookActive: true, hookTicks: 240, castTicksRemaining: 240 },
   shade: { kind: 'shade', stretchedCount: 1, backstabs: 2, castTicksRemaining: 0 },
@@ -729,6 +729,7 @@ function buildValidSnapshot() {
     winnerBallId: null,
     balls: buildFullBalls(),
     reserves: [{ slotIndex: 90, roleKey: 'sword', factionId: 'red' }],
+    lineup: [{ slotIndex: 89, roleKey: 'rock', factionId: 'red' }, { slotIndex: 90, roleKey: 'sword', factionId: 'red' }],
     entities: buildSampleEntities(),
   };
 }

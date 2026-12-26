@@ -662,6 +662,9 @@ test('车轮战：设好队伍与人数后开打，每队一张血量卡，换�
     const teams = () => byId('hud').children.map((card) => card.children[0].textContent);
     assert.deepEqual(teams(), ['红队 · 候补 1', '蓝队 · 候补 1', '绿队 · 候补 1']);
 
+    const mates = () => byId('hud').children.map((card) => [...card.children[1].innerHTML.matchAll(/class="mate (\w+)"/g)].map(([, state]) => state));
+    assert.deepEqual(mates(), Array(3).fill(['fighting', 'waiting']), '候补也列在血量卡上');
+
     const { engine } = app.controller;
     let now = 16;
     while (app.getSnapshot().mode === 'running' && app.getSnapshot().reserves.length === 3 && now < 400000) {
@@ -669,6 +672,7 @@ test('车轮战：设好队伍与人数后开打，每队一张血量卡，换�
       app.tickFrame(now += 16);
     }
     assert.equal(byId('hud').children.length, 3, '换人后仍是每队一张卡');
+    assert.ok(mates().some((states) => states.join() === 'out,fighting'), '倒下的仍然列出');
     assert.ok(teams().includes('红队 · 候补 0') || teams().includes('蓝队 · 候补 0') || teams().includes('绿队 · 候补 0'));
     while (app.getSnapshot().mode === 'running' && now < 800000) {
       engine.step(60);

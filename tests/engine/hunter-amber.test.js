@@ -112,3 +112,29 @@ test('活体标本封存 144 tick，三晶共鸣每隔 36 tick 破裂一次', ()
     assert.equal(hits(chain.events, kind).length, 1);
   }
 });
+
+test('琥珀随机飘浮：方向由种子决定，不追敌人也不飘回收藏家，始终留在场内', () => {
+  const headings = new Set();
+  let nearer = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const engine = new MatchEngine({ width: 1000, height: 520, seats: [{ roleKey: 'amber' }, { roleKey: 'time' }], seed });
+    engine.dispatch({ type: 'start' });
+    const saved = engine.exportState();
+    const [ball, foe] = saved.balls;
+    Object.assign(ball, { x: 60, y: 60, vx: 0, vy: 0, stasisUntil: 99999 });
+    Object.assign(foe, { x: 940, y: 460, vx: 0, vy: 0, stasisUntil: 99999 });
+    ball.roleState.age = 599;
+    engine.importState(saved);
+    const crystal = () => structuredClone(engine.snapshot().balls[0].roleState.crystals[0]);
+    engine.step(1);
+    const from = crystal();
+    engine.step(180);
+    const to = crystal();
+    if (!to) continue;
+    headings.add(Math.round(Math.atan2(to.y - from.y, to.x - from.x)));
+    if (Math.hypot(940 - to.x, 460 - to.y) < Math.hypot(940 - from.x, 460 - from.y)) nearer += 1;
+    assert.ok(to.x >= 24 && to.y >= 24 && to.x <= 976 && to.y <= 496);
+  }
+  assert.ok(headings.size >= 4, '各个方向都有');
+  assert.ok(nearer < 40);
+});

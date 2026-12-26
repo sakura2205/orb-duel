@@ -1,4 +1,4 @@
-// 车轮战抽人：每队一行转轮，从左到右逐个停下，全部亮相后开打。
+// 车轮战抽人：每队一行转轮，从左到右逐个停下，全部亮相后由玩家决定重抽还是开打。
 // 阵容在开转之前已经定好，转轮只负责揭晓。
 import { ROLE_BY_KEY, ROLE_CATALOG } from '../../config/catalog.js';
 import { TEAM_BY_KEY } from '../../config/teams.js';
@@ -7,9 +7,6 @@ import { getRolePalette } from '../design/palette.js';
 const STRIP_LENGTH = 12;
 const FIRST_STOP_MS = 1100;
 const STOP_STEP_MS = 420;
-/** 停稳后的亮相时间，人越多留得越久。 */
-const SHOW_MS = 1600;
-const SHOW_PER_SEAT_MS = 50;
 
 const stopTimeOf = (order) => FIRST_STOP_MS + order * STOP_STEP_MS;
 
@@ -32,29 +29,36 @@ export class RelayDrawView {
     this.still = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
     this.timers = [];
     this.settled = false;
-    this.showMs = SHOW_MS;
-    this.onDone = null;
+    /** 当前阵容、重抽方法与开打回调，每次 play 重新设定。 */
+    this.round = null;
     this.dialog = this.byId('relay-draw');
     this.board = this.byId('relay-reels');
     this.button = this.byId('relay-draw-skip');
     if (this.dialog) this.dialog.onclose = () => this.#clearTimers();
     if (this.button) this.button.onclick = () => (this.settled ? this.#finish() : this.#settle());
+    this.againButton = this.byId('relay-draw-again');
+    if (this.againButton) this.againButton.onclick = () => this.#spin();
   }
 
   byId(id) {
     return this.root?.getElementById?.(id) ?? null;
   }
 
-  /** 播放抽人动画，结束后调用 onDone；按 Esc 关掉则不开打。 */
-  play(seats, onDone) {
+  /** 播放抽人动画。draw 返回一份随机阵容，重抽时再调一次；onStart 收到最终阵容，按 Esc 关掉则不开打。 */
+  play(draw, onStart) {
     if (!this.dialog) {
-      onDone();
+      onStart(draw());
       return;
     }
+    this.round = { draw, onStart, seats: null };
+    this.#spin();
+  }
+
+  #spin() {
+    const seats = this.round.draw();
+    this.round.seats = seats;
     const rows = groupByTeam(seats);
     const columns = Math.max(...rows.map(([, roleKeys]) => roleKeys.length));
-    this.onDone = onDone;
-    this.showMs = SHOW_MS + seats.length * SHOW_PER_SEAT_MS;
     this.board.style.setProperty('--teams', rows.length);
     this.board.style.setProperty('--cols', columns);
     this.board.innerHTML = rows.map(([teamKey, roleKeys]) => this.#rowHtml(TEAM_BY_KEY[teamKey], roleKeys)).join('');
@@ -73,6 +77,7 @@ export class RelayDrawView {
     this.#clearTimers();
     if (this.dialog) this.dialog.onclose = null;
     if (this.button) this.button.onclick = null;
+    if (this.againButton) this.againButton.onclick = null;
   }
 
   #after(ms, action) {
@@ -87,19 +92,18 @@ export class RelayDrawView {
   #setSettled(settled) {
     this.settled = settled;
     this.board.classList.toggle('settled', settled);
-    if (this.button) this.button.textContent = settled ? '立即开打' : '跳过';
+    if (this.button) this.button.textContent = settled ? '开打' : '跳过动画';
   }
 
-  /** 全部停下，亮相片刻后自动开打。 */
+  /** 全部停下，等玩家重抽或开打。 */
   #settle() {
     this.#clearTimers();
     this.#setSettled(true);
-    this.#after(this.showMs, () => this.#finish());
   }
 
   #finish() {
     this.dialog.close();
-    this.onDone();
+    this.round.onStart(this.round.seats);
   }
 
   #rowHtml({ name, color }, roleKeys) {

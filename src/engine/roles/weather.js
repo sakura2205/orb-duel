@@ -30,7 +30,8 @@ const HAIL_DAMAGE = 3;
 const HEAL_PERIOD = 60;
 const HEAL_BASE = 1;
 // 顺风：自己加速，撞人更疼。
-const TAILWIND_PACE = 1.5;
+const TAILWIND_PACE = 1.8;
+const TAILWIND_PACE_PER_LEVEL = 0.12;
 const RAM_DAMAGE = 8;
 
 /** 每种天气投放一次的间隔，等级越高越密。 */
@@ -143,7 +144,8 @@ export const weatherPlugin = {
     age: PERIOD - FIRST_DELAY, weather: 'calm', level: 0, since: 0, wind: 0, drops: [], leaves: [], flash: null,
   }),
   getSpeedMultiplier(ball) {
-    return ball.roleState.weather === 'tailwind' ? TAILWIND_PACE : 1;
+    const rs = ball.roleState;
+    return rs.weather === 'tailwind' ? TAILWIND_PACE + strengthOf(rs) * TAILWIND_PACE_PER_LEVEL : 1;
   },
   onTick(ball, ctx) {
     const enemies = enemiesOf(ball, ctx.state);

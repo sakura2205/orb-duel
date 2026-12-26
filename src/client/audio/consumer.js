@@ -195,12 +195,17 @@ export class AudioConsumer {
           this.note(390, 205, 0.16, 0.1, 'triangle');
           break;
 
-        case EVENT_TYPES.SHIELD_BREAK:
+        case EVENT_TYPES.COLLISION_CHIP:
+          this.note(260, 95, 0.1, 0.13, 'triangle');
+          this.note(1500, 420, 0.06, 0.08, 'noise');
+          break;
+
         case EVENT_TYPES.BALL_ENTERED:
           this.note(392, 392, 0.09, 0.1, 'square');
           this.note(587, 587, 0.16, 0.1, 'square', 0.09);
           break;
 
+        case EVENT_TYPES.SHIELD_BREAK:
         case EVENT_TYPES.BALL_ELIMINATED:
           this.note(2400, 90, 0.33, 0.24, 'noise');
           break;

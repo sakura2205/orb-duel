@@ -281,6 +281,7 @@ export const mimicPlugin = {
     return {
       kind: 'mimic',
       copiedKey: rs.copiedKey,
+      copied: subT,
       copyTicksRemaining: remaining,
       castTicksRemaining: skillCd,
     };

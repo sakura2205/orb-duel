@@ -32,7 +32,7 @@ function buildCopiedContext(frame) {
     ...ball,
     roleKey: copiedKey,
     roleState: subState,
-    telemetry: { kind: copiedKey, ...subState },
+    telemetry: ball.telemetry?.copied ?? { kind: copiedKey, ...subState },
   };
   const proxyFrame = {
     ...frame,

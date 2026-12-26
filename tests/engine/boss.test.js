@@ -74,7 +74,7 @@ test('关闭友伤：队友相撞只弹开，任何技能都伤不到队友', ()
         if (e.type === 'damage' && e.sourceId != null && e.sourceId !== e.targetId) {
           assert.notEqual(factionOf.get(e.sourceId), factionOf.get(e.targetId), `${roles} ${e.kind}`);
         }
-        if (e.type === 'collision_chip') assert.notEqual(factionOf.get(e.aId), factionOf.get(e.bId));
+        if (e.type === 'collision_chip' && e.damage > 0) assert.notEqual(factionOf.get(e.aId), factionOf.get(e.bId));
       }
     }
   }
@@ -193,4 +193,15 @@ test('打倒火山即获胜，小火山一起熄灭；存档读回后走势一�
   assert.equal(snapshot.mode, 'ended');
   assert.equal(snapshot.winnerFactionId, 'squad');
   assert.equal(cratersIn(snapshot).length, 0);
+});
+
+test('队友相撞也会通知画面，但不扣血', () => {
+  const engine = challenge(['snow', 'cat']);
+  edit(engine, ({ balls }) => {
+    silence(balls[2]);
+    Object.assign(balls[0], { x: 80, y: 80, vx: 300, vy: 0 });
+    Object.assign(balls[1], { x: 135, y: 80, vx: -300, vy: 0 });
+  });
+  const bumps = engine.step(3).events.filter((e) => e.type === 'collision_chip');
+  assert.deepEqual(bumps.map((e) => [e.aId, e.bId, e.damage]), [[1, 2, 0]]);
 });

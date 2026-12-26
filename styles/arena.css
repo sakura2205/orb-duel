@@ -80,7 +80,7 @@ header small {
 
 #hud .fighter {
   flex: none;
-  width: min(300px, calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols)));
+  width: min(var(--card-max, 300px), calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols)));
   min-width: 0;
 }
 
@@ -102,6 +102,70 @@ header small {
   line-height: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Every member of the team: fallen ones greyed out, the fighter framed */
+#hud:has(.mates) {
+  --card-max: 460px;
+}
+
+#hud .fighter {
+  container-type: inline-size;
+}
+
+#hud .mates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 1px 0 3px;
+}
+
+#hud .mate {
+  width: 24px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  text-align: center;
+}
+
+#hud .mate .art {
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+#hud .mate i {
+  display: none;
+  overflow: hidden;
+  font-size: 10px;
+  font-style: normal;
+  line-height: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#hud .mate.fighting {
+  border-color: var(--team);
+  background: color-mix(in srgb, var(--team) 24%, transparent);
+}
+
+#hud .mate.out {
+  opacity: 0.35;
+  filter: grayscale(1);
+  text-decoration: line-through;
+}
+
+/* Two or three teams leave room for the names */
+@container (min-width: 380px) {
+  #hud .mate {
+    width: 44px;
+  }
+
+  #hud .mate .art {
+    width: 30px;
+  }
+
+  #hud .mate i {
+    display: block;
+  }
 }
 
 #hud .line {
@@ -149,6 +213,44 @@ header small {
   height: 100%;
   background: var(--c);
   transition: width 120ms var(--ease-out);
+}
+
+/* Shield, invulnerability and other states; the row keeps its height when empty */
+#hud .buffs {
+  display: flex;
+  gap: 4px;
+  height: 17px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 15px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#hud .buffs span {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+}
+
+/* Narrow cards need a second row to fit every state */
+@container (max-width: 260px) {
+  #hud .buffs {
+    flex-wrap: wrap;
+    gap: 2px;
+    align-content: flex-start;
+    height: 34px;
+  }
+
+  #hud .buffs span {
+    padding: 0 3px;
+  }
+}
+
+#hud .right .buffs {
+  justify-content: flex-end;
 }
 
 #hud .stat {
@@ -389,6 +491,16 @@ footer button {
     height: 4px;
   }
 
+  #hud .mate {
+    width: 18px;
+  }
+
+  #hud .buffs {
+    height: 13px;
+    font-size: 9px;
+    line-height: 10px;
+  }
+
   #hud .stat {
     height: 13px;
     font-size: 11px;
@@ -397,6 +509,12 @@ footer button {
 
   footer {
     padding-top: 4px;
+  }
+
+  @container (max-width: 260px) {
+    #hud .buffs {
+      height: 26px;
+    }
   }
 }
 
